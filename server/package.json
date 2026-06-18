@@ -1,0 +1,19 @@
+{
+  "name": "srm-stripe-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "test:payments": "node test/test_payments.js",
+    "test:scenarios": "node test/test_scenarios.js"
+  },
+  "dependencies": {
+    "stripe": "^16.0.0",
+    "express": "^4.19.2",
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "morgan": "^1.10.0",
+    "dotenv": "^16.4.5"
+  }
+}
