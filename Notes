@@ -24,4 +24,45 @@
       }
     }
   }
-}
+
+Internal Test Link
+
+https://play.google.com/console/u/0/developers/4863824741780031917/app/4972697928618282498/keymanagement
+
+Upload key
+-----------
+SHA-1 - D3:DF:55:4A:F6:E8:BF:5D:30:7E:AC:3A:98:96:57:4B:BC:AD:0D:B5
+SHA-256 - 93:40:EE:E3:56:46:94:20:0C:35:B5:60:1C:ED:70:FD:96:42:A6:00:5B:CB:99:82:A0:05:98:3D:55:F2:37:45
+
+App signing key
+SHA-1 - 99:5B:FD:DD:52:D5:0C:3C:D1:46:AD:55:F3:55:8B:8C:BF:33:AE:F4
+SHA-256 - 54:20:DB:95:F6:AE:48:B0:DF:1B:7B:97:91:B2:C2:BA:F8:6D:E5:F1:B1:A3:BD:B6:BD:FE:6E:F9:2C:F0:87:9B
+
+In order run the app from Mac to Emulator run this command 
+
+  Install
+    ~/Library/Android/sdk/platform-tools/adb install build/app/outputs/flutter-apk/app-release.apk;
+
+  UnInstall 
+  ---------
+
+    ~/Library/Android/sdk/platform-tools/adb uninstall com.delhinights.restaurant_app
+
+----------------------------------------------------------------------------
+FireBase Project - srmtechau@gmail.com
+PRoject : delhinightsapps
+
+https://console.firebase.google.com
+
+----------------------------------------------------------------------------
+
+Google Play Console 
+https://play.google.com/console/u/2/developers/4863824741780031917/home
+
+account number : rpgramesh@gmail.com - select 'Mythili T' as company account
+
+----------------------------------------------------------------------------
+
+run the > flutter devices 
+    - then check the emulator device
+flutter run -d emulator-5554 --release

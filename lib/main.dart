@@ -38,34 +38,35 @@ import 'package:restaurant_app/screens/screens_1/aboutScreen.dart';
 import 'package:restaurant_app/screens/screens_1/inboxScreen.dart';
 import 'package:restaurant_app/screens/screens_1/myOrderScreen.dart';
 import 'package:restaurant_app/screens/screens_1/checkoutScreen.dart';
-
+import 'package:flutter/foundation.dart';
 // Add this import
 import 'package:restaurant_app/services/offer_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  try {
-    // Initialize Firebase
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-
-    // Initialize Firebase App Check only on supported targets
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      await FirebaseAppCheck.instance.activate(
-        androidProvider: AndroidProvider.debug,
+    try{
+      // Initialize Firebase
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
       );
-    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-      await FirebaseAppCheck.instance.activate(
-        appleProvider: AppleProvider.debug,
-      );
+      print('Firebase initialized successfully');
+    } catch (e) {
+      print('Error during initialization: $e');
+      return;
     }
-    print('Firebase initialized successfully');
-  } catch (e) {
-    print('Error during initialization: $e');
-    return;
-  }
+
+  try {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    await FirebaseAppCheck.instance.activate(
+      androidProvider: kDebugMode
+          ? AndroidProvider.debug
+          : AndroidProvider.playIntegrity,
+    );
+  } 
+} catch (e) {
+  print('App Check failed, continuing: $e');
+}
 
   runApp(MultiProvider(
     providers: [

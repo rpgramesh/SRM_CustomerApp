@@ -29,6 +29,19 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+subprojects {
+    // stripe_android declares a compileOnly dependency on
+    // com.stripe:stripe-android-issuing-push-provisioning, which transitively requires
+    // com.google.android.gms:play-services-tapandpay. That artifact is not published on
+    // public Google Maven, so lint's classpath resolution (lintVitalAnalyzeRelease) fails
+    // the release build. It is compileOnly, so it never ships in the AAB; skip lint for
+    // this module only instead of changing the app's dependencies.
+    if (name == "stripe_android") {
+        tasks.matching { it.name.startsWith("lint", ignoreCase = true) }
+            .configureEach { enabled = false }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
