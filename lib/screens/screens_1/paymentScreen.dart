@@ -73,7 +73,7 @@ class PaymentScreen extends StatelessWidget {
                     color: AppColor.placeholderBg,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColor.placeholder.withOpacity(0.5),
+                        color: AppColor.placeholder.withValues(alpha: 0.5),
                         offset: Offset(0, 20),
                         blurRadius: 20,
                         spreadRadius: 5,
@@ -205,7 +205,7 @@ class PaymentScreen extends StatelessWidget {
                                           horizontal: 20.0),
                                       child: Divider(
                                         color: AppColor.placeholder
-                                            .withOpacity(0.5),
+                                            .withValues(alpha: 0.5),
                                         thickness: 1.5,
                                         height: 40,
                                       ),

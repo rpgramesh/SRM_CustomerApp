@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 //import '../providers/cart_provider.dart';
 import '../models/cart_item.dart';
 import '../theme/design_tokens.dart';
+import 'dish_image.dart';
 
 class EnhancedCartItemCard extends StatefulWidget {
   final CartItem cartItem;
@@ -26,23 +27,23 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
   late Animation<Offset> _slideAnimation;
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
-  
+
   bool _isRemoving = false;
 
   @override
   void initState() {
     super.initState();
-    
+
     _slideController = AnimationController(
       duration: DesignTokens.durationMedium,
       vsync: this,
     );
-    
+
     _scaleController = AnimationController(
       duration: DesignTokens.durationFast,
       vsync: this,
     );
-    
+
     _slideAnimation = Tween<Offset>(
       begin: const Offset(1, 0),
       end: Offset.zero,
@@ -50,7 +51,7 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
       parent: _slideController,
       curve: Curves.easeOut,
     ));
-    
+
     _scaleAnimation = Tween<double>(
       begin: 1.0,
       end: 0.95,
@@ -58,15 +59,15 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
       parent: _scaleController,
       curve: Curves.easeInOut,
     ));
-    
+
     _fadeAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.0,
+      begin: 0.0,
+      end: 1.0,
     ).animate(CurvedAnimation(
       parent: _slideController,
       curve: Curves.easeIn,
     ));
-    
+
     _slideController.forward();
   }
 
@@ -118,7 +119,7 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
         borderRadius: BorderRadius.circular(DesignTokens.radiusXLarge),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralBlack.withOpacity(0.05),
+            color: DesignTokens.neutralBlack.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -187,43 +188,19 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            DesignTokens.primaryOrange.withOpacity(0.3),
-            DesignTokens.primaryRed.withOpacity(0.3),
+            DesignTokens.primaryOrange.withValues(alpha: 0.3),
+            DesignTokens.primaryRed.withValues(alpha: 0.3),
           ],
         ),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
-        child: widget.cartItem.imageUrl.isNotEmpty
-            ? Image.network(
-                widget.cartItem.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return _buildPlaceholderImage();
-                },
-              )
-            : _buildPlaceholderImage(),
-      ),
-    );
-  }
-
-  Widget _buildPlaceholderImage() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            DesignTokens.primaryOrange.withOpacity(0.5),
-            DesignTokens.primaryRed.withOpacity(0.5),
-          ],
-        ),
-      ),
-      child: const Center(
-        child: Icon(
-          Icons.restaurant_menu,
-          size: 32,
-          color: DesignTokens.neutralWhite,
+        child: DishImage(
+          imageUrl: widget.cartItem.imageUrl,
+          dishName: widget.cartItem.name,
+          fit: BoxFit.cover,
+          width: 80,
+          height: 80,
         ),
       ),
     );
@@ -231,7 +208,7 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
 
   Widget _buildItemDetails() {
     final totalPrice = widget.cartItem.price * widget.cartItem.quantity;
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -258,7 +235,7 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
         Row(
           children: [
             Text(
-              'A\$${widget.cartItem.price.toStringAsFixed(0)}',
+              'A\$${widget.cartItem.price.toStringAsFixed(2)}',
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -284,7 +261,7 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
         ),
         const SizedBox(height: DesignTokens.space4),
         Text(
-          'A\$${totalPrice.toStringAsFixed(0)}',
+          'A\$${totalPrice.toStringAsFixed(2)}',
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -357,7 +334,7 @@ class _EnhancedCartItemCardState extends State<EnhancedCartItemCard>
         height: 40,
         decoration: BoxDecoration(
           color: isDecrease && widget.cartItem.quantity == 1
-              ? DesignTokens.errorRed.withOpacity(0.1)
+              ? DesignTokens.errorRed.withValues(alpha: 0.1)
               : DesignTokens.neutralWhite,
           borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
         ),

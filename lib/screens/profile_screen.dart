@@ -1,11 +1,17 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../config/design_tokens.dart';
+import 'auth/auth_screens.dart';
+import 'current_order_tracking_screen.dart';
 import 'loyalty_points_screen.dart';
 import 'promo_codes_screen.dart';
 import 'refer_friend_screen.dart';
 import 'reviews_screen.dart';
+import 'order_history_screen.dart';
+import 'notifications_screen.dart';
 import 'payment_methods_screen.dart';
 import 'gift_cards_screen.dart';
 import 'personal_details_screen.dart';
@@ -21,13 +27,31 @@ extension DesignTokensExtension on DesignTokens {
   static Color get primaryColor => Color(0xFF2E7D32);
 }
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  String? _profileUid;
+  Future<DocumentSnapshot<Map<String, dynamic>>>? _profileFuture;
+
+  void _loadProfileFor(User? user) {
+    if (_profileUid == user?.uid) return;
+
+    _profileUid = user?.uid;
+    _profileFuture = user == null
+        ? null
+        : FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+  }
 
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.user;
+    _loadProfileFor(user);
 
     return Scaffold(
       backgroundColor: DesignTokens.backgroundPrimary,
@@ -35,7 +59,7 @@ class ProfileScreen extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              _buildHeader(context, user),
+              _buildHeader(context, user, _profileFuture),
               _buildContent(context, user),
             ],
           ),
@@ -44,7 +68,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSection(BuildContext context, String title, List<Widget> children) {
+  Widget _buildSection(
+      BuildContext context, String title, List<Widget> children) {
     return Container(
       margin: EdgeInsets.only(bottom: DesignTokensExtension.spacingLarge),
       child: Column(
@@ -148,7 +173,11 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, user) {
+  Widget _buildHeader(
+    BuildContext context,
+    User? user,
+    Future<DocumentSnapshot<Map<String, dynamic>>>? profileFuture,
+  ) {
     if (user == null) {
       return Container(
         padding: EdgeInsets.all(DesignTokensExtension.spacingLarge),
@@ -176,7 +205,12 @@ class ProfileScreen extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {
-                  Navigator.pushNamed(context, '/login');
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AuthSignInScreen(),
+                    ),
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: DesignTokensExtension.primaryColor,
@@ -200,52 +234,103 @@ class ProfileScreen extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: EdgeInsets.all(DesignTokensExtension.spacingLarge),
-      child: Column(
-        children: [
-          Text(
-            'Your profile',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-              color: DesignTokensExtension.textPrimary,
-            ),
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      future: profileFuture,
+      builder: (context, snapshot) {
+        final profile = snapshot.data?.data() ?? const <String, dynamic>{};
+        final storedName = profile['fullName'];
+        final storedEmail = profile['email'];
+        final storedPhone = profile['phoneNumber'];
+        final storedPhoto = profile['photoURL'];
+        final name = storedName is String && storedName.trim().isNotEmpty
+            ? storedName.trim()
+            : user.displayName?.trim().isNotEmpty == true
+                ? user.displayName!.trim()
+                : 'User';
+        final email = storedEmail is String && storedEmail.isNotEmpty
+            ? storedEmail
+            : user.email ?? 'No email';
+        final phone = storedPhone is String ? storedPhone : '';
+        final photoUrl = storedPhoto is String && storedPhoto.isNotEmpty
+            ? storedPhoto
+            : user.photoURL;
+
+        return Container(
+          padding: EdgeInsets.all(DesignTokensExtension.spacingLarge),
+          child: Column(
+            children: [
+              Text(
+                'Your profile',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  color: DesignTokensExtension.textPrimary,
+                ),
+              ),
+              SizedBox(height: DesignTokensExtension.spacingMedium),
+              CircleAvatar(
+                radius: 40,
+                backgroundImage: photoUrl != null && photoUrl.isNotEmpty
+                    ? NetworkImage(photoUrl)
+                    : null,
+                child: photoUrl == null || photoUrl.isEmpty
+                    ? Icon(Icons.person, size: 40, color: Colors.grey[600])
+                    : null,
+              ),
+              SizedBox(height: DesignTokensExtension.spacingMedium),
+              Text(
+                name,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: DesignTokensExtension.textPrimary,
+                ),
+              ),
+              Text(
+                email,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: DesignTokensExtension.textSecondary,
+                ),
+              ),
+              if (phone.isNotEmpty)
+                Text(
+                  phone,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: DesignTokensExtension.textSecondary,
+                  ),
+                ),
+              if (snapshot.hasError)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Could not load saved profile data: ${snapshot.error}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.red, fontSize: 12),
+                  ),
+                )
+              else if (snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+            ],
           ),
-          SizedBox(height: DesignTokensExtension.spacingMedium),
-          CircleAvatar(
-            radius: 40,
-            backgroundImage: user.photoURL != null
-                ? NetworkImage(user.photoURL!)
-                : null,
-            child: user.photoURL == null
-                ? Icon(Icons.person, size: 40, color: Colors.grey[600])
-                : null,
-          ),
-          SizedBox(height: DesignTokensExtension.spacingMedium),
-          Text(
-            user.displayName ?? 'User',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: DesignTokensExtension.textPrimary,
-            ),
-          ),
-          Text(
-            user.email ?? 'No email',
-            style: TextStyle(
-              fontSize: 14,
-              color: DesignTokensExtension.textSecondary,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildContent(BuildContext context, user) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: DesignTokensExtension.spacingMedium),
+      padding:
+          EdgeInsets.symmetric(horizontal: DesignTokensExtension.spacingMedium),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -258,19 +343,22 @@ class ProfileScreen extends StatelessWidget {
                 'Loyalty points',
                 Icons.stars_outlined,
                 trailing: user != null ? '0 Yums' : null,
-                onTap: () => _navigateToScreen(context, const LoyaltyPointsScreen()),
+                onTap: () =>
+                    _navigateToScreen(context, const LoyaltyPointsScreen()),
               ),
               _buildMenuItem(
                 context,
                 'Promo codes',
                 Icons.local_offer_outlined,
-                onTap: () => _navigateToScreen(context, const PromoCodesScreen()),
+                onTap: () =>
+                    _navigateToScreen(context, const PromoCodesScreen()),
               ),
               _buildMenuItem(
                 context,
                 'Refer a friend',
                 Icons.person_add_outlined,
-                onTap: () => _navigateToScreen(context, const ReferFriendScreen()),
+                onTap: () =>
+                    _navigateToScreen(context, const ReferFriendScreen()),
               ),
             ],
           ),
@@ -278,6 +366,27 @@ class ProfileScreen extends StatelessWidget {
             context,
             'Your activity',
             [
+              _buildMenuItem(
+                context,
+                'Order history',
+                Icons.history,
+                onTap: () =>
+                    _navigateToScreen(context, const OrderHistoryScreen()),
+              ),
+              _buildMenuItem(
+                context,
+                'Track current order',
+                Icons.delivery_dining_outlined,
+                onTap: () => _navigateToScreen(
+                    context, const CurrentOrderTrackingScreen()),
+              ),
+              _buildMenuItem(
+                context,
+                'Notifications',
+                Icons.notifications_outlined,
+                onTap: () =>
+                    _navigateToScreen(context, const NotificationsScreen()),
+              ),
               _buildMenuItem(
                 context,
                 'Reviews',
@@ -294,13 +403,15 @@ class ProfileScreen extends StatelessWidget {
                 context,
                 'Payment',
                 Icons.credit_card_outlined,
-                onTap: () => _navigateToScreen(context, const PaymentMethodsScreen()),
+                onTap: () =>
+                    _navigateToScreen(context, const PaymentMethodsScreen()),
               ),
               _buildMenuItem(
                 context,
                 'Gift Cards',
                 Icons.card_giftcard_outlined,
-                onTap: () => _navigateToScreen(context, const GiftCardsScreen()),
+                onTap: () =>
+                    _navigateToScreen(context, const GiftCardsScreen()),
               ),
             ],
           ),
@@ -312,7 +423,8 @@ class ProfileScreen extends StatelessWidget {
                 context,
                 'Personal details',
                 Icons.person_outline,
-                onTap: () => _navigateToScreen(context, const PersonalDetailsScreen()),
+                onTap: () =>
+                    _navigateToScreen(context, const PersonalDetailsScreen()),
               ),
               if (user != null) ...[
                 _buildMenuItem(
@@ -325,7 +437,8 @@ class ProfileScreen extends StatelessWidget {
                   context,
                   'Settings',
                   Icons.settings_outlined,
-                  onTap: () => _navigateToScreen(context, const SettingsScreen()),
+                  onTap: () =>
+                      _navigateToScreen(context, const SettingsScreen()),
                 ),
               ],
             ],
@@ -338,7 +451,8 @@ class ProfileScreen extends StatelessWidget {
                 context,
                 'Get support',
                 Icons.help_outline,
-                onTap: () => _navigateToScreen(context, const HelpCenterScreen()),
+                onTap: () =>
+                    _navigateToScreen(context, const HelpCenterScreen()),
               ),
             ],
           ),
@@ -348,9 +462,23 @@ class ProfileScreen extends StatelessWidget {
               width: double.infinity,
               child: TextButton(
                 onPressed: () async {
-                  await Provider.of<AuthProvider>(context, listen: false).signOut();
-                  if (context.mounted) {
-                    Navigator.of(context).pushReplacementNamed('/');
+                  try {
+                    await Provider.of<AuthProvider>(context, listen: false)
+                        .signOut();
+                    if (context.mounted) {
+                      Navigator.of(context).pushNamedAndRemoveUntil(
+                        '/landingScreen',
+                        (route) => false,
+                      );
+                    }
+                  } catch (error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content:
+                                Text('Unable to log out. Please try again.')),
+                      );
+                    }
                   }
                 },
                 child: Text(
@@ -379,5 +507,4 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
-
 }

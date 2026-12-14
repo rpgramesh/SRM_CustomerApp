@@ -172,7 +172,7 @@ class MyOrderScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           border: Border(
                             bottom: BorderSide(
-                              color: AppColor.placeholder.withOpacity(0.25),
+                              color: AppColor.placeholder.withValues(alpha: 0.25),
                             ),
                           ),
                         ),
@@ -245,7 +245,7 @@ class MyOrderScreen extends StatelessWidget {
                         height: 10,
                       ),
                       Divider(
-                        color: AppColor.placeholder.withOpacity(0.25),
+                        color: AppColor.placeholder.withValues(alpha: 0.25),
                         thickness: 1.5,
                       ),
                       SizedBox(
@@ -319,7 +319,7 @@ class BurgerCard extends StatelessWidget {
           bottom: _isLast
               ? BorderSide.none
               : BorderSide(
-                  color: AppColor.placeholder.withOpacity(0.25),
+                  color: AppColor.placeholder.withValues(alpha: 0.25),
                 ),
         ),
       ),

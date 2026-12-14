@@ -1,8 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import '../config/design_tokens.dart';
-
-import '../models/notification.dart';
-import '../config/app_config.dart';
+import 'package:provider/provider.dart';
+import 'package:restaurant_app/providers/auth_provider.dart';
+import 'package:restaurant_app/screens/order_history_screen.dart';
+import 'package:restaurant_app/services/order_service.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -12,313 +13,267 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  String _selectedFilter = 'all';
-  final List<String> _filters = ['all', 'unread', 'orders', 'delivery'];
-  
-  Future<List<AppNotification>> _getDemoNotifications() async {
-    // Return demo notifications since we removed FirestoreService
-    return [];
-  }
+  static const _orange = Color(0xFFFF4B0A);
+  static const _ink = Color(0xFF211B18);
+  static const _muted = Color(0xFF817772);
+  static const _filters = ['All', 'Active', 'Payments'];
+
+  String _selectedFilter = 'All';
 
   @override
   Widget build(BuildContext context) {
+    final userId = context.watch<AuthProvider>().user?.uid;
+
     return Scaffold(
-      backgroundColor: DesignTokens.neutralGrey50,
+      backgroundColor: const Color(0xFFFFF8F7),
       appBar: AppBar(
         title: const Text('Notifications'),
-        backgroundColor: DesignTokens.primaryGreen,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.done_all),
-            onPressed: _markAllAsRead,
-            tooltip: 'Mark all as read',
-          ),
-        ],
+        backgroundColor: _orange,
+        foregroundColor: _ink,
+        elevation: 0,
       ),
-      body: Column(
-        children: [
-          _buildFilterTabs(),
-          Expanded(
-            child: _buildNotificationsList(),
-          ),
-        ],
-      ),
-    );
-  }
+      body: userId == null
+          ? _buildEmptyState(
+              icon: Icons.person_outline,
+              title: 'Sign in to view order updates',
+              subtitle: 'Updates for your orders will appear here.',
+            )
+          : StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
+              stream: context
+                  .read<OrderService>()
+                  .getCustomerOrderDocuments(userId),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return _buildEmptyState(
+                    icon: Icons.error_outline,
+                    title: 'Unable to load updates',
+                    subtitle: 'Please check your connection and try again.',
+                  );
+                }
 
-  Widget _buildFilterTabs() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: _filters.map((filter) {
-            final isSelected = _selectedFilter == filter;
-            return Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: FilterChip(
-                label: Text(_getFilterLabel(filter)),
-                selected: isSelected,
-                selectedColor: DesignTokens.primaryGreen.withOpacity(0.2),
-                checkmarkColor: DesignTokens.primaryGreen,
-                onSelected: (selected) {
-                  setState(() {
-                    _selectedFilter = filter;
-                  });
-                },
-              ),
-            );
-          }).toList(),
-        ),
-      ),
-    );
-  }
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: _orange),
+                  );
+                }
 
-  Widget _buildNotificationsList() {
-    // For demo purposes, using a mock customer ID
-    final String customerId = AppConfig.mockCustomerId;
-    
-    return FutureBuilder<List<AppNotification>>(
-      future: _getDemoNotifications(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
+                final orders = [...?snapshot.data]..sort(
+                    (first, second) => _orderDate(second.data())
+                        .compareTo(_orderDate(first.data())),
+                  );
+                final filtered = orders.where((document) {
+                  final data = document.data();
+                  switch (_selectedFilter) {
+                    case 'Active':
+                      return _isActive(data);
+                    case 'Payments':
+                      return _hasPaymentUpdate(data);
+                    default:
+                      return true;
+                  }
+                }).toList();
 
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.notifications_none,
-                  size: 64,
-                  color: Colors.grey[400],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'No notifications yet',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: Colors.grey[600],
-                  ),
-                ),
-              ],
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(
+                          spacing: 8,
+                          children: _filters.map((filter) {
+                            final selected = filter == _selectedFilter;
+                            return ChoiceChip(
+                              label: Text(filter),
+                              selected: selected,
+                              selectedColor: _orange.withValues(alpha: 0.15),
+                              labelStyle: TextStyle(
+                                color: selected ? _orange : _muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              onSelected: (_) =>
+                                  setState(() => _selectedFilter = filter),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: filtered.isEmpty
+                          ? _buildEmptyState(
+                              icon: Icons.notifications_none,
+                              title: 'No updates yet',
+                              subtitle:
+                                  'Updates for your orders will appear here.',
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                              itemCount: filtered.length,
+                              itemBuilder: (context, index) => _OrderUpdateCard(
+                                document: filtered[index],
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const OrderHistoryScreen(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                  ],
+                );
+              },
             ),
-          );
-        }
-
-        List<AppNotification> notifications = snapshot.data!;
-        
-        // Filter notifications based on selected filter
-        notifications = _filterNotifications(notifications);
-        
-        // Sort notifications by timestamp (newest first)
-        notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-        return ListView.builder(
-          itemCount: notifications.length,
-          itemBuilder: (context, index) {
-            final notification = notifications[index];
-            return _buildNotificationCard(notification);
-          },
-        );
-      },
     );
   }
 
-  List<AppNotification> _filterNotifications(List<AppNotification> notifications) {
-    switch (_selectedFilter) {
-      case 'unread':
-        return notifications.where((n) => !n.isRead).toList();
-      case 'orders':
-        return notifications.where((n) => 
-          n.type == NotificationType.orderPlaced ||
-          n.type == NotificationType.orderConfirmed ||
-          n.type == NotificationType.orderReady ||
-          n.type == NotificationType.orderDelivered
-        ).toList();
-      case 'delivery':
-        return notifications.where((n) => 
-          n.type == NotificationType.deliveryAssigned ||
-          n.type == NotificationType.deliveryPickedUp ||
-          n.type == NotificationType.deliveryDelivered
-        ).toList();
-      default:
-        return notifications;
-    }
-  }
-
-  Widget _buildNotificationCard(AppNotification notification) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      elevation: notification.isRead ? 1 : 3,
-      color: notification.isRead ? null : Colors.blue.shade50,
-      child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: _getNotificationColor(notification.type).withOpacity(0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(
-            _getNotificationIcon(notification.type),
-            color: _getNotificationColor(notification.type),
-            size: 24,
-          ),
-        ),
-        title: Text(
-          notification.title,
-          style: TextStyle(
-            fontWeight: notification.isRead ? FontWeight.normal : FontWeight.bold,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildEmptyState({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(notification.message),
-            const SizedBox(height: 4),
+            Icon(icon, size: 60, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
             Text(
-              _formatTime(notification.createdAt),
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey[600],
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: _ink,
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
               ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _muted, height: 1.4),
             ),
           ],
         ),
-        trailing: notification.isRead 
-          ? null 
-          : Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: DesignTokens.primaryGreen,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-        onTap: () => _onNotificationTap(notification),
       ),
     );
   }
 
-  String _getFilterLabel(String filter) {
-    switch (filter) {
-      case 'all':
-        return 'All';
-      case 'unread':
-        return 'Unread';
-      case 'orders':
-        return 'Orders';
-      case 'delivery':
-        return 'Delivery';
-      default:
-        return filter;
-    }
+  static bool _isActive(Map<String, dynamic> data) {
+    const active = {
+      'pending',
+      'confirmed',
+      'preparing',
+      'readyforpickup',
+      'outfordelivery',
+    };
+    final status = (data['status'] ?? '').toString().toLowerCase();
+    return status != 'draft' && active.contains(status);
   }
 
-  Color _getNotificationColor(NotificationType type) {
-    switch (type) {
-      case NotificationType.orderPlaced:
-      case NotificationType.orderConfirmed:
-        return Colors.blue;
-      case NotificationType.orderReady:
-        return Colors.orange;
-      case NotificationType.orderDelivered:
-        return Colors.green;
-      case NotificationType.deliveryAssigned:
-        return Colors.purple;
-      case NotificationType.deliveryPickedUp:
-        return Colors.amber;
-      case NotificationType.deliveryDelivered:
-        return Colors.green;
-      default:
-        return Colors.grey;
-    }
-  }
+  static bool _hasPaymentUpdate(Map<String, dynamic> data) =>
+      data['paymentStatus'] != null;
+}
 
-  IconData _getNotificationIcon(NotificationType type) {
-    switch (type) {
-      case NotificationType.orderPlaced:
-        return Icons.shopping_cart;
-      case NotificationType.orderConfirmed:
-        return Icons.check_circle;
-      case NotificationType.orderReady:
-        return Icons.restaurant;
-      case NotificationType.orderDelivered:
-        return Icons.delivery_dining;
-      case NotificationType.deliveryAssigned:
-        return Icons.person;
-      case NotificationType.deliveryPickedUp:
-        return Icons.local_shipping;
-      case NotificationType.deliveryDelivered:
-        return Icons.home;
-      default:
-        return Icons.notifications;
-    }
-  }
+class _OrderUpdateCard extends StatelessWidget {
+  const _OrderUpdateCard({required this.document, required this.onTap});
 
-  String _formatTime(DateTime timestamp) {
-    final now = DateTime.now();
-    final difference = now.difference(timestamp);
-    
-    if (difference.inMinutes < 1) {
-      return 'Just now';
-    } else if (difference.inMinutes < 60) {
-      return '${difference.inMinutes}m ago';
-    } else if (difference.inHours < 24) {
-      return '${difference.inHours}h ago';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays}d ago';
-    } else {
-      return '${timestamp.day}/${timestamp.month}/${timestamp.year}';
-    }
-  }
+  final QueryDocumentSnapshot<Map<String, dynamic>> document;
+  final VoidCallback onTap;
 
-  void _onNotificationTap(AppNotification notification) async {
-    // Mark notification as read functionality removed
-    // Since we removed FirestoreService, this is now a no-op
+  static const _orange = Color(0xFFFF4B0A);
+  static const _muted = Color(0xFF817772);
 
-    // Navigate based on notification type
-    if (notification.orderId != null) {
-      // Navigate to order tracking screen
-      Navigator.pushNamed(
-        context,
-        '/order-tracking',
-        arguments: notification.orderId,
-      );
-    }
-  }
+  @override
+  Widget build(BuildContext context) {
+    final data = document.data();
+    final status = (data['status'] ?? 'pending').toString();
+    final paymentStatus =
+        (data['paymentStatus'] ?? '').toString().toLowerCase();
+    final isPaid = paymentStatus == 'succeeded';
+    final isDraft =
+        status.toLowerCase() == 'draft' || paymentStatus == 'unpaid';
+    final title = isPaid
+        ? 'Payment successful'
+        : isDraft
+            ? 'Order saved as draft'
+            : 'Order ${_statusText(status)}';
+    final message = isPaid
+        ? 'Your payment has been received. Your order is being processed.'
+        : isDraft
+            ? 'This order is saved to your account, but payment is not complete.'
+            : 'Your order status has been updated.';
+    final icon = isPaid
+        ? Icons.verified_outlined
+        : isDraft
+            ? Icons.pending_outlined
+            : Icons.restaurant_outlined;
+    final color = isPaid
+        ? const Color(0xFF27834A)
+        : isDraft
+            ? const Color(0xFFB36B00)
+            : _orange;
+    final orderNumber =
+        document.id.substring(0, document.id.length.clamp(0, 8));
 
-  Future<void> _markAllAsRead() async {
-    try {
-      //final String customerId = AppConfig.currentUserId;
-      // final unreadNotifications = await _firestoreService
-      //     .getNotificationsForRecipient(customerId)
-      //     .then((notifications) => notifications.where((n) => !n.isRead).toList());
-      
-      // for (final notification in unreadNotifications) {
-      //   await _firestoreService.markNotificationAsRead(notification.id);
-      // }
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('All notifications marked as read'),
-            backgroundColor: Colors.green,
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: Colors.white,
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFEDE5E1)),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: CircleAvatar(
+          backgroundColor: color.withValues(alpha: 0.1),
+          child: Icon(icon, color: color),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(message),
+              const SizedBox(height: 5),
+              Text(
+                'Order #$orderNumber · ${_formatDate(_orderDate(data))}',
+                style: const TextStyle(color: _muted, fontSize: 12),
+              ),
+            ],
           ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to mark notifications as read: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
+        ),
+        trailing: const Icon(Icons.chevron_right, color: _muted),
+      ),
+    );
   }
+
+  static String _statusText(String status) {
+    final normalized = status.replaceAllMapped(
+      RegExp(r'([a-z])([A-Z])'),
+      (match) => '${match[1]} ${match[2]}',
+    );
+    return normalized[0].toUpperCase() + normalized.substring(1);
+  }
+
+  static String _formatDate(DateTime date) {
+    if (date.millisecondsSinceEpoch == 0) return 'Date unavailable';
+    return '${date.day}/${date.month}/${date.year}';
+  }
+}
+
+DateTime _orderDate(Map<String, dynamic> data) {
+  final value = data['updatedAt'] ?? data['orderTime'] ?? data['createdAt'];
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return DateTime.fromMillisecondsSinceEpoch(0);
 }

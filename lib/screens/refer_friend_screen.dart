@@ -105,7 +105,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
         borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.primaryOrange.withOpacity(0.3),
+            color: DesignTokens.primaryOrange.withValues(alpha: 0.3),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -142,10 +142,10 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
           Container(
             padding: const EdgeInsets.all(DesignTokens.space16),
             decoration: BoxDecoration(
-              color: DesignTokens.neutralWhite.withOpacity(0.2),
+              color: DesignTokens.neutralWhite.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
               border: Border.all(
-                color: DesignTokens.neutralWhite.withOpacity(0.3),
+                color: DesignTokens.neutralWhite.withValues(alpha: 0.3),
               ),
             ),
             child: Column(
@@ -177,7 +177,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(DesignTokens.space8),
                         decoration: BoxDecoration(
-                          color: DesignTokens.neutralWhite.withOpacity(0.2),
+                          color: DesignTokens.neutralWhite.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
                         ),
                         child: const Icon(
@@ -228,7 +228,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: DesignTokens.neutralWhite.withOpacity(0.2),
+                    backgroundColor: DesignTokens.neutralWhite.withValues(alpha: 0.2),
                     foregroundColor: DesignTokens.neutralWhite,
                     side: const BorderSide(
                       color: DesignTokens.neutralWhite,
@@ -259,7 +259,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
         borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralGrey200.withOpacity(0.5),
+            color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -318,7 +318,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
           ),
           child: Icon(
@@ -404,7 +404,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
         borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralGrey200.withOpacity(0.5),
+            color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -415,7 +415,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
           Container(
             padding: const EdgeInsets.all(DesignTokens.space8),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
             ),
             child: Icon(
@@ -456,7 +456,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
         borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralGrey200.withOpacity(0.5),
+            color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -500,8 +500,8 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
             padding: const EdgeInsets.all(DesignTokens.space8),
             decoration: BoxDecoration(
               color: isCompleted 
-                  ? DesignTokens.success.withOpacity(0.1)
-                  : DesignTokens.warning.withOpacity(0.1),
+                  ? DesignTokens.success.withValues(alpha: 0.1)
+                  : DesignTokens.warning.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
             ),
             child: Icon(
@@ -550,8 +550,8 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
             ),
             decoration: BoxDecoration(
               color: isCompleted 
-                  ? DesignTokens.success.withOpacity(0.1)
-                  : DesignTokens.warning.withOpacity(0.1),
+                  ? DesignTokens.success.withValues(alpha: 0.1)
+                  : DesignTokens.warning.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
             ),
             child: Text(
@@ -675,7 +675,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
           Container(
             padding: const EdgeInsets.all(DesignTokens.space16),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
             ),
             child: Icon(

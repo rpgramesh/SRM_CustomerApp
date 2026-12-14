@@ -236,7 +236,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     image: AssetImage(imagePath),
                     fit: BoxFit.cover,
                     colorFilter: ColorFilter.mode(
-                      CupertinoColors.black.withOpacity(0.3),
+                      CupertinoColors.black.withValues(alpha: 0.3),
                       BlendMode.darken,
                     ),
                   ),
@@ -251,8 +251,8 @@ class _MenuScreenState extends State<MenuScreen> {
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     colors: [
-                      color.withOpacity(0.8),
-                      color.withOpacity(0.4),
+                      color.withValues(alpha: 0.8),
+                      color.withValues(alpha: 0.4),
                       Colors.transparent,
                     ],
                   ),
@@ -286,7 +286,7 @@ class _MenuScreenState extends State<MenuScreen> {
                           .textTheme
                           .textStyle
                           .copyWith(
-                            color: CupertinoColors.white.withOpacity(0.9),
+                            color: CupertinoColors.white.withValues(alpha: 0.9),
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
                           ),
@@ -305,10 +305,10 @@ class _MenuScreenState extends State<MenuScreen> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: CupertinoColors.white.withOpacity(0.2),
+                      color: CupertinoColors.white.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: CupertinoColors.white.withOpacity(0.3),
+                        color: CupertinoColors.white.withValues(alpha: 0.3),
                         width: 1,
                       ),
                     ),

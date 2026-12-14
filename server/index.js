@@ -27,6 +27,12 @@ const connectAccount = process.env.STRIPE_CONNECT_ACCOUNT || '';
 const stripe = new Stripe(secretKey);
 
 app.get('/config', (req, res) => {
+  if (!publishableKey) {
+    res.status(503).json({
+      error: 'Stripe publishable key is not configured. Set STRIPE_PUBLISHABLE_KEY and restart the server.',
+    });
+    return;
+  }
   res.json({ publishableKey });
 });
 
@@ -35,6 +41,12 @@ app.get('/checkout', (req, res) => {
 });
 
 app.post('/payment-intents', async (req, res) => {
+  if (!secretKey) {
+    res.status(503).json({
+      error: 'Stripe secret key is not configured. Set STRIPE_SECRET_KEY and restart the server.',
+    });
+    return;
+  }
   try {
     const { amount, currency, customer_email, customer_name } = req.body;
     const customer = await stripe.customers.create({ email: customer_email, name: customer_name });
@@ -56,6 +68,12 @@ app.post('/payment-intents', async (req, res) => {
 });
 
 app.post('/create-payment-sheet', async (req, res) => {
+  if (!secretKey) {
+    res.status(503).json({
+      error: 'Stripe secret key is not configured. Set STRIPE_SECRET_KEY and restart the server.',
+    });
+    return;
+  }
   try {
     const { amount, currency, customer_email, customer_name } = req.body;
     const customer = await stripe.customers.create({ email: customer_email, name: customer_name });

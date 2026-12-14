@@ -5,102 +5,144 @@ import '../providers/auth_provider.dart';
 class PaymentSuccessScreen extends StatelessWidget {
   const PaymentSuccessScreen({super.key});
 
+  static const Color _orange = Color(0xFFFF4F12);
+  static const Color _green = Color(0xFF31B956);
+  static const Color _ink = Color(0xFF242424);
+  static const Color _muted = Color(0xFF9E9E9E);
+
+  void _returnHome(BuildContext context) {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      '/homeScreen',
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context);
-    
-    return WillPopScope(
-      onWillPop: () async {
-        // Prevent going back to payment screen
-        return false;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _returnHome(context);
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.check_circle,
-                  color: Colors.green,
-                  size: 100,
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Payment Successful!',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  tooltip: 'Back to home',
+                  onPressed: () => _returnHome(context),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: _ink,
+                    size: 23,
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Your order has been placed successfully.',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
-                  ),
-                ),
-                const SizedBox(height: 48),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    // Navigate to table selection to start new order
-                    Navigator.of(context).pushNamedAndRemoveUntil(
-                      '/waiter_tables',
-                      (route) => false,
-                    );
-                  },
-                  icon: const Icon(Icons.add_shopping_cart),
-                  label: const Text('Start New Order'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.deepOrange,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    // Logout functionality
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Logout'),
-                        content: const Text('Are you sure you want to logout?'),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Cancel'),
+              ),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 16,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 124,
+                            height: 124,
+                            decoration: const BoxDecoration(
+                              color: _green,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check_rounded,
+                              color: Colors.white,
+                              size: 82,
+                            ),
                           ),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Logout'),
+                          const SizedBox(height: 48),
+                          const Text(
+                            'Payment Successful!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: _green,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          const Text(
+                            'Your order has been placed successfully.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: _muted,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 72),
+                          SizedBox(
+                            width: 286,
+                            height: 78,
+                            child: ElevatedButton.icon(
+                              onPressed: () => _returnHome(context),
+                              icon: const Icon(
+                                Icons.add_shopping_cart_rounded,
+                                size: 23,
+                              ),
+                              label: const Text('Start New Order'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _orange,
+                                foregroundColor: Colors.white,
+                                elevation: 3,
+                                shape: const StadiumBorder(),
+                                textStyle: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: 200,
+                            height: 76,
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final authProvider =
+                                    context.read<AuthProvider>();
+                                await authProvider.signOut();
+                                if (!context.mounted) return;
+                                Navigator.of(context).pushNamedAndRemoveUntil(
+                                  '/landingScreen',
+                                  (route) => false,
+                                );
+                              },
+                              icon: const Icon(Icons.logout_rounded, size: 22),
+                              label: const Text('Logout'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: _orange,
+                                side: const BorderSide(
+                                  color: Color(0xFF85808B),
+                                  width: 1,
+                                ),
+                                shape: const StadiumBorder(),
+                                textStyle: const TextStyle(fontSize: 16),
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                    );
-                    
-                    if (confirm == true) {
-                      await authProvider.signOut();
-                      // Navigate to login screen
-                      Navigator.of(context).pushNamedAndRemoveUntil(
-                        '/login',
-                        (route) => false,
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Logout'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.deepOrange,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

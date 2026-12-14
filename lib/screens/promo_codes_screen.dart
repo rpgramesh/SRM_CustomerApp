@@ -122,7 +122,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
               borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
               boxShadow: [
                 BoxShadow(
-                  color: DesignTokens.neutralGrey200.withOpacity(0.5),
+                  color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -383,7 +383,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
         ),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralGrey200.withOpacity(0.5),
+            color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -395,7 +395,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
-                  color: DesignTokens.neutralGrey100.withOpacity(0.8),
+                  color: DesignTokens.neutralGrey100.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
                 ),
               ),
@@ -410,7 +410,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
                     Container(
                       padding: const EdgeInsets.all(DesignTokens.space8),
                       decoration: BoxDecoration(
-                          color: colorData.withOpacity(0.1),
+                          color: colorData.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
                         ),
                       child: Icon(
@@ -439,7 +439,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
                               vertical: DesignTokens.space4,
                             ),
                             decoration: BoxDecoration(
-                              color: colorData.withOpacity(0.1),
+                              color: colorData.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
                             ),
                             child: Text(
@@ -548,7 +548,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
         border: Border.all(color: DesignTokens.neutralGrey200),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralGrey200.withOpacity(0.5),
+            color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -564,7 +564,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
                 Container(
                   padding: const EdgeInsets.all(DesignTokens.space8),
                   decoration: BoxDecoration(
-                    color: DesignTokens.success.withOpacity(0.1),
+                    color: DesignTokens.success.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
                   ),
                   child: const Icon(
@@ -603,7 +603,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
                     vertical: DesignTokens.space4,
                   ),
                   decoration: BoxDecoration(
-                    color: DesignTokens.success.withOpacity(0.1),
+                    color: DesignTokens.success.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
                   ),
                   child: Text(

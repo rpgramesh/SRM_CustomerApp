@@ -200,7 +200,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             Container(
               padding: const EdgeInsets.all(DesignTokens.space8),
               decoration: BoxDecoration(
-                color: DesignTokens.primaryOrange.withOpacity(0.1),
+                color: DesignTokens.primaryOrange.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
               ),
               child: const Icon(
@@ -447,41 +447,68 @@ class _DeliveryOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foregroundColor = isSelected
+        ? DesignTokens.primaryOrange
+        : DesignTokens.neutralGrey800;
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(DesignTokens.space16),
+        constraints: const BoxConstraints(minHeight: 82),
+        padding: const EdgeInsets.symmetric(
+          horizontal: DesignTokens.space16,
+          vertical: DesignTokens.space12,
+        ),
         decoration: BoxDecoration(
-          color: isSelected ? DesignTokens.primaryOrange.withOpacity(0.1) : DesignTokens.neutralWhite,
-          borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
+          color: isSelected
+              ? DesignTokens.primaryOrange.withValues(alpha: 0.1)
+              : DesignTokens.neutralWhite,
+          borderRadius: BorderRadius.circular(DesignTokens.radiusXLarge),
           border: Border.all(
-            color: isSelected ? DesignTokens.primaryOrange : DesignTokens.neutralGrey300,
+            color: isSelected
+                ? DesignTokens.primaryOrange
+                : DesignTokens.neutralGrey300,
             width: isSelected ? 2 : 1,
           ),
         ),
-        child: Column(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               icon,
-              color: isSelected ? DesignTokens.primaryOrange : DesignTokens.neutralGrey600,
-              size: 32,
+              color: isSelected
+                  ? DesignTokens.primaryOrange
+                  : DesignTokens.neutralGrey600,
+              size: 30,
             ),
-            const SizedBox(height: DesignTokens.space8),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? DesignTokens.primaryOrange : DesignTokens.neutralGrey800,
-              ),
-            ),
-            const SizedBox(height: DesignTokens.space4),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                color: DesignTokens.neutralGrey600,
+            const SizedBox(width: DesignTokens.space12),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: foregroundColor,
+                    ),
+                  ),
+                  const SizedBox(height: DesignTokens.space4),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: DesignTokens.neutralGrey600,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -512,7 +539,7 @@ class _AddressTypeChip extends StatelessWidget {
           vertical: DesignTokens.space8,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? DesignTokens.primaryOrange.withOpacity(0.1) : DesignTokens.neutralGrey100,
+          color: isSelected ? DesignTokens.primaryOrange.withValues(alpha: 0.1) : DesignTokens.neutralGrey100,
           borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
           border: Border.all(
             color: isSelected ? DesignTokens.primaryOrange : DesignTokens.neutralGrey300,

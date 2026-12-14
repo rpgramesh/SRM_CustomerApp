@@ -167,15 +167,22 @@ class CustomNavBar extends StatelessWidget {
               width: 60,
               child: FloatingActionButton(
                 elevation: 0,
-                backgroundColor: home ? AppColor.orange : AppColor.placeholder,
+                backgroundColor: home ? AppColor.primary : AppColor.primary,
                 onPressed: () {
                   if (!home) {
                     Navigator.of(context)
                         .pushReplacementNamed(HomeScreen.routeName);
                   }
                 },
-                child: Image.asset(
-                    Helper.getAssetName("home_white.png", "virtual")),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Image.asset(
+                    'assets/images/delhinightslogo.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.home, color: Colors.white),
+                  ),
+                ),
               ),
             ),
           )

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/menu_item.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/enhanced_menu_item_card.dart';
@@ -45,7 +46,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               if (favoritesProvider.favoriteCount > 0) {
                 return IconButton(
                   icon: const Icon(Icons.clear_all),
-                  onPressed: () => _showClearFavoritesDialog(context, favoritesProvider),
+                  onPressed: () =>
+                      _showClearFavoritesDialog(context, favoritesProvider),
                   tooltip: 'Clear all favorites',
                 );
               }
@@ -56,12 +58,20 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
       body: Consumer<FavoritesProvider>(
         builder: (context, favoritesProvider, child) {
+          if (favoritesProvider.isRestoringSavedFavorites) {
+            return const Center(
+              child: CircularProgressIndicator(
+                color: DesignTokens.primaryOrange,
+              ),
+            );
+          }
+
           final favoriteItems = favoritesProvider.favoriteItems;
-          
+
           if (favoriteItems.isEmpty) {
             return _buildEmptyState();
           }
-          
+
           return Column(
             children: [
               _buildHeader(favoritesProvider.favoriteCount),
@@ -74,7 +84,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
     );
   }
-  
+
   Widget _buildHeader(int count) {
     return Container(
       width: double.infinity,
@@ -98,8 +108,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
     );
   }
-  
-  Widget _buildFavoritesList(List favoriteItems) {
+
+  Widget _buildFavoritesList(List<MenuItem> favoriteItems) {
     return ListView.builder(
       padding: const EdgeInsets.all(DesignTokens.space16),
       itemCount: favoriteItems.length,
@@ -115,7 +125,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       },
     );
   }
-  
+
   Widget _buildEmptyState() {
     return Center(
       child: Column(
@@ -178,8 +188,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
     );
   }
-  
-  void _showItemDetails(BuildContext context, item) {
+
+  void _showItemDetails(BuildContext context, MenuItem item) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -187,8 +197,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       builder: (context) => _buildItemDetailsSheet(item),
     );
   }
-  
-  Widget _buildItemDetailsSheet(item) {
+
+  Widget _buildItemDetailsSheet(MenuItem item) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.7,
       decoration: const BoxDecoration(
@@ -251,8 +261,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                             vertical: DesignTokens.space6,
                           ),
                           decoration: BoxDecoration(
-                            color: DesignTokens.vegetarianGreen.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
+                            color: DesignTokens.vegetarianGreen
+                                .withValues(alpha: 0.1),
+                            borderRadius:
+                                BorderRadius.circular(DesignTokens.radiusSmall),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -282,8 +294,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                             vertical: DesignTokens.space6,
                           ),
                           decoration: BoxDecoration(
-                            color: DesignTokens.spicyRed.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
+                            color: DesignTokens.spicyRed.withValues(alpha: 0.1),
+                            borderRadius:
+                                BorderRadius.circular(DesignTokens.radiusSmall),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -310,7 +323,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   Row(
                     children: [
                       Text(
-                        'A\$${item.price.toStringAsFixed(0)}',
+                        'A\$${item.price.toStringAsFixed(2)}',
                         style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
@@ -340,7 +353,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                 vertical: DesignTokens.space16,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
+                                borderRadius: BorderRadius.circular(
+                                    DesignTokens.radiusLarge),
                               ),
                             ),
                             child: const Text(
@@ -363,14 +377,16 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       ),
     );
   }
-  
-  void _showClearFavoritesDialog(BuildContext context, FavoritesProvider favoritesProvider) {
+
+  void _showClearFavoritesDialog(
+      BuildContext context, FavoritesProvider favoritesProvider) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Clear All Favorites'),
-          content: const Text('Are you sure you want to remove all items from your favorites?'),
+          content: const Text(
+              'Are you sure you want to remove all items from your favorites?'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),

@@ -6,24 +6,17 @@ import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/providers/favorites_provider.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
-import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 
 import 'package:restaurant_app/services/order_service.dart';
 import 'package:restaurant_app/screens/enhanced_home_screen.dart';
+import 'package:restaurant_app/screens/auth/auth_screens.dart';
+import 'package:restaurant_app/widgets/auth_wrapper.dart';
 // import 'package:restaurant_app/services/stripe_service.dart'; // Removed for web compatibility
 //import 'package:restaurant_app/screens/mapsample.dart';
 
 import 'package:restaurant_app/screens/screens_1/changeAddressScreen.dart';
 import 'package:restaurant_app/screens/favorites_screen.dart';
 
-import 'package:restaurant_app/screens/screens_1/landingScreen.dart';
-import 'package:restaurant_app/screens/screens_1/loginScreen.dart';
-import 'package:restaurant_app/screens/screens_1/signUpscreen.dart';
-//import 'package:restaurant_app/screens/screens_1/registerScreen.dart';
-import 'package:restaurant_app/screens/screens_1/forgetPwScreen.dart';
-import 'package:restaurant_app/screens/screens_1/sentOTPScreen.dart';
-import 'package:restaurant_app/screens/screens_1/newPwScreen.dart';
 import 'package:restaurant_app/screens/screens_1/introScreen.dart';
 import 'package:restaurant_app/screens/screens_1/homeScreen.dart';
 import 'package:restaurant_app/screens/screens_1/menuScreen.dart';
@@ -45,44 +38,43 @@ import 'package:restaurant_app/services/offer_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-    try{
-      // Initialize Firebase
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-      print('Firebase initialized successfully');
-    } catch (e) {
-      print('Error during initialization: $e');
-      return;
-    }
+  try {
+    // Initialize Firebase
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    print('Firebase initialized successfully');
+  } catch (e) {
+    print('Error during initialization: $e');
+    return;
+  }
 
   try {
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    await FirebaseAppCheck.instance.activate(
-      androidProvider: kDebugMode
-          ? AndroidProvider.debug
-          : AndroidProvider.playIntegrity,
-    );
-  } 
-} catch (e) {
-  print('App Check failed, continuing: $e');
-}
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await FirebaseAppCheck.instance.activate(
+        androidProvider:
+            kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity,
+      );
+    }
+  } catch (e) {
+    print('App Check failed, continuing: $e');
+  }
 
   runApp(MultiProvider(
     providers: [
-      ChangeNotifierProvider(create: (_) => CartProvider()),
       ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ChangeNotifierProvider(create: (_) => FavoritesProvider()),
+      ChangeNotifierProxyProvider<AuthProvider, CartProvider>(
+        create: (_) => CartProvider(),
+        update: (_, auth, cart) => cart!..setUserId(auth.user?.uid),
+      ),
+      ChangeNotifierProxyProvider<AuthProvider, FavoritesProvider>(
+        create: (_) => FavoritesProvider(),
+        update: (_, auth, favorites) => favorites!..setUserId(auth.user?.uid),
+      ),
 
       ChangeNotifierProvider<OrderService>(create: (_) => OrderService()),
 
       // below code from other app to integrate
-      Provider<LandingScreen>(create: (_) => LandingScreen()),
-      Provider<LoginScreen>(create: (_) => LoginScreen()),
-      Provider<SignUpScreen>(create: (_) => SignUpScreen()),
-      Provider<ForgetPwScreen>(create: (_) => ForgetPwScreen()),
-      Provider<SendOTPScreen>(create: (_) => SendOTPScreen()),
-      Provider<NewPwScreen>(create: (_) => NewPwScreen()),
       Provider<IntroScreen>(create: (_) => IntroScreen()),
       Provider<HomeScreen>(create: (_) => HomeScreen()),
       Provider<MenuScreen>(create: (_) => MenuScreen()),
@@ -103,7 +95,7 @@ void main() async {
     ],
     child: MaterialApp(
       theme: ThemeData(fontFamily: 'Metropolis'),
-      home: const EnhancedHomeScreen(),
+      home: const AuthWrapper(),
       routes: {
         // Customer app routes
         '/offerScreen': (context) => const OfferScreen(),
@@ -122,12 +114,14 @@ void main() async {
         '/changeAddressScreen': (context) => const ChangeAddressScreen(),
 
         // Auth routes
-        '/landingScreen': (context) => const LandingScreen(),
-        '/loginScreen': (context) => const LoginScreen(),
-        '/signUpScreen': (context) => const SignUpScreen(),
-        '/forgetPwScreen': (context) => const ForgetPwScreen(),
-        '/sentOTPScreen': (context) => const SendOTPScreen(),
-        '/newPwScreen': (context) => const NewPwScreen(),
+        '/landingScreen': (context) => const AuthWelcomeScreen(),
+        '/loginScreen': (context) => const AuthSignInScreen(),
+        '/signUpScreen': (context) => const AuthSignUpScreen(),
+        '/forgetPwScreen': (context) => const AuthSignInScreen(),
+        '/sentOTPScreen': (context) => AuthOtpScreen(
+              phoneNumber:
+                  context.read<AuthProvider>().pendingPhoneNumber ?? '',
+            ),
         '/introScreen': (context) => const IntroScreen(),
       },
     ),

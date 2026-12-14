@@ -105,6 +105,29 @@ void main() async {
 2. Try signing in with Google
 3. Check the Firebase console to verify that users are being created
 
+### 7. Configure Customer Authentication
+
+In Firebase Console > Authentication > Sign-in method, enable Email/Password,
+Phone, and Google. Phone authentication also requires the app's Android SHA-256
+and SHA-1 fingerprints and the permitted SMS regions to be configured in Firebase.
+Test SMS delivery with Firebase test phone numbers before using live numbers.
+
+For iOS, register the exact bundle identifier used by the Runner target in
+Firebase and regenerate `lib/firebase_options.dart` with FlutterFire. The current
+Runner bundle identifier is `com.delhinights.restaurantapp`; confirm that the
+Firebase iOS app and `GoogleService-Info.plist` use the same identifier. Enable
+Apple as a provider in Firebase Authentication, configure the Apple team ID,
+service ID/key as requested by Firebase, and enable the **Sign in with Apple**
+capability for the iOS app identifier in the Apple Developer portal and Xcode.
+Google Sign-In also needs the reversed client ID URL scheme in `Info.plist`.
+
+New accounts are stored in Firestore at `users/{uid}`. The included Firestore
+rules allow each authenticated user to access only their own profile. Publish
+those rules before testing account creation. The sign-up screen requires the
+user's agreement to the Terms of Service and Privacy Policy; replace the
+in-app policy notice with the restaurant operator's approved policy pages before
+production release.
+
 ## Troubleshooting
 
 ### Common Issues:

@@ -137,7 +137,7 @@ class CheckoutScreen extends StatelessWidget {
                                             horizontal: 20.0),
                                         child: Divider(
                                           color: AppColor.placeholder
-                                              .withOpacity(0.5),
+                                              .withValues(alpha: 0.5),
                                           thickness: 1.5,
                                           height: 40,
                                         ),
@@ -422,7 +422,7 @@ class CheckoutScreen extends StatelessWidget {
                       ),
                       Divider(
                         height: 40,
-                        color: AppColor.placeholder.withOpacity(0.25),
+                        color: AppColor.placeholder.withValues(alpha: 0.25),
                         thickness: 2,
                       ),
                       Row(
@@ -595,7 +595,7 @@ class PaymentCard extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
               side: BorderSide(
-                color: AppColor.placeholder.withOpacity(0.25),
+                color: AppColor.placeholder.withValues(alpha: 0.25),
               ),
             ),
             color: AppColor.placeholderBg,

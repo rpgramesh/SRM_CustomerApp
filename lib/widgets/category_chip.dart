@@ -19,7 +19,7 @@ class CategoryChip extends StatelessWidget {
       selected: isSelected,
       onSelected: (_) => onSelected(category),
       backgroundColor: Colors.grey[200],
-      selectedColor: Colors.deepOrange.withOpacity(0.2),
+      selectedColor: Colors.deepOrange.withValues(alpha: 0.2),
       checkmarkColor: Colors.deepOrange,
       labelStyle: TextStyle(
         color: isSelected ? Colors.deepOrange : Colors.black87,

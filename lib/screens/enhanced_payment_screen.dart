@@ -227,9 +227,9 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
                 Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
+                      color: Colors.red.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
-                      border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
@@ -265,7 +265,7 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -333,7 +333,7 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
           width: 60,
           height: 60,
           decoration: BoxDecoration(
-            color: Colors.grey.withOpacity(0.1),
+            color: Colors.grey.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
             image: DecorationImage(
               image: NetworkImage(item.imageUrl),
@@ -437,7 +437,7 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),

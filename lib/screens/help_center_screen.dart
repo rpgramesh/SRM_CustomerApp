@@ -317,7 +317,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             vertical: 2,
           ),
           decoration: BoxDecoration(
-            color: DesignTokensExtension.primaryColor.withOpacity(0.1),
+            color: DesignTokensExtension.primaryColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(

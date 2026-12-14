@@ -175,7 +175,7 @@ class _LoyaltyPointsScreenState extends State<LoyaltyPointsScreen> {
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
                 boxShadow: [
                   BoxShadow(
-                    color: DesignTokens.primaryOrange.withOpacity(0.3),
+                    color: DesignTokens.primaryOrange.withValues(alpha: 0.3),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -188,7 +188,7 @@ class _LoyaltyPointsScreenState extends State<LoyaltyPointsScreen> {
                       Container(
                         padding: const EdgeInsets.all(DesignTokens.space12),
                         decoration: BoxDecoration(
-                          color: DesignTokens.neutralWhite.withOpacity(0.2),
+                          color: DesignTokens.neutralWhite.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
                         ),
                         child: const Icon(
@@ -228,7 +228,7 @@ class _LoyaltyPointsScreenState extends State<LoyaltyPointsScreen> {
                   Container(
                     padding: const EdgeInsets.all(DesignTokens.space16),
                     decoration: BoxDecoration(
-                      color: DesignTokens.neutralWhite.withOpacity(0.15),
+                      color: DesignTokens.neutralWhite.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
                     ),
                     child: Row(
@@ -339,7 +339,7 @@ class _LoyaltyPointsScreenState extends State<LoyaltyPointsScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralGrey200.withOpacity(0.5),
+            color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -352,7 +352,7 @@ class _LoyaltyPointsScreenState extends State<LoyaltyPointsScreen> {
             Container(
               padding: const EdgeInsets.all(DesignTokens.space12),
               decoration: BoxDecoration(
-                color: rewardColor.withOpacity(0.1),
+                color: rewardColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
               ),
               child: Icon(

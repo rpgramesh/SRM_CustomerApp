@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:html' as html;
-import 'dart:ui' as ui;
+import 'dart:ui_web' as ui_web;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 // ignore: avoid_web_libraries_in_flutter
@@ -11,12 +11,18 @@ class StripeElementsWidget extends StatefulWidget {
   final String currency;
   final String customerEmail;
   final String? customerName;
+  final ValueChanged<Future<void> Function()>? onSubmitReady;
+  final ValueChanged<bool>? onProcessingChanged;
+  final ValueChanged<String>? onSetupError;
   const StripeElementsWidget(
       {super.key,
       required this.amountCents,
       required this.currency,
       required this.customerEmail,
-      this.customerName});
+      this.customerName,
+      this.onSubmitReady,
+      this.onProcessingChanged,
+      this.onSetupError});
 
   @override
   State<StripeElementsWidget> createState() => _StripeElementsWidgetState();
@@ -26,126 +32,279 @@ class _StripeElementsWidgetState extends State<StripeElementsWidget> {
   late html.DivElement _container;
   late String _viewType;
   String? _clientSecret;
-  bool _loading = false;
+  bool _loading = true;
+  bool _setupFailed = false;
   String? _error;
+  late html.InputElement _nameInput;
+  late dynamic _stripe;
+  late dynamic _cardNumber;
 
   @override
   void initState() {
     super.initState();
-    _container = html.DivElement()..style.width = '100%';
+    _container = html.DivElement()
+      ..style.width = '100%'
+      ..style.height = '302px'
+      ..style.boxSizing = 'border-box';
     _viewType =
         'stripe-elements-container-${DateTime.now().millisecondsSinceEpoch}';
     // ignore: undefined_prefixed_name
-    ui.platformViewRegistry
+    ui_web.platformViewRegistry
         .registerViewFactory(_viewType, (int viewId) => _container);
     WidgetsBinding.instance.addPostFrameCallback((_) => _setup());
   }
 
   Future<void> _setup() async {
     try {
-      final keyRes =
-          await http.get(Uri.parse('${StripeConfigService.baseUrl}/config'));
-      final key = (json.decode(keyRes.body)
-          as Map<String, dynamic>)['publishableKey'] as String;
-      final stripe = (html.window as dynamic).Stripe(key);
-      final elements = stripe.elements();
+      final keyRes = await http
+          .get(Uri.parse('${StripeConfigService.baseUrl}/config'))
+          .timeout(const Duration(seconds: 15));
+      if (keyRes.statusCode != 200) {
+        final data = json.decode(keyRes.body) as Map<String, dynamic>?;
+        throw StateError(
+          data?['error']?.toString() ??
+              'Unable to load secure payment configuration.',
+        );
+      }
+      final responseData = json.decode(keyRes.body) as Map<String, dynamic>;
+      final key = responseData['publishableKey'] as String?;
+      if (key == null || key.isEmpty) {
+        throw StateError(
+          'Stripe publishable key is missing. Configure STRIPE_PUBLISHABLE_KEY and restart the payment server.',
+        );
+      }
+      final stripeFactory = (html.window as dynamic).Stripe;
+      if (stripeFactory == null) {
+        throw StateError(
+          'Stripe.js did not load. Check the internet connection and refresh the page.',
+        );
+      }
+      _stripe = stripeFactory(key);
+      final elements = _stripe.elements();
 
       final style = {
         'base': {
           'fontSize': '16px',
-          'color': '#32325d',
+          'color': '#17212f',
+          'fontFamily': 'Arial, sans-serif',
+          '::placeholder': {'color': '#aeb5bf'},
         },
         'invalid': {
-          'color': '#fa755a',
+          'color': '#b3261e',
         }
       };
 
-      final cardNumber = elements.create('cardNumber', {'style': style});
+      _cardNumber = elements.create('cardNumber', {'style': style});
       final cardExpiry = elements.create('cardExpiry', {'style': style});
       final cardCvc = elements.create('cardCvc', {'style': style});
 
-      final numberHost = html.DivElement()..id = 'card-number';
-      final expiryHost = html.DivElement()..id = 'card-expiry';
-      final cvcHost = html.DivElement()..id = 'card-cvc';
-
-      _container.append(numberHost);
-      _container.append(expiryHost);
-      _container.append(cvcHost);
-
-      cardNumber.mount('#card-number');
-      cardExpiry.mount('#card-expiry');
-      cardCvc.mount('#card-cvc');
-
-      final res = await http.post(
-        Uri.parse('${StripeConfigService.baseUrl}/payment-intents'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'amount': widget.amountCents,
-          'currency': widget.currency,
-          'customer_email': widget.customerEmail,
-          'customer_name': widget.customerName ?? widget.customerEmail,
-        }),
+      _container.style
+        ..width = '100%'
+        ..height = '302px'
+        ..boxSizing = 'border-box'
+        ..fontFamily = 'Arial, sans-serif';
+      final nameField = _buildTextField(
+        label: 'Name on card',
+        placeholder: 'e.g. Alex Taylor',
+        autocomplete: 'cc-name',
       );
-      final data = json.decode(res.body) as Map<String, dynamic>;
-      _clientSecret = data['client_secret'] as String?;
+      _nameInput = nameField.input;
+      _container.append(nameField.wrapper);
+      _container.append(_buildStripeField('Card number'));
 
-      final button = html.ButtonElement()
-        ..text = 'Pay'
-        ..style.marginTop = '12px';
-      button.onClick.listen((_) async {
-        if (_clientSecret == null) return;
-        setState(() {
-          _loading = true;
-          _error = null;
-        });
-        try {
-          final confirmRes = await stripe.confirmCardPayment(_clientSecret, {
-            'payment_method': {
-              'card': cardNumber,
-              'billing_details': {
-                'email': widget.customerEmail,
-                'name': widget.customerName ?? widget.customerEmail
-              }
-            }
-          });
-          if (confirmRes.error != null) {
-            setState(() {
-              _error = '${confirmRes.error.message}';
-              _loading = false;
-            });
-            return;
-          }
-          setState(() {
-            _loading = false;
-          });
-          if (mounted) Navigator.of(context).pop(true);
-        } catch (e) {
-          setState(() {
-            _error = e.toString();
-            _loading = false;
-          });
-        }
-      });
-      _container.append(button);
+      final expiryAndCvc = html.DivElement()
+        ..style.display = 'grid'
+        ..style.setProperty('grid-template-columns', '1fr 1fr')
+        ..style.setProperty('gap', '12px');
+      expiryAndCvc.append(_buildStripeField('Expiry (MM/YY)'));
+      expiryAndCvc.append(_buildStripeField('CVC'));
+      _container.append(expiryAndCvc);
+
+      final cardHost = _container.querySelector('#stripe-card-number');
+      final expiryHost = _container.querySelector('#stripe-expiry');
+      final cvcHost = _container.querySelector('#stripe-cvc');
+      _cardNumber.mount(cardHost);
+      cardExpiry.mount(expiryHost);
+      cardCvc.mount(cvcHost);
+
+      widget.onSubmitReady?.call(_submitPayment);
+      widget.onProcessingChanged?.call(false);
+      if (mounted) setState(() => _loading = false);
     } catch (e) {
-      setState(() {
-        _error = e.toString();
-      });
+      if (mounted) {
+        final message = _readableError(e);
+        setState(() {
+          _error = message;
+          _loading = false;
+          _setupFailed = true;
+        });
+        widget.onSetupError?.call(message);
+      }
     }
   }
+
+  String _readableError(Object error) {
+    final message = error.toString();
+    return message.startsWith('Bad state: ')
+        ? message.substring('Bad state: '.length)
+        : message;
+  }
+
+  Future<void> _submitPayment() async {
+    if (_loading) return;
+    final name = _nameInput.value?.trim() ?? '';
+    final email = widget.customerEmail.trim().isNotEmpty
+        ? widget.customerEmail.trim()
+        : 'customer@example.com';
+    if (name.isEmpty) {
+      setState(() {
+        _error = 'Enter the name shown on your card.';
+      });
+      return;
+    }
+
+    setState(() {
+      _loading = true;
+      _setupFailed = false;
+      _error = null;
+    });
+    widget.onProcessingChanged?.call(true);
+    try {
+      final response = await http
+          .post(
+            Uri.parse('${StripeConfigService.baseUrl}/payment-intents'),
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode({
+              'amount': widget.amountCents,
+              'currency': widget.currency,
+              'customer_email': email,
+              'customer_name': name,
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
+      final data = json.decode(response.body) as Map<String, dynamic>;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw StateError(
+            data['error']?.toString() ?? 'Unable to start payment.');
+      }
+      _clientSecret = data['client_secret'] as String?;
+      if (_clientSecret == null) {
+        throw StateError('Unable to start payment. Please try again.');
+      }
+
+      final result = await _stripe.confirmCardPayment(_clientSecret, {
+        'payment_method': {
+          'card': _cardNumber,
+          'billing_details': {
+            'name': name,
+            if (email.isNotEmpty) 'email': email,
+          },
+        },
+      });
+      if (result.error != null) {
+        throw StateError('${result.error.message}');
+      }
+      if (result.paymentIntent?.status != 'succeeded') {
+        throw StateError('Payment was not completed. Please try again.');
+      }
+      if (mounted) {
+        Navigator.of(context).pop({
+          'success': true,
+          if (result.paymentIntent?.id != null)
+            'paymentIntentId': result.paymentIntent.id.toString(),
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = e.toString());
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+        widget.onProcessingChanged?.call(false);
+      }
+    }
+  }
+
+  ({html.DivElement wrapper, html.InputElement input}) _buildTextField({
+    required String label,
+    required String placeholder,
+    required String autocomplete,
+    String type = 'text',
+    String initialValue = '',
+  }) {
+    final wrapper = _buildFieldWrapper(label);
+    final input = html.InputElement()
+      ..type = type
+      ..placeholder = placeholder
+      ..value = initialValue
+      ..autocomplete = autocomplete
+      ..required = true;
+    input.style
+      ..width = '100%'
+      ..boxSizing = 'border-box'
+      ..border = '0'
+      ..outline = '0'
+      ..padding = '4px 0 0'
+      ..fontSize = '16px'
+      ..color = '#17212f'
+      ..backgroundColor = 'transparent';
+    wrapper.append(input);
+    return (wrapper: wrapper, input: input);
+  }
+
+  html.Element _buildStripeField(String label) {
+    final wrapper = _buildFieldWrapper(label);
+    final id = switch (label) {
+      'Card number' => 'stripe-card-number',
+      'Expiry (MM/YY)' => 'stripe-expiry',
+      _ => 'stripe-cvc',
+    };
+    final host = html.DivElement()..id = id;
+    host.style
+      ..width = '100%'
+      ..padding = '7px 0 0';
+    wrapper.append(host);
+    return wrapper;
+  }
+
+  html.DivElement _buildFieldWrapper(String label) {
+    final wrapper = html.DivElement();
+    wrapper.style
+      ..boxSizing = 'border-box'
+      ..width = '100%'
+      ..minHeight = '74px'
+      ..marginBottom = '14px'
+      ..padding = '14px 16px'
+      ..border = '1px solid #e5e8ed'
+      ..borderRadius = '16px'
+      ..backgroundColor = '#ffffff';
+    final caption = html.LabelElement()..text = label;
+    caption.style
+      ..display = 'block'
+      ..marginBottom = '6px'
+      ..fontSize = '16px'
+      ..fontWeight = '600'
+      ..color = '#4b5563';
+    wrapper.append(caption);
+    return wrapper;
+  }
+
+  @override
+  void dispose() => super.dispose();
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 180, child: HtmlElementView(viewType: _viewType)),
-        if (_loading)
+        SizedBox(height: 302, child: HtmlElementView(viewType: _viewType)),
+        if (_loading && _error == null)
           const Padding(
             padding: EdgeInsets.only(top: 8),
             child: LinearProgressIndicator(),
           ),
-        if (_error != null)
+        if (_error != null && !_setupFailed)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(_error!,

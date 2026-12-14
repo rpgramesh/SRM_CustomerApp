@@ -5,7 +5,19 @@ class StripeElementsWidget extends StatelessWidget {
   final String currency;
   final String customerEmail;
   final String? customerName;
-  const StripeElementsWidget({super.key, required this.amountCents, required this.currency, required this.customerEmail, this.customerName});
+  final ValueChanged<Future<void> Function()>? onSubmitReady;
+  final ValueChanged<bool>? onProcessingChanged;
+  final ValueChanged<String>? onSetupError;
+  const StripeElementsWidget({
+    super.key,
+    required this.amountCents,
+    required this.currency,
+    required this.customerEmail,
+    this.customerName,
+    this.onSubmitReady,
+    this.onProcessingChanged,
+    this.onSetupError,
+  });
 
   @override
   Widget build(BuildContext context) {

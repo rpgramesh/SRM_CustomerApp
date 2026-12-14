@@ -37,8 +37,8 @@ class IndividualItem extends StatelessWidget {
                               end: Alignment.bottomCenter,
                               stops: [0.0, 0.4],
                               colors: [
-                                Colors.black.withOpacity(0.9),
-                                Colors.black.withOpacity(0.0),
+                                Colors.black.withValues(alpha: 0.9),
+                                Colors.black.withValues(alpha: 0.0),
                               ],
                             ),
                           ),
@@ -469,7 +469,7 @@ class IndividualItem extends StatelessWidget {
                                                         BoxShadow(
                                                           color: AppColor
                                                               .placeholder
-                                                              .withOpacity(0.3),
+                                                              .withValues(alpha: 0.3),
                                                           offset: Offset(0, 5),
                                                           blurRadius: 5,
                                                         ),
@@ -539,7 +539,7 @@ class IndividualItem extends StatelessWidget {
                                                         BoxShadow(
                                                           color: AppColor
                                                               .placeholder
-                                                              .withOpacity(0.3),
+                                                              .withValues(alpha: 0.3),
                                                           offset: Offset(0, 5),
                                                           blurRadius: 5,
                                                         ),

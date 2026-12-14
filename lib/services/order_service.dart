@@ -44,6 +44,15 @@ class OrderService extends ChangeNotifier {
             snapshot.docs.map((doc) => app.Order.fromFirestore(doc)).toList());
   }
 
+  Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>>
+      getCustomerOrderDocuments(String userId) {
+    return _firestore
+        .collection('orders')
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs);
+  }
+
   /// Update order status with kitchen/dasher integration
   /// [kitchen] flag triggers cloud function for Dasher notifications
   /// [dasherId] links order to specific dasher when picked up

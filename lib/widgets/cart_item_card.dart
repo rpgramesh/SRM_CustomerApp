@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/cart_item.dart';
 import '../models/menu_item.dart';
 import '../providers/cart_provider.dart';
+import 'dish_image.dart';
 
 class CartItemCard extends StatelessWidget {
   final CartItem cartItem;
@@ -93,13 +94,12 @@ class CartItemCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  cartItem.imageUrl,
+                child: DishImage(
+                  imageUrl: cartItem.imageUrl,
+                  dishName: cartItem.name,
                   width: 80,
                   height: 80,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.fastfood, size: 60, color: Colors.grey),
                 ),
               ),
               const SizedBox(width: 12),

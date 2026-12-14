@@ -132,7 +132,7 @@ class _EnhancedCategoryChipState extends State<EnhancedCategoryChip>
                     ? [
                         BoxShadow(
                           color: (_colorAnimation.value ?? DesignTokens.primaryOrange)
-                              .withOpacity(0.3),
+                              .withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),

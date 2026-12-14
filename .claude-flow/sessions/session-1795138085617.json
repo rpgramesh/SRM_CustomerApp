@@ -1,0 +1,15 @@
+{
+  "id": "session-1795138085617",
+  "startedAt": "2026-11-20T01:28:05.617Z",
+  "cwd": "/Users/admin/Desktop/AllMobApps/SRM_CustomerApp",
+  "context": {},
+  "metrics": {
+    "edits": 20,
+    "commands": 0,
+    "tasks": 0,
+    "errors": 0
+  },
+  "restoredAt": "2026-12-04T06:58:39.132Z",
+  "endedAt": "2026-12-05T03:01:08.082Z",
+  "duration": 1301582470
+}

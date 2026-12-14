@@ -122,7 +122,7 @@ class CartScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Colors.grey.withValues(alpha: 0.1),
                       spreadRadius: 1,
                       blurRadius: 10,
                       offset: const Offset(0, 2),
@@ -153,7 +153,7 @@ class CartScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('Delivery Fee:'),
-                        Text('A\$50.00'),
+                        Text('A\$0.00'),
                       ],
                     ),
                     const Divider(height: 20),
@@ -168,7 +168,7 @@ class CartScreen extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'A\$${(cart.totalAmount + 50.0).toStringAsFixed(2)}',
+                          'A\$${(cart.totalAmount + 0.0).toStringAsFixed(2)}',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,

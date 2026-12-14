@@ -1,6 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/auth_provider.dart';
 import '../models/cart_item.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/enhanced_cart_item_card.dart';
@@ -8,6 +10,7 @@ import '../widgets/enhanced_cart_item_card.dart';
 
 import 'payment_success_screen.dart';
 import 'elements_payment_screen.dart';
+import 'auth/auth_screens.dart';
 
 class EnhancedCartScreen extends StatefulWidget {
   const EnhancedCartScreen({super.key});
@@ -18,6 +21,7 @@ class EnhancedCartScreen extends StatefulWidget {
 
 class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     with TickerProviderStateMixin {
+  bool _isCreatingOrder = false;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -29,7 +33,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       duration: DesignTokens.durationMedium,
       vsync: this,
     );
-    
+
     _fadeAnimation = Tween<double>(
       begin: 0.0,
       end: 1.0,
@@ -37,7 +41,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       parent: _animationController,
       curve: Curves.easeOut,
     ));
-    
+
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.3),
       end: Offset.zero,
@@ -45,7 +49,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       parent: _animationController,
       curve: Curves.easeOut,
     ));
-    
+
     _animationController.forward();
   }
 
@@ -77,10 +81,18 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   Widget _buildContent() {
     return Consumer<CartProvider>(
       builder: (context, cart, child) {
+        if (cart.isRestoringSavedCart) {
+          return const Center(
+            child: CircularProgressIndicator(
+              color: DesignTokens.primaryOrange,
+            ),
+          );
+        }
+
         if (cart.itemCount == 0) {
           return _buildEmptyCart();
         }
-        
+
         return Column(
           children: [
             _buildAppBar(cart),
@@ -102,7 +114,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           Container(
             padding: const EdgeInsets.all(DesignTokens.space32),
             decoration: BoxDecoration(
-              color: DesignTokens.primaryOrange.withOpacity(0.1),
+              color: DesignTokens.primaryOrange.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -200,7 +212,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
               vertical: DesignTokens.space8,
             ),
             decoration: BoxDecoration(
-              color: DesignTokens.primaryOrange.withOpacity(0.1),
+              color: DesignTokens.primaryOrange.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(DesignTokens.radiusXLarge),
             ),
             child: Text(
@@ -283,7 +295,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         _buildSummaryRow('Subtotal', 'A\$${subtotal.toStringAsFixed(2)}'),
         const SizedBox(height: DesignTokens.space8),
         _buildSummaryRow(
-          'Delivery Fee', 
+          'Delivery Fee',
           deliveryFee == 0 ? 'FREE' : 'A\$${deliveryFee.toStringAsFixed(2)}',
           isDiscount: deliveryFee == 0,
         ),
@@ -291,7 +303,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         _buildSummaryRow('Taxes & Fees', 'A\$${taxes.toStringAsFixed(2)}'),
         const Divider(height: DesignTokens.space20),
         _buildSummaryRow(
-          'Total', 
+          'Total',
           'A\$${total.toStringAsFixed(2)}',
           isTotal: true,
         ),
@@ -299,7 +311,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, {bool isTotal = false, bool isDiscount = false}) {
+  Widget _buildSummaryRow(String label, String value,
+      {bool isTotal = false, bool isDiscount = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -316,8 +329,11 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           style: TextStyle(
             fontSize: isTotal ? 18 : 16,
             fontWeight: isTotal ? FontWeight.w700 : FontWeight.w600,
-            color: isDiscount ? DesignTokens.successGreen : 
-                   isTotal ? DesignTokens.primaryOrange : DesignTokens.neutralGrey900,
+            color: isDiscount
+                ? DesignTokens.successGreen
+                : isTotal
+                    ? DesignTokens.primaryOrange
+                    : DesignTokens.neutralGrey900,
           ),
         ),
       ],
@@ -328,7 +344,9 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: () => _navigateToPayment(),
+        onPressed: _isCreatingOrder || cart.isRestoringSavedCart
+            ? null
+            : _navigateToPayment,
         style: ElevatedButton.styleFrom(
           backgroundColor: DesignTokens.primaryOrange,
           foregroundColor: DesignTokens.neutralWhite,
@@ -347,7 +365,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             ),
             const SizedBox(width: DesignTokens.space8),
             Text(
-              'Proceed to Payment • A\$${(cart.totalAmount + (cart.totalAmount > 500 ? 0 : 40) + (cart.totalAmount * 0.18)).toStringAsFixed(0)}',
+              'Proceed to Payment • A\$${(cart.totalAmount + (cart.totalAmount > 500 ? 0 : 40) + (cart.totalAmount * 0.18)).toStringAsFixed(2)}',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -359,9 +377,17 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     );
   }
 
-  void _navigateToPayment() async {
+  Future<void> _navigateToPayment() async {
     final cart = Provider.of<CartProvider>(context, listen: false);
-    
+
+    if (cart.isRestoringSavedCart) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Restoring your saved cart. Please wait.')),
+      );
+      return;
+    }
+
     if (cart.items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Your cart is empty')),
@@ -369,52 +395,141 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       return;
     }
 
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ElementsPaymentScreen()),
-    );
-    if (result == true) {
-      final subtotal = cart.totalAmount;
-      final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
-      final taxes = subtotal * 0.18;
-      final totalAmount = subtotal + deliveryFee + taxes;
-      await _createOrder(cart, totalAmount);
-      cart.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Payment successful! Your order has been placed.'),
-          backgroundColor: Colors.green,
+    if (!context.read<AuthProvider>().isAuthenticated) {
+      final cartRoute = ModalRoute.of(context);
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AuthWelcomeScreen(
+            requiresAuthentication: true,
+            onAuthenticated: () {
+              if (!mounted) return;
+              Navigator.of(context).popUntil((route) => route == cartRoute);
+              _openPayment(cart);
+            },
+          ),
         ),
       );
-      Navigator.pushReplacement(
+      return;
+    }
+
+    await _openPayment(cart);
+  }
+
+  Future<void> _openPayment(CartProvider cart) async {
+    if (_isCreatingOrder) return;
+    if (cart.isRestoringSavedCart) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Restoring your saved cart. Please try again shortly.'),
+          ),
+        );
+      }
+      return;
+    }
+    setState(() => _isCreatingOrder = true);
+
+    try {
+      final user = context.read<AuthProvider>().user;
+      if (user == null) {
+        throw StateError('Please sign in before placing your order.');
+      }
+
+      final subtotal = cart.totalAmount;
+      final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
+      final tax = subtotal * 0.18;
+      final totalAmount = subtotal + deliveryFee + tax;
+      final orderRef = FirebaseFirestore.instance.collection('orders').doc();
+      await orderRef.set({
+        'userId': user.uid,
+        'customerId': user.uid,
+        'userEmail': user.email,
+        'customerName': user.displayName ?? 'Customer',
+        'customerAddress': '',
+        'customerPhone': user.phoneNumber ?? '',
+        'items': cart.items.values.map((item) => item.toJson()).toList(),
+        'subtotal': subtotal,
+        'deliveryFee': deliveryFee,
+        'tax': tax,
+        'totalAmount': totalAmount,
+        'currency': 'AUD',
+        'status': 'draft',
+        'paymentStatus': 'unpaid',
+        'paymentMethod': 'card',
+        'orderTime': FieldValue.serverTimestamp(),
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+      final result = await Navigator.push<Object?>(
         context,
-        MaterialPageRoute(builder: (context) => const PaymentSuccessScreen()),
+        MaterialPageRoute(builder: (_) => const ElementsPaymentScreen()),
       );
+      if (result == true || (result is Map && result['success'] == true)) {
+        final paymentIntentId =
+            result is Map ? result['paymentIntentId']?.toString() : null;
+        var orderFinalized = true;
+        try {
+          await orderRef.update({
+            'status': 'pending',
+            'orderStage': 'placed',
+            'paymentStatus': 'succeeded',
+            'paymentMethod': 'card',
+            if (paymentIntentId != null && paymentIntentId.isNotEmpty)
+              'paymentIntentId': paymentIntentId,
+            'paidAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        } catch (error) {
+          orderFinalized = false;
+          debugPrint('Payment succeeded, but order ${orderRef.id} '
+              'could not be marked paid: $error');
+        }
+
+        cart.clear();
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const PaymentSuccessScreen()),
+        );
+        if (!orderFinalized) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Payment succeeded, but order ${orderRef.id} is still marked as a draft. '
+                'Please contact support.',
+              ),
+              duration: const Duration(seconds: 8),
+            ),
+          );
+        }
+      }
+    } catch (error) {
+      debugPrint('Checkout order persistence failed: $error');
+      if (mounted) {
+        final message = error is FirebaseException
+            ? switch (error.code) {
+                'permission-denied' =>
+                  'Firebase denied saving this order. Check that the latest Firestore rules are deployed and App Check accepts this app.',
+                'unavailable' =>
+                  'Firebase is unavailable. Check your connection and try again.',
+                _ => 'Could not save your order draft (${error.code}): '
+                    '${error.message ?? error}',
+              }
+            : 'Could not save your order draft: $error';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCreatingOrder = false);
     }
   }
 
-  Future<void> _createOrder(CartProvider cart, double totalAmount) async {
-    // Order creation functionality simplified since we removed FirestoreService
-    
-    // Create order data (demo implementation)
-    final orderData = {
-      'customerId': 'customer_123',
-      'customerName': 'Customer Name',
-      'customerAddress': '123 Main St, City',
-      'customerPhone': '+1234567890',
-      'items': cart.items.values.map((item) => item.toJson()).toList(),
-      'totalAmount': totalAmount,
-      'status': 'pending',
-      'paymentMethod': 'card',
-      'orderTime': DateTime.now(),
-      'updatedAt': DateTime.now(),
-    };
-
-    // Order creation would happen here (FirestoreService removed)
-    print('Order created: $orderData');
-  }
-
-  void _showRemoveDialog(BuildContext context, CartProvider cart, CartItem cartItem) {
+  void _showRemoveDialog(
+      BuildContext context, CartProvider cart, CartItem cartItem) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -455,7 +570,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                   backgroundColor: DesignTokens.errorRed,
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
+                    borderRadius:
+                        BorderRadius.circular(DesignTokens.radiusLarge),
                   ),
                 ),
               );

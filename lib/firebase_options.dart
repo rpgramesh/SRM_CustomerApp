@@ -49,15 +49,16 @@ class DefaultFirebaseOptions {
     messagingSenderId: '679661724443',
     projectId: 'delhinightsapps',
     authDomain: 'delhinightsapps.firebaseapp.com',
-    storageBucket: 'delhinightsapps.appspot.com',
+    storageBucket: 'delhinightsapps.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDjVjlcUKYUBb62x5NXiUUZEsJEr6ZupPU',
+    apiKey: 'AIzaSyDX2_WiiwQZUqHlYg6XVwbws5cdk_09HhM',
     appId: '1:679661724443:android:d71267a88370293fdfe9be',
     messagingSenderId: '679661724443',
     projectId: 'delhinightsapps',
-    storageBucket: 'delhinightsapps.appspot.com',
+    authDomain: 'delhinightsapps.firebaseapp.com',
+    storageBucket: 'delhinightsapps.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -65,9 +66,9 @@ class DefaultFirebaseOptions {
     appId: '1:679661724443:ios:b10c36dc4bc0a290dfe9be',
     messagingSenderId: '679661724443',
     projectId: 'delhinightsapps',
-    storageBucket: 'delhinightsapps.appspot.com',
+    storageBucket: 'delhinightsapps.firebasestorage.app',
     iosClientId: '679661724443-n2e6qvs0ks0cr0u1j7q0nhu3j5h5qvs1.apps.googleusercontent.com',
-    iosBundleId: 'com.example.restaurantApp',
+    iosBundleId: 'com.delhinights.restaurantapp',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
@@ -75,8 +76,8 @@ class DefaultFirebaseOptions {
     appId: '1:679661724443:ios:b10c36dc4bc0a290dfe9be',
     messagingSenderId: '679661724443',
     projectId: 'delhinightsapps',
-    storageBucket: 'delhinightsapps.appspot.com',
+    storageBucket: 'delhinightsapps.firebasestorage.app',
     iosClientId: '679661724443-n2e6qvs0ks0cr0u1j7q0nhu3j5h5qvs1.apps.googleusercontent.com',
-    iosBundleId: 'com.example.restaurantApp',
+    iosBundleId: 'com.delhinights.restaurantapp',
   );
 }

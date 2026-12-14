@@ -7,14 +7,15 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:restaurant_app/screens/enhanced_home_screen.dart';
+import 'package:restaurant_app/screens/auth/auth_screens.dart';
 
 void main() {
-  testWidgets('Home screen smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MaterialApp(home: EnhancedHomeScreen()));
+  testWidgets('Welcome screen presents sign-in and guest entry',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthWelcomeScreen()));
 
-    // Verify that the home screen loads
-    expect(find.byType(EnhancedHomeScreen), findsOneWidget);
+    expect(find.text('A table, a feast,\nyour kind of night.'), findsOneWidget);
+    expect(find.text('Continue with phone or email'), findsOneWidget);
+    expect(find.text('Continue as guest'), findsOneWidget);
   });
 }

@@ -6,10 +6,25 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Allow customers to read and create orders
+    // Allow customers to read/create orders and finalize their own paid drafts
     match /orders/{orderId} {
       allow read: if request.auth != null && request.auth.uid == resource.data.userId;
       allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth != null
+        && request.auth.uid == resource.data.userId
+        && request.resource.data.userId == resource.data.userId
+        && resource.data.paymentStatus == 'unpaid'
+        && request.resource.data.paymentStatus == 'succeeded'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'orderStage',
+          'paymentStatus',
+          'paymentMethod',
+          'paymentIntentId',
+          'paidAt',
+          'updatedAt'
+        ]);
     }
 
     // Allow everyone to read menu items

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import '../models/menu_item.dart';
-import '../theme/design_tokens.dart';
-import '../providers/cart_provider.dart';
-import '../providers/favorites_provider.dart';
+import 'package:restaurant_app/models/menu_item.dart';
+import 'package:restaurant_app/theme/design_tokens.dart';
+import 'package:restaurant_app/providers/cart_provider.dart';
+import 'package:restaurant_app/providers/favorites_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:restaurant_app/widgets/dish_image.dart';
 
 class EnhancedMenuItemCard extends StatefulWidget {
   final MenuItem item;
@@ -23,7 +24,6 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     with TickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
-  bool _isPressed = false;
 
   @override
   void initState() {
@@ -34,7 +34,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     );
     _scaleAnimation = Tween<double>(
       begin: 1.0,
-      end: 0.95,
+      end: 0.97,
     ).animate(CurvedAnimation(
       parent: _controller,
       curve: Curves.easeInOut,
@@ -48,17 +48,14 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   }
 
   void _handleTapDown(TapDownDetails details) {
-    setState(() => _isPressed = true);
     _controller.forward();
   }
 
   void _handleTapUp(TapUpDetails details) {
-    setState(() => _isPressed = false);
     _controller.reverse();
   }
 
   void _handleTapCancel() {
-    setState(() => _isPressed = false);
     _controller.reverse();
   }
 
@@ -75,18 +72,20 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
             onTapCancel: _handleTapCancel,
             onTap: widget.onTap,
             child: Container(
-              margin: const EdgeInsets.all(DesignTokens.space8),
+              margin: const EdgeInsets.all(2),
               decoration: BoxDecoration(
                 color: DesignTokens.neutralWhite,
-                borderRadius: BorderRadius.circular(DesignTokens.radiusXLarge),
+                borderRadius:
+                    BorderRadius.circular(DesignTokens.radiusXLarge),
                 boxShadow: [
                   BoxShadow(
-                    color: DesignTokens.neutralGrey900.withOpacity(0.1),
+                    color: DesignTokens.neutralGrey900.withValues(alpha: 0.08),
                     blurRadius: DesignTokens.elevationMedium,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -101,92 +100,27 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     );
   }
 
+  // Food image on top, no text inside it. Only the favourite
+  // heart icon floats over the corner.
   Widget _buildImageSection() {
     return Stack(
       children: [
-        ClipRRect(
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(DesignTokens.radiusXLarge),
-            topRight: Radius.circular(DesignTokens.radiusXLarge),
-          ),
-          child: Container(
-            height: 120,
+        SizedBox(
+          height: 120,
+          width: double.infinity,
+          child: DishImage(
+            imageUrl: widget.item.imageUrl,
+            dishName: widget.item.name,
             width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  DesignTokens.primaryOrange.withOpacity(0.3),
-                  DesignTokens.primaryRed.withOpacity(0.3),
-                ],
-              ),
-            ),
-            child: widget.item.imageUrl.isNotEmpty
-                ? Image.network(
-                    widget.item.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return _buildPlaceholderImage();
-                    },
-                  )
-                : _buildPlaceholderImage(),
+            height: 120,
           ),
         ),
-        _buildBadges(),
+        Positioned(
+          top: DesignTokens.space8,
+          right: DesignTokens.space8,
+          child: _buildFavoriteButton(),
+        ),
       ],
-    );
-  }
-
-  Widget _buildPlaceholderImage() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            DesignTokens.primaryOrange.withOpacity(0.5),
-            DesignTokens.primaryRed.withOpacity(0.5),
-          ],
-        ),
-      ),
-      child: const Center(
-        child: Icon(
-          Icons.restaurant_menu,
-          size: 48,
-          color: DesignTokens.neutralWhite,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBadges() {
-    return Positioned(
-      top: DesignTokens.space12,
-      right: DesignTokens.space12,
-      child: Column(
-        children: [
-          _buildFavoriteButton(),
-          if (widget.item.isVegetarian)
-            Padding(
-              padding: const EdgeInsets.only(top: DesignTokens.space4),
-              child: _buildBadge(
-                icon: Icons.eco,
-                color: DesignTokens.vegetarianGreen,
-                tooltip: 'Vegetarian',
-              ),
-            ),
-          if (widget.item.isSpicy)
-            Padding(
-              padding: const EdgeInsets.only(top: DesignTokens.space4),
-              child: _buildBadge(
-                icon: Icons.local_fire_department,
-                color: DesignTokens.spicyRed,
-                tooltip: 'Spicy',
-              ),
-            ),
-        ],
-      ),
     );
   }
 
@@ -194,20 +128,20 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     return Consumer<FavoritesProvider>(
       builder: (context, favoritesProvider, child) {
         final isFavorite = favoritesProvider.isFavorite(widget.item.id);
-        
+
         return GestureDetector(
           onTap: () => favoritesProvider.toggleFavorite(widget.item),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.all(DesignTokens.space8),
+            padding: const EdgeInsets.all(DesignTokens.space6),
             decoration: BoxDecoration(
-              color: isFavorite 
-                  ? DesignTokens.primaryRed 
-                  : DesignTokens.neutralWhite.withOpacity(0.9),
+              color: isFavorite
+                  ? DesignTokens.primaryRed
+                  : DesignTokens.neutralWhite.withValues(alpha: 0.9),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: DesignTokens.neutralBlack.withOpacity(0.2),
+                  color: DesignTokens.neutralBlack.withValues(alpha: 0.15),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),
@@ -216,8 +150,8 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
             child: Icon(
               isFavorite ? Icons.favorite : Icons.favorite_border,
               size: 16,
-              color: isFavorite 
-                  ? DesignTokens.neutralWhite 
+              color: isFavorite
+                  ? DesignTokens.neutralWhite
                   : DesignTokens.neutralGrey600,
             ),
           ),
@@ -226,106 +160,88 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     );
   }
 
-  Widget _buildBadge({
-    required IconData icon,
-    required Color color,
-    required String tooltip,
-  }) {
-    return Tooltip(
-      message: tooltip,
-      child: Container(
-        padding: const EdgeInsets.all(DesignTokens.space8),
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: DesignTokens.neutralBlack.withOpacity(0.2),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Icon(
-          icon,
-          size: 16,
-          color: DesignTokens.neutralWhite,
-        ),
-      ),
-    );
-  }
-
   Widget _buildContentSection(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(DesignTokens.space12),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildTitleRow(),
-          const SizedBox(height: DesignTokens.space6),
+          const SizedBox(height: 4),
           _buildDescription(),
-          const SizedBox(height: DesignTokens.space12),
+          const SizedBox(height: 8),
           _buildActionsRow(context),
         ],
       ),
     );
   }
 
+  // Veg (green) or non-veg (red) dot next to the dish name.
   Widget _buildTitleRow() {
     return Row(
       children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: widget.item.isVegetarian
+                  ? DesignTokens.vegetarianGreen
+                  : DesignTokens.primaryRed,
+              width: 1.5,
+            ),
+          ),
+          child: Center(
+            child: Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: widget.item.isVegetarian
+                    ? DesignTokens.vegetarianGreen
+                    : DesignTokens.primaryRed,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: DesignTokens.space6),
         Expanded(
           child: Text(
             widget.item.name,
             style: const TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               color: DesignTokens.neutralGrey900,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: DesignTokens.space8,
-            vertical: DesignTokens.space4,
-          ),
-          decoration: BoxDecoration(
-            color: DesignTokens.primaryOrange.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
-          ),
-          child: Text(
-            widget.item.category,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: DesignTokens.primaryOrange,
-            ),
-          ),
-        ),
       ],
     );
   }
 
+  // Single-line grey description.
   Widget _buildDescription() {
     return Text(
       widget.item.description,
       style: const TextStyle(
-        fontSize: 14,
-        color: DesignTokens.neutralGrey600,
-        height: 1.4,
+        fontSize: 13,
+        color: DesignTokens.neutralGrey500,
+        height: 1.3,
       ),
-      maxLines: 2,
+      maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
   }
 
+  // Price on the left, big Add button (min 44px) on the right.
   Widget _buildActionsRow(BuildContext context) {
     return Row(
       children: [
         Text(
-          'A\$${widget.item.price.toStringAsFixed(0)}',
+          'A\$${widget.item.price.toStringAsFixed(2)}',
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -342,39 +258,50 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     return Consumer<CartProvider>(
       builder: (context, cart, child) {
         final quantity = cart.items[widget.item.id]?.quantity ?? 0;
-        
-        return AnimatedContainer(
-          duration: DesignTokens.durationMedium,
+
+        return AnimatedSwitcher(
+          duration: DesignTokens.durationFast,
           child: quantity == 0
-              ? ElevatedButton(
-                  onPressed: () => cart.addItem(widget.item),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: DesignTokens.primaryOrange,
-                    foregroundColor: DesignTokens.neutralWhite,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: DesignTokens.space20,
-                      vertical: DesignTokens.space12,
+              ? SizedBox(
+                  key: const ValueKey('add'),
+                  height: 44,
+                  child: ElevatedButton(
+                    onPressed: () => cart.addItem(widget.item),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: DesignTokens.primaryOrange,
+                      foregroundColor: DesignTokens.neutralWhite,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: DesignTokens.space16,
+                        vertical: DesignTokens.space8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(DesignTokens.radiusLarge),
+                      ),
+                      elevation: DesignTokens.elevationSmall,
+                      minimumSize: const Size(64, 44),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
-                    ),
-                    elevation: DesignTokens.elevationSmall,
-                  ),
-                  child: const Text(
-                    'Add',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
+                    child: const Text(
+                      'Add',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
                 )
-              : _buildQuantityControls(context, cart, quantity),
+              : _buildQuantityControls(cart, quantity),
         );
       },
     );
   }
 
-  Widget _buildQuantityControls(BuildContext context, CartProvider cart, int quantity) {
+  // Quantity stepper appears in the same place as the Add button so the
+  // card does not move or reflow when the user taps Add.
+  Widget _buildQuantityControls(CartProvider cart, int quantity) {
     return Container(
+      key: const ValueKey('stepper'),
+      height: 44,
       decoration: BoxDecoration(
         color: DesignTokens.primaryOrange,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
@@ -384,19 +311,17 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
         children: [
           _buildQuantityButton(
             icon: Icons.remove,
-            onPressed: () => cart.removeItem(widget.item.id),
+            onPressed: () => cart.decreaseQuantity(widget.item.id),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: DesignTokens.space16,
-              vertical: DesignTokens.space8,
-            ),
+            constraints: const BoxConstraints(minWidth: 28),
+            alignment: Alignment.center,
             child: Text(
               quantity.toString(),
               style: const TextStyle(
                 color: DesignTokens.neutralWhite,
                 fontWeight: FontWeight.w600,
-                fontSize: 16,
+                fontSize: 15,
               ),
             ),
           ),
@@ -419,11 +344,13 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
         onTap: onPressed,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
         child: Container(
-          padding: const EdgeInsets.all(DesignTokens.space8),
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
           child: Icon(
             icon,
             color: DesignTokens.neutralWhite,
-            size: 18,
+            size: 20,
           ),
         ),
       ),

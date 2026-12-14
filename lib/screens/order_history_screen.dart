@@ -1,320 +1,314 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:restaurant_app/models/order.dart' as restaurant_app;
 import 'package:restaurant_app/providers/auth_provider.dart';
-import 'package:restaurant_app/providers/cart_provider.dart';
-import 'package:restaurant_app/theme/design_tokens.dart';
-import 'package:restaurant_app/screens/enhanced_cart_screen.dart';
-import 'package:restaurant_app/models/menu_item.dart';
+import 'package:restaurant_app/services/order_service.dart';
 
-class OrderHistoryScreen extends StatefulWidget {
+class OrderHistoryScreen extends StatelessWidget {
   const OrderHistoryScreen({super.key});
 
-  @override
-  State<OrderHistoryScreen> createState() => _OrderHistoryScreenState();
-}
-
-class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
-  late AuthProvider _authProvider;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _authProvider = Provider.of<AuthProvider>(context);
-  }
-
-  Future<List<restaurant_app.Order>> _getDemoOrders() async {
-    // Return demo orders since we removed FirestoreService
-    return [];
-  }
+  static const _orange = Color(0xFFFF4B0A);
+  static const _ink = Color(0xFF211B18);
+  static const _muted = Color(0xFF817772);
+  static const _canvas = Color(0xFFFFF8F7);
 
   @override
   Widget build(BuildContext context) {
-    final customerId = _authProvider.user?.uid ?? 'customer1'; // Use 'customer1' for demo if not logged in
+    final userId = context.watch<AuthProvider>().user?.uid;
 
     return Scaffold(
+      backgroundColor: _canvas,
       appBar: AppBar(
+        backgroundColor: _orange,
+        foregroundColor: _ink,
+        elevation: 0,
         title: const Text('Order History'),
-        backgroundColor: DesignTokens.primaryOrange,
       ),
-      body: FutureBuilder<List<restaurant_app.Order>>(
-        future: _getDemoOrders(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: userId == null
+          ? _buildSignInPrompt(context)
+          : StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
+              stream: context
+                  .read<OrderService>()
+                  .getCustomerOrderDocuments(userId),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return _buildMessage(
+                    icon: Icons.error_outline,
+                    title: 'Unable to load orders',
+                    subtitle: snapshot.error.toString(),
+                  );
+                }
 
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: _orange),
+                  );
+                }
 
-          final orders = snapshot.data ?? [];
+                final orders = [...?snapshot.data];
+                orders.sort(
+                  (first, second) => _orderDate(second.data())
+                      .compareTo(_orderDate(first.data())),
+                );
 
-          if (orders.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.receipt_long,
-                    size: 64,
-                    color: DesignTokens.neutralGrey400,
-                  ),
-                  SizedBox(height: DesignTokens.space16),
-                  Text(
-                    'No orders yet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: DesignTokens.neutralGrey600,
-                    ),
-                  ),
-                  SizedBox(height: DesignTokens.space8),
-                  Text(
-                    'Your order history will appear here',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: DesignTokens.neutralGrey500,
-                    ),
-                  ),
-                ],
+                if (orders.isEmpty) {
+                  return _buildMessage(
+                    icon: Icons.receipt_long,
+                    title: 'No orders yet',
+                    subtitle: 'Your order history will appear here',
+                  );
+                }
+
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: orders.length,
+                  itemBuilder: (context, index) =>
+                      _OrderCard(document: orders[index]),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildSignInPrompt(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.person_outline, size: 56, color: _muted),
+            const SizedBox(height: 16),
+            const Text(
+              'Sign in to view your orders',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _ink,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
               ),
-            );
-          }
-
-          // Sort orders by order time (newest first)
-          orders.sort((a, b) => b.orderTime.compareTo(a.orderTime));
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(DesignTokens.space16),
-            itemCount: orders.length,
-            itemBuilder: (context, index) {
-              final order = orders[index];
-              return _buildOrderCard(order);
-            },
-          );
-        },
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Drafts and completed payments are saved to your account.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: _muted, height: 1.4),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.pushNamed(context, '/loginScreen'),
+              style: FilledButton.styleFrom(backgroundColor: _orange),
+              child: const Text('Sign in'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildOrderCard(restaurant_app.Order order) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: DesignTokens.space16),
-      elevation: DesignTokens.elevationSmall,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
+  Widget _buildMessage({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 64, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+            ),
+          ],
+        ),
       ),
-      child: InkWell(
-        onTap: () {
-          // Order tracking functionality removed
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Order details view not available')),
-          );
-        },
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
-        child: Padding(
-          padding: const EdgeInsets.all(DesignTokens.space16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Order #${order.id.substring(0, 8)}',
+    );
+  }
+}
+
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({required this.document});
+
+  final QueryDocumentSnapshot<Map<String, dynamic>> document;
+
+  static const _orange = Color(0xFFFF4B0A);
+  static const _ink = Color(0xFF211B18);
+  static const _muted = Color(0xFF817772);
+
+  @override
+  Widget build(BuildContext context) {
+    final data = document.data();
+    final paymentStatus =
+        (data['paymentStatus'] ?? '').toString().toLowerCase();
+    final orderStatus = (data['status'] ?? '').toString().toLowerCase();
+    final isPaid = paymentStatus == 'succeeded';
+    final isDraft = orderStatus == 'draft' || paymentStatus == 'unpaid';
+    final statusLabel = isPaid
+        ? 'Paid'
+        : isDraft
+            ? 'Draft · unpaid'
+            : _capitalize(orderStatus.isEmpty ? 'pending' : orderStatus);
+    final statusColor = isPaid
+        ? const Color(0xFF27834A)
+        : isDraft
+            ? const Color(0xFFB36B00)
+            : _orange;
+    final items = _orderItems(data['items']);
+    final total = _number(data['totalAmount']);
+    final currency = (data['currency'] ?? 'AUD').toString();
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 14),
+      color: Colors.white,
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0xFFEDE5E1)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Order #${document.id.substring(0, document.id.length.clamp(0, 8))}',
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: DesignTokens.neutralGrey800,
+                      color: _ink,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  _buildStatusChip(order.status),
-                ],
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    statusLabel,
+                    style: TextStyle(
+                      color: statusColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _formatOrderDate(data),
+              style: const TextStyle(color: _muted, fontSize: 13),
+            ),
+            if (items.isNotEmpty) ...[
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Divider(height: 1),
               ),
-              const SizedBox(height: DesignTokens.space8),
-              Text(
-                'Ordered on ${_formatDate(order.orderTime)}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: DesignTokens.neutralGrey600,
+              ...items.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${_number(item['quantity'], fallback: 1).toInt()} × ${item['name'] ?? 'Item'}',
+                          style: const TextStyle(color: _ink, fontSize: 14),
+                        ),
+                      ),
+                      Text(
+                        '$currency ${(_number(item['price']) * _number(item['quantity'], fallback: 1)).toStringAsFixed(2)}',
+                        style: const TextStyle(color: _muted, fontSize: 13),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: DesignTokens.space12),
-              const Divider(),
-              const SizedBox(height: DesignTokens.space8),
-              ...order.items.map((item) => Padding(
-                    padding: const EdgeInsets.only(bottom: DesignTokens.space4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('${item.quantity}x ${item.name}'),
-                        Text('\$${(item.price * item.quantity).toStringAsFixed(2)}'),
-                      ],
-                    ),
-                  )),
-              const SizedBox(height: DesignTokens.space8),
-              const Divider(),
-              const SizedBox(height: DesignTokens.space8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Total',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text(
-                    '\$${order.totalAmount.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: DesignTokens.primaryOrange,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: DesignTokens.space12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (_canEditOrder(order.status))
-                    TextButton.icon(
-                      onPressed: () => _editOrderAsCart(context, order),
-                      icon: const Icon(Icons.edit),
-                      label: const Text('Edit Cart'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: DesignTokens.primaryOrange,
-                      ),
-                    ),
-                  if (_canEditOrder(order.status))
-                    const SizedBox(width: 8),
-                  TextButton.icon(
-                    onPressed: () {
-                      // Order tracking functionality removed
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Order tracking not available')),
-                      );
-                    },
-                    icon: const Icon(Icons.delivery_dining),
-                    label: const Text('Track Order'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: DesignTokens.primaryOrange,
-                    ),
-                  ),
-                ],
-              ),
             ],
-          ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Divider(height: 1),
+            ),
+            Row(
+              children: [
+                Text(
+                  isPaid
+                      ? 'Payment successful'
+                      : isDraft
+                          ? 'Payment pending'
+                          : 'Total',
+                  style: TextStyle(
+                    color: isPaid ? const Color(0xFF27834A) : _muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$currency ${total.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    color: _orange,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildStatusChip(restaurant_app.OrderStatus status) {
-    Color chipColor;
-    String statusText;
-
-    switch (status) {
-      case restaurant_app.OrderStatus.confirmed:
-        chipColor = DesignTokens.infoBlue;
-        statusText = 'Confirmed';
-        break;
-      case restaurant_app.OrderStatus.pending:
-        chipColor = DesignTokens.neutralGrey400;
-        statusText = 'Pending';
-        break;
-      case restaurant_app.OrderStatus.preparing:
-        chipColor = DesignTokens.warningOrange;
-        statusText = 'Preparing';
-        break;
-      case restaurant_app.OrderStatus.readyForPickup:
-        chipColor = DesignTokens.infoBlue;
-        statusText = 'Ready for Pickup';
-        break;
-      case restaurant_app.OrderStatus.outForDelivery:
-        chipColor = DesignTokens.primaryOrange;
-        statusText = 'Out for Delivery';
-        break;
-      case restaurant_app.OrderStatus.delivered:
-        chipColor = DesignTokens.successGreen;
-        statusText = 'Delivered';
-        break;
-      case restaurant_app.OrderStatus.cancelled:
-        chipColor = DesignTokens.errorRed;
-        statusText = 'Cancelled';
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: DesignTokens.space8,
-        vertical: DesignTokens.space4,
-      ),
-      decoration: BoxDecoration(
-        color: chipColor.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
-        border: Border.all(color: chipColor),
-      ),
-      child: Text(
-        statusText,
-        style: TextStyle(
-          color: chipColor,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
+  static String _formatOrderDate(Map<String, dynamic> data) {
+    final date = _orderDate(data);
+    if (date.millisecondsSinceEpoch == 0) return 'Date unavailable';
+    return 'Ordered ${date.day}/${date.month}/${date.year} at '
+        '${date.hour.toString().padLeft(2, '0')}:'
+        '${date.minute.toString().padLeft(2, '0')}';
   }
 
-  String _formatDate(DateTime dateTime) {
-    return '${dateTime.day}/${dateTime.month}/${dateTime.year} at ${dateTime.hour}:${dateTime.minute.toString().padLeft(2, '0')}';
+  static double _number(Object? value, {double fallback = 0}) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? fallback;
   }
 
-  bool _canEditOrder(restaurant_app.OrderStatus status) {
-    return status == restaurant_app.OrderStatus.pending ||
-           status == restaurant_app.OrderStatus.confirmed;
+  static List<Map<String, dynamic>> _orderItems(Object? value) {
+    if (value is! Iterable) return const [];
+    return value
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
-  void _editOrderAsCart(BuildContext context, restaurant_app.Order order) {
-     final cartProvider = Provider.of<CartProvider>(context, listen: false);
-     
-     // Clear current cart
-     cartProvider.clear();
-     
-     // Add order items to cart
-     for (final orderItem in order.items) {
-       final menuItem = MenuItem(
-         id: orderItem.id,
-         name: orderItem.name,
-         description: '', // Order items don't store description
-         price: orderItem.price,
-         category: '', // Order items don't store category
-         imageUrl: orderItem.imageUrl,
-         inStock: true,
-       );
-       
-       // Add item multiple times for the quantity
-       for (int i = 0; i < orderItem.quantity; i++) {
-         cartProvider.addItem(menuItem);
-       }
-     }
-     
-     // Show success message
-     ScaffoldMessenger.of(context).showSnackBar(
-       const SnackBar(
-         content: Text('Order items added to cart for editing'),
-         backgroundColor: Colors.green,
-       ),
-     );
-     
-     // Navigate to cart screen
-     Navigator.push(
-       context,
-       MaterialPageRoute(
-         builder: (context) => const EnhancedCartScreen(),
-       ),
-     );
-   }
+  static String _capitalize(String value) =>
+      value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
+}
+
+DateTime _orderDate(Map<String, dynamic> data) {
+  final value = data['orderTime'] ?? data['createdAt'];
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return DateTime.fromMillisecondsSinceEpoch(0);
 }

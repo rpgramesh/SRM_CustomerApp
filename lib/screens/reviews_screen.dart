@@ -219,7 +219,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with TickerProviderStateM
               borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
               boxShadow: [
                 BoxShadow(
-                  color: DesignTokens.neutralGrey200.withOpacity(0.5),
+                  color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -293,7 +293,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with TickerProviderStateM
               borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
               boxShadow: [
                 BoxShadow(
-                  color: DesignTokens.neutralGrey200.withOpacity(0.5),
+                  color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -335,7 +335,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with TickerProviderStateM
     return Container(
       padding: const EdgeInsets.all(DesignTokens.space16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
       ),
       child: Column(
@@ -469,7 +469,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with TickerProviderStateM
         borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralGrey200.withOpacity(0.5),
+            color: DesignTokens.neutralGrey200.withValues(alpha: 0.5),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

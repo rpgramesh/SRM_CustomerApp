@@ -40,14 +40,38 @@ SHA-256 - 54:20:DB:95:F6:AE:48:B0:DF:1B:7B:97:91:B2:C2:BA:F8:6D:E5:F1:B1:A3:BD:B
 
 In order run the app from Mac to Emulator run this command 
 
+  build
+  -------
+    flutter build apk --release
   Install
+  --------
     ~/Library/Android/sdk/platform-tools/adb install build/app/outputs/flutter-apk/app-release.apk;
+    ~/Library/Android/sdk/platform-tools/adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-release.apk
 
   UnInstall 
   ---------
-
     ~/Library/Android/sdk/platform-tools/adb uninstall com.delhinights.restaurant_app
+  To Check the Log File
+  -----------
+    ~/Library/Android/sdk/platform-tools/adb -s emulator-5554 logcat -c
+   ~/Library/Android/sdk/platform-tools/adb -s emulator-5554 logcat -d > ~/Desktop/google-signin-log2.txt
+grep -i -E "continue|invalid|firebase|flutter|exception|error|SignIn" ~/Desktop/google-signin-log2.txt | grep -v -E "WindowManager|artd|Transition" | tail -n 100 
 
+  Stripe Account Details
+  -----------------------
+    https://dashboard.stripe.com/acct_1QHkrPPAPMpYVmzR/test/dashboard
+    user name : tmythiliramesh@gmail.com
+    
+    1.  4242 4242 4242 4242
+        Expiry: 12/34
+        CVC: 123
+    2.  - 4000 0000 0000 0002 — should decline with a clear error and create no order
+        Expiry: 12/34
+        CVC: 123
+    3   - 4000 0025 0000 3155 — should open the 3D Secure test challenge
+        Expiry: 12/34
+        CVC: 123
+    
 ----------------------------------------------------------------------------
 FireBase Project - srmtechau@gmail.com
 PRoject : delhinightsapps

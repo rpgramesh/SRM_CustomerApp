@@ -55,7 +55,7 @@ class ProfileScreen extends StatelessWidget {
                               child: Container(
                                 height: 20,
                                 width: 80,
-                                color: Colors.black.withOpacity(0.3),
+                                color: Colors.black.withValues(alpha: 0.3),
                                 child: Image.asset(Helper.getAssetName(
                                     "camera.png", "virtual")),
                               ),

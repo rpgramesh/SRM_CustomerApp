@@ -151,7 +151,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
                 Text(
                   '${activeCards.length} active gift cards',
                   style: TextStyle(
-                    color: DesignTokens.neutralWhite.withOpacity(0.8),
+                    color: DesignTokens.neutralWhite.withValues(alpha: 0.8),
                     fontSize: 14,
                   ),
                 ),
@@ -251,7 +251,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
         color: isActive ? DesignTokens.neutralWhite : DesignTokens.neutralGrey50,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
         border: Border.all(
-          color: isActive ? DesignTokens.primaryGreen.withOpacity(0.3) : DesignTokens.neutralGrey200,
+          color: isActive ? DesignTokens.primaryGreen.withValues(alpha: 0.3) : DesignTokens.neutralGrey200,
         ),
       ),
       child: Column(
@@ -274,7 +274,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
                   vertical: DesignTokens.space4,
                 ),
                 decoration: BoxDecoration(
-                  color: isActive ? DesignTokens.success.withOpacity(0.1) : DesignTokens.neutralGrey200,
+                  color: isActive ? DesignTokens.success.withValues(alpha: 0.1) : DesignTokens.neutralGrey200,
                   borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
                 ),
                 child: Text(

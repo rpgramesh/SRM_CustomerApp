@@ -133,10 +133,10 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
             Container(
               padding: const EdgeInsets.all(DesignTokens.space16),
               decoration: BoxDecoration(
-                color: DesignTokens.info.withOpacity(0.1),
+                color: DesignTokens.info.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
                 border: Border.all(
-                  color: DesignTokens.info.withOpacity(0.3),
+                  color: DesignTokens.info.withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
@@ -192,7 +192,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: DesignTokens.neutralGrey900.withOpacity(0.05),
+            color: DesignTokens.neutralGrey900.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -240,7 +240,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                             vertical: DesignTokens.space4,
                           ),
                           decoration: BoxDecoration(
-                            color: DesignTokens.neutralWhite.withOpacity(0.2),
+                            color: DesignTokens.neutralWhite.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
                           ),
                           child: const Text(
