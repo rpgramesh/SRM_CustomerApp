@@ -93,12 +93,24 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           return _buildEmptyCart();
         }
 
-        // Live sold-out refresh: if Admin marks an item sold out while
-        // it is already in the cart, this page updates immediately.
-        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream:
-              FirebaseFirestore.instance.collection('menuItems').snapshots(),
-          builder: (context, menuSnapshot) {
+        // Live sold-out + store-closed refresh: if Admin marks an item
+        // sold out or closes the store while customer is on this page,
+        // the cart updates immediately without refresh.
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('storeSettings')
+              .doc('main')
+              .snapshots(),
+          builder: (context, storeSnapshot) {
+            final store = storeSnapshot.data?.data();
+            final storeClosed = store != null &&
+                (store['isOpen'] == false || store['holidayClosed'] == true);
+            final holidayNote = store?['holidayNote']?.toString() ?? '';
+            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('menuItems')
+                  .snapshots(),
+              builder: (context, menuSnapshot) {
             final soldOutNames = <String>{};
             if (menuSnapshot.hasData) {
               final byName = <String, List<Map<String, dynamic>>>{};
@@ -121,6 +133,23 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             return Column(
               children: [
                 _buildAppBar(cart),
+                if (storeClosed)
+                  Container(
+                    width: double.infinity,
+                    color: const Color(0xFFFFEBEE),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                    child: Text(
+                      holidayNote.isNotEmpty
+                          ? 'Delhi Nights is closed: $holidayNote'
+                          : 'Delhi Nights is currently closed. '
+                              'Please order when we reopen.',
+                      style: const TextStyle(
+                        color: Color(0xFFB71C1C),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 if (soldOutNames.isNotEmpty)
                   Container(
                     width: double.infinity,
@@ -139,8 +168,10 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                 Expanded(
                   child: _buildCartItems(cart, soldOutNames),
                 ),
-                _buildBottomSection(cart, soldOutNames),
+                _buildBottomSection(cart, soldOutNames, storeClosed),
               ],
+            );
+              },
             );
           },
         );
@@ -324,7 +355,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     );
   }
 
-  Widget _buildBottomSection(CartProvider cart, Set<String> soldOutNames) {
+  Widget _buildBottomSection(
+      CartProvider cart, Set<String> soldOutNames, bool storeClosed) {
     return Container(
       padding: const EdgeInsets.all(DesignTokens.space20),
       decoration: const BoxDecoration(
@@ -348,7 +380,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           children: [
             _buildOrderSummary(cart),
             const SizedBox(height: DesignTokens.space20),
-            _buildCheckoutButton(cart, soldOutNames),
+            _buildCheckoutButton(cart, soldOutNames, storeClosed),
           ],
         ),
       ),
@@ -411,13 +443,15 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     );
   }
 
-  Widget _buildCheckoutButton(CartProvider cart, Set<String> soldOutNames) {
+  Widget _buildCheckoutButton(
+      CartProvider cart, Set<String> soldOutNames, bool storeClosed) {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
         onPressed: _isCreatingOrder ||
                 cart.isRestoringSavedCart ||
-                soldOutNames.isNotEmpty
+                soldOutNames.isNotEmpty ||
+                storeClosed
             ? null
             : _navigateToPayment,
         style: ElevatedButton.styleFrom(
@@ -438,9 +472,11 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             ),
             const SizedBox(width: DesignTokens.space8),
             Text(
-              soldOutNames.isNotEmpty
-                  ? 'Remove sold-out items to continue'
-                  : 'Proceed to Payment • A\$${(cart.totalAmount + (cart.totalAmount > 500 ? 0 : 40) + (cart.totalAmount * 0.18)).toStringAsFixed(2)}',
+              storeClosed
+                  ? 'Store closed'
+                  : soldOutNames.isNotEmpty
+                      ? 'Remove sold-out items to continue'
+                      : 'Proceed to Payment • A\$${(cart.totalAmount + (cart.totalAmount > 500 ? 0 : 40) + (cart.totalAmount * 0.18)).toStringAsFixed(2)}',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
