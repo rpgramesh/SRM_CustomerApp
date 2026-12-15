@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/notification_service.dart';
 
 class PaymentSuccessScreen extends StatefulWidget {
   const PaymentSuccessScreen({super.key});
@@ -36,6 +37,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
         'reply': '',
         'createdAt': FieldValue.serverTimestamp(),
       });
+      await NotificationService().notifyAdmin(
+        type: 'review',
+        title: 'New customer review',
+        body: '${user.displayName ?? 'Customer'} rated $_rating stars',
+      );
       if (!mounted) return;
       setState(() {
         _submitted = true;

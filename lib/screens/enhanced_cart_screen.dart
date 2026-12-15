@@ -12,6 +12,7 @@ import 'payment_success_screen.dart';
 import 'elements_payment_screen.dart';
 import 'auth/auth_screens.dart';
 import '../services/loyalty_service.dart';
+import '../services/notification_service.dart';
 
 class EnhancedCartScreen extends StatefulWidget {
   const EnhancedCartScreen({super.key});
@@ -870,6 +871,23 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
               'could not be marked paid: $error');
         }
 
+        await NotificationService().notifyAdmin(
+          type: 'new_order',
+          title: 'New paid order',
+          body:
+              'Order #${orderRef.id.substring(0, 8)} - ${user.displayName ?? 'Customer'} - A\$${totalAmount.toStringAsFixed(2)}',
+          orderId: orderRef.id,
+          dedupeKey: '${orderRef.id}_new_order',
+        );
+        if (_memberMoneyDiscount > 0) {
+          await NotificationService().notifyAdmin(
+            type: 'reward_redeemed',
+            title: 'Member money redeemed',
+            body: 'A\$10 reward used on order #${orderRef.id.substring(0, 8)}',
+            orderId: orderRef.id,
+            dedupeKey: '${orderRef.id}_reward_redeemed',
+          );
+        }
         try {
           if (_memberMoneyDiscount > 0) {
             await LoyaltyService()
