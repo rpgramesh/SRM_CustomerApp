@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:html' as html;
+// ignore: deprecated_member_use
+import 'dart:js_util' as js_util;
 import 'dart:ui_web' as ui_web;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -73,14 +75,9 @@ class _StripeElementsWidgetState extends State<StripeElementsWidget> {
           'Stripe publishable key is missing. Configure STRIPE_PUBLISHABLE_KEY and restart the payment server.',
         );
       }
-      final stripeFactory = (html.window as dynamic).Stripe;
-      if (stripeFactory == null) {
-        throw StateError(
-          'Stripe.js did not load. Check the internet connection and refresh the page.',
-        );
-      }
-      _stripe = stripeFactory(key);
-      final elements = _stripe.elements();
+      await _ensureStripeJsLoaded();
+      _stripe = js_util.callMethod(html.window, 'Stripe', [key]);
+      final elements = js_util.callMethod(_stripe, 'elements', []);
 
       final style = {
         'base': {
@@ -94,9 +91,12 @@ class _StripeElementsWidgetState extends State<StripeElementsWidget> {
         }
       };
 
-      _cardNumber = elements.create('cardNumber', {'style': style});
-      final cardExpiry = elements.create('cardExpiry', {'style': style});
-      final cardCvc = elements.create('cardCvc', {'style': style});
+      _cardNumber = js_util.callMethod(
+          elements, 'create', ['cardNumber', js_util.jsify({'style': style})]);
+      final cardExpiry = js_util.callMethod(
+          elements, 'create', ['cardExpiry', js_util.jsify({'style': style})]);
+      final cardCvc = js_util.callMethod(
+          elements, 'create', ['cardCvc', js_util.jsify({'style': style})]);
 
       _container.style
         ..width = '100%'
@@ -123,9 +123,9 @@ class _StripeElementsWidgetState extends State<StripeElementsWidget> {
       final cardHost = _container.querySelector('#stripe-card-number');
       final expiryHost = _container.querySelector('#stripe-expiry');
       final cvcHost = _container.querySelector('#stripe-cvc');
-      _cardNumber.mount(cardHost);
-      cardExpiry.mount(expiryHost);
-      cardCvc.mount(cvcHost);
+      js_util.callMethod(_cardNumber, 'mount', [cardHost]);
+      js_util.callMethod(cardExpiry, 'mount', [expiryHost]);
+      js_util.callMethod(cardCvc, 'mount', [cvcHost]);
 
       widget.onSubmitReady?.call(_submitPayment);
       widget.onProcessingChanged?.call(false);
@@ -140,6 +140,33 @@ class _StripeElementsWidgetState extends State<StripeElementsWidget> {
         });
         widget.onSetupError?.call(message);
       }
+    }
+  }
+
+
+  Future<void> _ensureStripeJsLoaded() async {
+    if (js_util.hasProperty(html.window, 'Stripe')) return;
+    final script = html.ScriptElement()
+      ..src = 'https://js.stripe.com/v3'
+      ..async = true;
+    html.document.head?.append(script);
+    await Future.any([
+      script.onLoad.first,
+      script.onError.first.then(
+        (_) => throw StateError(
+          'Stripe.js did not load. Check the internet connection, disable any blocker for js.stripe.com, and refresh the page.',
+        ),
+      ),
+    ]).timeout(
+      const Duration(seconds: 15),
+      onTimeout: () => throw StateError(
+        'Stripe.js did not load. Check the internet connection, disable any blocker for js.stripe.com, and refresh the page.',
+      ),
+    );
+    if (!js_util.hasProperty(html.window, 'Stripe')) {
+      throw StateError(
+        'Stripe.js did not load. Check the internet connection, disable any blocker for js.stripe.com, and refresh the page.',
+      );
     }
   }
 
@@ -192,26 +219,42 @@ class _StripeElementsWidgetState extends State<StripeElementsWidget> {
         throw StateError('Unable to start payment. Please try again.');
       }
 
-      final result = await _stripe.confirmCardPayment(_clientSecret, {
-        'payment_method': {
-          'card': _cardNumber,
-          'billing_details': {
-            'name': name,
-            if (email.isNotEmpty) 'email': email,
-          },
-        },
-      });
-      if (result.error != null) {
-        throw StateError('${result.error.message}');
+      final paymentMethod = js_util.newObject();
+      js_util.setProperty(paymentMethod, 'card', _cardNumber);
+      js_util.setProperty(
+        paymentMethod,
+        'billing_details',
+        js_util.jsify({
+          'name': name,
+          if (email.isNotEmpty) 'email': email,
+        }),
+      );
+      final confirmOptions = js_util.newObject();
+      js_util.setProperty(confirmOptions, 'payment_method', paymentMethod);
+      final result = await js_util.promiseToFuture(
+        js_util.callMethod(
+          _stripe,
+          'confirmCardPayment',
+          [_clientSecret, confirmOptions],
+        ),
+      );
+      final error = js_util.getProperty(result, 'error');
+      if (error != null) {
+        throw StateError('${js_util.getProperty(error, 'message')}');
       }
-      if (result.paymentIntent?.status != 'succeeded') {
+      final paymentIntent = js_util.getProperty(result, 'paymentIntent');
+      final status = paymentIntent == null
+          ? null
+          : js_util.getProperty(paymentIntent, 'status');
+      if (status != 'succeeded') {
         throw StateError('Payment was not completed. Please try again.');
       }
+      final paymentIntentId = js_util.getProperty(paymentIntent, 'id');
       if (mounted) {
         Navigator.of(context).pop({
           'success': true,
-          if (result.paymentIntent?.id != null)
-            'paymentIntentId': result.paymentIntent.id.toString(),
+          if (paymentIntentId != null)
+            'paymentIntentId': paymentIntentId.toString(),
         });
       }
     } catch (e) {
