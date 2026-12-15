@@ -152,7 +152,7 @@ class AuthWelcomeScreen extends StatelessWidget {
                                         )),
                               ),
                             ),
-                            if (requiresAuthentication) ...[
+                            ...[
                               const SizedBox(height: 11),
                               OutlinedButton.icon(
                                 onPressed: () => Navigator.push(
@@ -175,6 +175,28 @@ class AuthWelcomeScreen extends StatelessWidget {
                                 ),
                               ),
                             ],
+                            const SizedBox(height: 11),
+                            OutlinedButton.icon(
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => AuthSignInScreen(
+                                    onAuthenticated: onAuthenticated,
+                                    startInPhoneMode: true,
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(Icons.sms_outlined),
+                              label: const Text('Continue with mobile OTP'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: _authInk,
+                                minimumSize: const Size.fromHeight(52),
+                                side: const BorderSide(color: _authLine),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
                             const SizedBox(height: 11),
                             _SocialAuthButton(
                               label: 'Continue with Google',
@@ -233,9 +255,14 @@ class AuthWelcomeScreen extends StatelessWidget {
 }
 
 class AuthSignInScreen extends StatefulWidget {
-  const AuthSignInScreen({super.key, this.onAuthenticated});
+  const AuthSignInScreen({
+    super.key,
+    this.onAuthenticated,
+    this.startInPhoneMode = false,
+  });
 
   final VoidCallback? onAuthenticated;
+  final bool startInPhoneMode;
 
   @override
   State<AuthSignInScreen> createState() => _AuthSignInScreenState();
@@ -247,7 +274,7 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
   final _passwordController = TextEditingController();
   final _phoneController = TextEditingController();
   String _countryCode = '+61';
-  bool _phoneMode = false;
+  late bool _phoneMode = widget.startInPhoneMode;
   bool _showPassword = false;
 
   @override
@@ -788,6 +815,18 @@ class _AuthOtpScreenState extends State<AuthOtpScreen> {
   void _finishVerification() {
     if (!mounted || _completed) return;
     _completed = true;
+    final user = context.read<AuthProvider>().user;
+    final needsProfile = !widget.isRegistration &&
+        (user?.displayName == null || user!.displayName!.trim().isEmpty);
+    if (needsProfile) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) =>
+              AuthCompleteProfileScreen(onAuthenticated: widget.onAuthenticated),
+        ),
+      );
+      return;
+    }
     final onAuthenticated = widget.onAuthenticated;
     if (onAuthenticated != null) {
       onAuthenticated();
@@ -864,6 +903,101 @@ class _AuthOtpScreenState extends State<AuthOtpScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// First mobile-OTP sign-in: collect name/email for orders and Admin.
+class AuthCompleteProfileScreen extends StatefulWidget {
+  const AuthCompleteProfileScreen({super.key, this.onAuthenticated});
+
+  final VoidCallback? onAuthenticated;
+
+  @override
+  State<AuthCompleteProfileScreen> createState() =>
+      _AuthCompleteProfileScreenState();
+}
+
+class _AuthCompleteProfileScreenState extends State<AuthCompleteProfileScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    try {
+      await context.read<AuthProvider>().updateProfile(
+            fullName: _nameController.text.trim(),
+            email: _emailController.text.trim(),
+          );
+      if (!mounted) return;
+      final onAuthenticated = widget.onAuthenticated;
+      if (onAuthenticated != null) {
+        onAuthenticated();
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const EnhancedHomeScreen()),
+          (_) => false,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage(context, 'Could not save your details. Please try again.');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _AuthPage(
+      eyebrow: 'ALMOST THERE',
+      title: 'Your details',
+      subtitle: 'Add your name so we can prepare and hand over your order.',
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _AuthTextField(
+              controller: _nameController,
+              label: 'Full name',
+              hint: 'Your name',
+              textCapitalization: TextCapitalization.words,
+              prefixIcon: Icons.person_outline_rounded,
+              validator: (value) => value == null || value.trim().length < 2
+                  ? 'Enter your full name'
+                  : null,
+            ),
+            const SizedBox(height: 14),
+            _AuthTextField(
+              controller: _emailController,
+              label: 'Email address (optional)',
+              hint: 'you@example.com',
+              keyboardType: TextInputType.emailAddress,
+              prefixIcon: Icons.alternate_email_rounded,
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? null
+                  : _validateEmail(value),
+            ),
+            const SizedBox(height: 20),
+            Consumer<AuthProvider>(
+              builder: (context, auth, _) => _PrimaryAuthButton(
+                label: 'Save and continue',
+                icon: Icons.arrow_forward_rounded,
+                isLoading: auth.isLoading,
+                onPressed: _save,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1301,6 +1435,18 @@ String _authErrorMessage(FirebaseAuthException error) {
       return 'Too many attempts. Please wait a moment and try again.';
     case 'invalid-verification-code':
       return 'That verification code is incorrect.';
+    case 'operation-not-allowed':
+      return 'This sign-in method is not enabled yet. Please contact Delhi Nights.';
+    case 'credential-already-in-use':
+    case 'provider-already-linked':
+      return 'This mobile number is already linked to another account. Sign in with that account.';
+    case 'captcha-check-failed':
+      return 'Verification check failed. Please try again.';
+    case 'quota-exceeded':
+      return 'SMS limit reached for now. Please try again later.';
+    case 'session-expired':
+    case 'invalid-verification-id':
+      return 'That code has expired. Request a new code.';
     case 'network-request-failed':
       return 'Check your internet connection and try again.';
     default:

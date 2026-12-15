@@ -121,7 +121,12 @@ class AuthService {
     required VoidCallback onAutoVerified,
   }) async {
     if (kIsWeb) {
-      final confirmationResult = await _auth.signInWithPhoneNumber(phoneNumber);
+      // Registration: link the verified phone to the email/password
+      // account just created, instead of creating a second phone-only user.
+      final currentUser = _auth.currentUser;
+      final confirmationResult = linkToCurrentUser && currentUser != null
+          ? await currentUser.linkWithPhoneNumber(phoneNumber)
+          : await _auth.signInWithPhoneNumber(phoneNumber);
       return PhoneCodeSession(confirmationResult: confirmationResult);
     }
 
@@ -189,6 +194,19 @@ class AuthService {
           phoneNumber: phoneNumber, phoneVerified: true);
     }
     return result.user;
+  }
+
+  Future<void> updateProfile({required String fullName, String? email}) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('Sign in first.');
+    await user.updateDisplayName(fullName.trim());
+    await _ensureProfile(
+      user,
+      fullName: fullName.trim(),
+      email: (email == null || email.trim().isEmpty) ? user.email : email.trim(),
+      phoneNumber: user.phoneNumber,
+      phoneVerified: user.phoneNumber != null,
+    );
   }
 
   Future<void> sendPasswordResetEmail(String email) =>
@@ -269,6 +287,8 @@ class AuthService {
     final resolvedName = fullName ?? user.displayName;
     if (resolvedName != null && resolvedName.isNotEmpty) {
       data['fullName'] = resolvedName;
+      // Admin Users / orders read 'name'.
+      data['name'] = resolvedName;
     }
     final resolvedPhone = phoneNumber ?? user.phoneNumber;
     if (resolvedPhone != null && resolvedPhone.isNotEmpty) {

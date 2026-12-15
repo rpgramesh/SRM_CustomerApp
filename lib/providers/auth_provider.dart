@@ -99,6 +99,13 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  Future<void> updateProfile({required String fullName, String? email}) async {
+    await _withLoading(() async {
+      await _authService.updateProfile(fullName: fullName, email: email);
+      _user = _authService.currentUser;
+    });
+  }
+
   Future<void> sendPasswordResetEmail(String email) async {
     await _withLoading(() => _authService.sendPasswordResetEmail(email));
   }
