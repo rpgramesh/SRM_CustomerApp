@@ -436,6 +436,100 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         throw StateError('Please sign in before placing your order.');
       }
 
+      // Phase 2: store open / Busy Mode check before creating the order.
+      // If storeSettings is missing or rules are not published yet, fail
+      // open so checkout is not broken; once rules v5 is published the
+      // closed / busy states below take effect.
+      var prepMinutes = 20;
+      var busyMode = false;
+      try {
+        final storeDoc = await FirebaseFirestore.instance
+            .collection('storeSettings')
+            .doc('main')
+            .get();
+        final store = storeDoc.data();
+        if (store != null) {
+          prepMinutes = (store['prepMinutes'] as num?)?.toInt() ?? 20;
+          busyMode = store['busyMode'] == true;
+          if (busyMode) {
+            prepMinutes +=
+                (store['busyExtraMinutes'] as num?)?.toInt() ?? 15;
+          }
+          final closed =
+              store['isOpen'] == false || store['holidayClosed'] == true;
+          if (closed) {
+            if (!mounted) return;
+            final note = store['holidayNote']?.toString() ?? '';
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(note.isNotEmpty
+                    ? 'Delhi Nights is closed: $note'
+                    : 'Delhi Nights is currently closed. Please order when we reopen.'),
+                duration: const Duration(seconds: 6),
+              ),
+            );
+            return;
+          }
+          if (busyMode) {
+            if (!mounted) return;
+            final proceed = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Busy Mode'),
+                content: Text(
+                  'Kitchen is busy. Preparation may take about '
+                  '$prepMinutes minutes. Continue to payment?',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancel'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Continue'),
+                  ),
+                ],
+              ),
+            );
+            if (proceed != true) return;
+          }
+        }
+      } catch (error) {
+        debugPrint('Store settings check skipped: $error');
+      }
+
+      // Phase 2: block sold-out items already in the cart.
+      try {
+        final soldOut = <String>[];
+        for (final item in cart.items.values) {
+          if (item.id.isEmpty) continue;
+          final menuDoc = await FirebaseFirestore.instance
+              .collection('menuItems')
+              .doc(item.id)
+              .get();
+          final menu = menuDoc.data();
+          if (menu != null &&
+              (menu['inStock'] == false || menu['isAvailable'] == false)) {
+            soldOut.add(item.name);
+          }
+        }
+        if (soldOut.isNotEmpty) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Sold out: ${soldOut.join(', ')}. Please remove from cart.',
+              ),
+              duration: const Duration(seconds: 6),
+            ),
+          );
+          return;
+        }
+      } catch (error) {
+        debugPrint('Menu availability check skipped: $error');
+      }
+
       final subtotal = cart.totalAmount;
       final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
       final tax = subtotal * 0.18;
@@ -457,6 +551,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         'status': 'draft',
         'paymentStatus': 'unpaid',
         'paymentMethod': 'card',
+        'prepMinutes': prepMinutes,
+        'busyMode': busyMode,
         'orderTime': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
