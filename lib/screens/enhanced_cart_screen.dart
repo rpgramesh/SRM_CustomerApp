@@ -503,14 +503,26 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       try {
         final soldOut = <String>[];
         for (final item in cart.items.values) {
-          if (item.id.isEmpty) continue;
-          final menuDoc = await FirebaseFirestore.instance
+          // Customer menu uses local dummy item ids, Admin uses Firestore
+          // document ids, so match by dish name (id check as fallback).
+          // Duplicate dishes: sold out only if every matching doc is off.
+          final byName = await FirebaseFirestore.instance
               .collection('menuItems')
-              .doc(item.id)
+              .where('name', isEqualTo: item.name)
               .get();
-          final menu = menuDoc.data();
-          if (menu != null &&
-              (menu['inStock'] == false || menu['isAvailable'] == false)) {
+          var matches = byName.docs.map((d) => d.data()).toList();
+          if (matches.isEmpty && item.id.isNotEmpty) {
+            final byId = await FirebaseFirestore.instance
+                .collection('menuItems')
+                .doc(item.id)
+                .get();
+            final data = byId.data();
+            if (data != null) matches = [data];
+          }
+          if (matches.isNotEmpty &&
+              matches.every((menu) =>
+                  menu['inStock'] == false ||
+                  menu['isAvailable'] == false)) {
             soldOut.add(item.name);
           }
         }
