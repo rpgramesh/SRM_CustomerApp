@@ -22,6 +22,11 @@ class EnhancedCartScreen extends StatefulWidget {
 class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     with TickerProviderStateMixin {
   bool _isCreatingOrder = false;
+  final TextEditingController _promoController = TextEditingController();
+  String _appliedPromoCode = '';
+  String _promoType = '';
+  double _promoValue = 0;
+  String _promoMessage = '';
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -55,6 +60,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
 
   @override
   void dispose() {
+    _promoController.dispose();
     _animationController.dispose();
     super.dispose();
   }
@@ -378,6 +384,43 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       child: SafeArea(
         child: Column(
           children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _promoController,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: 'Promo code',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: () => _applyPromo(cart),
+                  child: const Text('Apply'),
+                ),
+              ],
+            ),
+            if (_promoMessage.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _promoMessage,
+                    style: TextStyle(
+                      color: _appliedPromoCode.isEmpty
+                          ? Colors.red
+                          : Colors.green,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: DesignTokens.space12),
             _buildOrderSummary(cart),
             const SizedBox(height: DesignTokens.space20),
             _buildCheckoutButton(cart, soldOutNames, storeClosed),
@@ -391,7 +434,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     final subtotal = cart.totalAmount;
     final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
     final taxes = subtotal * 0.18; // 18% GST
-    final total = subtotal + deliveryFee + taxes;
+    final discount = _discountFor(subtotal, deliveryFee);
+    final total = subtotal + deliveryFee + taxes - discount;
 
     return Column(
       children: [
@@ -404,6 +448,14 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         ),
         const SizedBox(height: DesignTokens.space8),
         _buildSummaryRow('Taxes & Fees', 'A\$${taxes.toStringAsFixed(2)}'),
+        if (discount > 0) ...[
+          const SizedBox(height: DesignTokens.space8),
+          _buildSummaryRow(
+            'Discount ($_appliedPromoCode)',
+            '-A\$${discount.toStringAsFixed(2)}',
+            isDiscount: true,
+          ),
+        ],
         const Divider(height: DesignTokens.space20),
         _buildSummaryRow(
           'Total',
@@ -476,7 +528,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                   ? 'Store closed'
                   : soldOutNames.isNotEmpty
                       ? 'Remove sold-out items to continue'
-                      : 'Proceed to Payment • A\$${(cart.totalAmount + (cart.totalAmount > 500 ? 0 : 40) + (cart.totalAmount * 0.18)).toStringAsFixed(2)}',
+                      : 'Proceed to Payment • A\$${(cart.totalAmount + (cart.totalAmount > 500 ? 0 : 40) + (cart.totalAmount * 0.18) - _discountFor(cart.totalAmount, cart.totalAmount > 500 ? 0 : 40)).toStringAsFixed(2)}',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -486,6 +538,74 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         ),
       ),
     );
+  }
+
+
+  double _discountFor(double subtotal, double deliveryFee) {
+    if (_appliedPromoCode.isEmpty) return 0;
+    double discount;
+    if (_promoType == 'percentage') {
+      discount = subtotal * _promoValue / 100;
+    } else if (_promoType == 'free_delivery') {
+      discount = deliveryFee;
+    } else {
+      discount = _promoValue;
+    }
+    if (discount > subtotal + deliveryFee) discount = subtotal + deliveryFee;
+    return discount < 0 ? 0 : discount;
+  }
+
+  Future<void> _applyPromo(CartProvider cart) async {
+    final code = _promoController.text.trim().toUpperCase();
+    if (code.isEmpty) return;
+    try {
+      final query = await FirebaseFirestore.instance
+          .collection('promo_codes')
+          .where('code', isEqualTo: code)
+          .where('isActive', isEqualTo: true)
+          .limit(1)
+          .get();
+      if (query.docs.isEmpty) {
+        setState(() {
+          _appliedPromoCode = '';
+          _promoMessage = 'Invalid or inactive promo code';
+        });
+        return;
+      }
+      final data = query.docs.first.data();
+      final expiry = data['expiryDate'];
+      final validUntil = data['validUntil'];
+      final now = DateTime.now();
+      final expired = (expiry is Timestamp && expiry.toDate().isBefore(now)) ||
+          (validUntil is num &&
+              DateTime.fromMillisecondsSinceEpoch(validUntil.toInt())
+                  .isBefore(now));
+      if (expired) {
+        setState(() {
+          _appliedPromoCode = '';
+          _promoMessage = 'Promo code expired';
+        });
+        return;
+      }
+      final minOrder = (data['minOrderAmount'] as num?)?.toDouble() ?? 0;
+      if (cart.totalAmount < minOrder) {
+        setState(() {
+          _appliedPromoCode = '';
+          _promoMessage =
+              'Minimum order A\$${minOrder.toStringAsFixed(2)} required';
+        });
+        return;
+      }
+      setState(() {
+        _appliedPromoCode = code;
+        _promoType = data['type']?.toString() ?? 'fixed_amount';
+        _promoValue = (data['value'] as num?)?.toDouble() ?? 0;
+        _promoMessage = 'Promo applied: $code';
+      });
+    } catch (e) {
+      setState(() => _promoMessage = 'Could not check promo code');
+      debugPrint('Promo check failed: $e');
+    }
   }
 
   Future<void> _navigateToPayment() async {
@@ -656,7 +776,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       final subtotal = cart.totalAmount;
       final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
       final tax = subtotal * 0.18;
-      final totalAmount = subtotal + deliveryFee + tax;
+      final discount = _discountFor(subtotal, deliveryFee);
+      final totalAmount = subtotal + deliveryFee + tax - discount;
       final orderRef = FirebaseFirestore.instance.collection('orders').doc();
       await orderRef.set({
         'userId': user.uid,
@@ -670,6 +791,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         'deliveryFee': deliveryFee,
         'tax': tax,
         'totalAmount': totalAmount,
+        'discount': discount,
+        'promoCode': _appliedPromoCode,
         'currency': 'AUD',
         'status': 'draft',
         'paymentStatus': 'unpaid',

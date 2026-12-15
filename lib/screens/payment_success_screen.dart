@@ -1,9 +1,54 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 
-class PaymentSuccessScreen extends StatelessWidget {
+class PaymentSuccessScreen extends StatefulWidget {
   const PaymentSuccessScreen({super.key});
+
+  @override
+  State<PaymentSuccessScreen> createState() => _PaymentSuccessScreenState();
+}
+
+class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
+  int _rating = 5;
+  final TextEditingController _comment = TextEditingController();
+  bool _submitted = false;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitReview() async {
+    final user = context.read<AuthProvider>().user;
+    if (user == null) return;
+    setState(() => _submitting = true);
+    try {
+      await FirebaseFirestore.instance.collection('reviews').add({
+        'userId': user.uid,
+        'customerName': user.displayName ?? 'Customer',
+        'customerEmail': user.email ?? '',
+        'rating': _rating,
+        'comment': _comment.text.trim(),
+        'reply': '',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (!mounted) return;
+      setState(() {
+        _submitted = true;
+        _submitting = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Review failed: $e')),
+      );
+    }
+  }
 
   static const Color _orange = Color(0xFFFF4F12);
   static const Color _green = Color(0xFF31B956);
@@ -85,7 +130,54 @@ class PaymentSuccessScreen extends StatelessWidget {
                               fontSize: 16,
                             ),
                           ),
-                          const SizedBox(height: 72),
+                          const SizedBox(height: 32),
+                          const Text(
+                            'Rate your experience',
+                            style: TextStyle(
+                              color: _ink,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (var star = 1; star <= 5; star++)
+                                IconButton(
+                                  onPressed: _submitted
+                                      ? null
+                                      : () => setState(() => _rating = star),
+                                  icon: Icon(
+                                    star <= _rating
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
+                                    color: _orange,
+                                    size: 36,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          TextField(
+                            controller: _comment,
+                            enabled: !_submitted,
+                            maxLines: 2,
+                            decoration: const InputDecoration(
+                              labelText: 'Comment (optional)',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed:
+                                _submitted || _submitting ? null : _submitReview,
+                            child: Text(_submitted
+                                ? 'Thanks for your review'
+                                : _submitting
+                                    ? 'Submitting...'
+                                    : 'Submit review'),
+                          ),
+                          const SizedBox(height: 32),
                           SizedBox(
                             width: 286,
                             height: 78,
