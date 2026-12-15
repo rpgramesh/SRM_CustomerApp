@@ -80,6 +80,18 @@ class AuthService {
     return user;
   }
 
+  Future<User?> signInWithFacebook() async {
+    final provider = FacebookAuthProvider()
+      ..addScope('email')
+      ..addScope('public_profile');
+    final result = kIsWeb
+        ? await _auth.signInWithPopup(provider)
+        : await _auth.signInWithProvider(provider);
+    final user = result.user;
+    if (user != null) await _ensureProfile(user);
+    return user;
+  }
+
   Future<User> createAccount({
     required String fullName,
     required String email,

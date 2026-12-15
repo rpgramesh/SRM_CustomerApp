@@ -142,7 +142,7 @@ class AuthWelcomeScreen extends StatelessWidget {
                             _PrimaryAuthButton(
                               label: requiresAuthentication
                                   ? 'Sign in'
-                                  : 'Continue with phone or email',
+                                  : 'Sign in with email',
                               icon: Icons.arrow_forward_rounded,
                               onPressed: () => Navigator.push(
                                 context,
@@ -175,26 +175,6 @@ class AuthWelcomeScreen extends StatelessWidget {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 11),
-                            OutlinedButton.icon(
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => AuthSignInScreen(
-                                    onAuthenticated: onAuthenticated,
-                                    startInPhoneMode: true,
-                                  ),
-                                ),
-                              ),
-                              icon: const Icon(Icons.sms_outlined),
-                              label: const Text('Continue with mobile OTP'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _authInk,
-                                minimumSize: const Size.fromHeight(52),
-                                side: const BorderSide(color: _authLine),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
                               ),
                             ),
                             const SizedBox(height: 11),
@@ -204,6 +184,15 @@ class AuthWelcomeScreen extends StatelessWidget {
                               onPressed: () => _runSocialAuth(
                                 context,
                                 apple: false,
+                                onAuthenticated: onAuthenticated,
+                              ),
+                            ),
+                            const SizedBox(height: 11),
+                            _SocialAuthButton(
+                              label: 'Continue with Facebook',
+                              icon: Icons.facebook_rounded,
+                              onPressed: () => _runFacebookAuth(
+                                context,
                                 onAuthenticated: onAuthenticated,
                               ),
                             ),
@@ -289,24 +278,9 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
     try {
-      if (_phoneMode) {
-        final phone = _e164Phone(_countryCode, _phoneController.text);
-        await auth.sendPhoneCode(phone);
-        if (!mounted) return;
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => AuthOtpScreen(
-              phoneNumber: phone,
-              onAuthenticated: widget.onAuthenticated,
-            ),
-          ),
-        );
-      } else {
-        await auth.signInWithEmail(
-            _emailController.text, _passwordController.text);
-        if (mounted) _completeSignIn();
-      }
+      await auth.signInWithEmail(
+          _emailController.text, _passwordController.text);
+      if (mounted) _completeSignIn();
     } on FirebaseAuthException catch (error) {
       if (mounted) _showMessage(context, _authErrorMessage(error));
     } catch (error) {
@@ -385,42 +359,7 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Email')),
-                ButtonSegment(value: true, label: Text('Phone OTP')),
-              ],
-              selected: {_phoneMode},
-              onSelectionChanged: (value) =>
-                  setState(() => _phoneMode = value.first),
-              showSelectedIcon: true,
-              style: ButtonStyle(
-                minimumSize:
-                    WidgetStateProperty.all(const Size.fromHeight(58)),
-                foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? _authPurple
-                      : _authInk,
-                ),
-                backgroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? _authSelected
-                      : _authCanvas,
-                ),
-                textStyle: WidgetStateProperty.all(
-                  const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-            if (_phoneMode) ...[
-              _PhoneNumberField(
-                controller: _phoneController,
-                countryCode: _countryCode,
-                onCountryChanged: (value) =>
-                    setState(() => _countryCode = value),
-              ),
-            ] else ...[
+            ...[
               _AuthTextField(
                 controller: _emailController,
                 label: 'Email address',
@@ -482,7 +421,7 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
             const SizedBox(height: 8),
             Consumer<AuthProvider>(
               builder: (context, auth, _) => _PrimaryAuthButton(
-                label: _phoneMode ? 'Send verification code' : 'Sign in',
+                label: 'Sign in',
                 icon: Icons.arrow_forward_rounded,
                 isLoading: auth.isLoading,
                 onPressed: _submit,
@@ -572,15 +511,16 @@ class _AuthSignUpScreenState extends State<AuthSignUpScreen> {
             password: _passwordController.text,
           );
       if (!mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => AuthOtpScreen(
-                  phoneNumber: phone,
-                  isRegistration: true,
-                  onAuthenticated: widget.onAuthenticated,
-                )),
-      );
+      _showMessage(context, 'Account created. Welcome to Delhi Nights!');
+      final onAuthenticated = widget.onAuthenticated;
+      if (onAuthenticated != null) {
+        onAuthenticated();
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const EnhancedHomeScreen()),
+          (_) => false,
+        );
+      }
     } on FirebaseAuthException catch (error) {
       if (mounted) _showMessage(context, _authErrorMessage(error));
     } catch (error) {

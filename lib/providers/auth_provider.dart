@@ -41,6 +41,9 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> signInWithApple() async =>
       _withLoading(() async => await _authService.signInWithApple() != null);
 
+  Future<bool> signInWithFacebook() async =>
+      _withLoading(() async => await _authService.signInWithFacebook() != null);
+
   Future<void> signInWithEmail(String email, String password) async {
     await _withLoading(() async {
       await _authService.signInWithEmail(email: email, password: password);
@@ -54,16 +57,15 @@ class AuthProvider extends ChangeNotifier {
     required String password,
   }) async {
     await _withLoading(() async {
-      _linkPhoneToCurrentUser = true;
       _pendingPhoneNumber = phoneNumber;
       _phoneVerified = false;
+      // Mobile is saved as a contact number only. No SMS OTP (cost).
       await _authService.createAccount(
         fullName: fullName,
         email: email,
         phoneNumber: phoneNumber,
         password: password,
       );
-      await _requestPhoneCode();
     });
   }
 
