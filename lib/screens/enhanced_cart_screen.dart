@@ -11,6 +11,7 @@ import '../widgets/enhanced_cart_item_card.dart';
 import 'payment_success_screen.dart';
 import 'elements_payment_screen.dart';
 import 'auth/auth_screens.dart';
+import '../services/loyalty_service.dart';
 
 class EnhancedCartScreen extends StatefulWidget {
   const EnhancedCartScreen({super.key});
@@ -27,6 +28,13 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   String _promoType = '';
   double _promoValue = 0;
   String _promoMessage = '';
+  int _rewardPoints = 0;
+  bool _useMemberMoney = false;
+
+  double get _memberMoneyDiscount =>
+      _useMemberMoney && _rewardPoints >= LoyaltyService.pointsPerReward
+          ? LoyaltyService.rewardValue
+          : 0;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -56,6 +64,14 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     ));
 
     _animationController.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final user = context.read<AuthProvider>().user;
+      if (user == null) return;
+      try {
+        final data = await LoyaltyService().getUserLoyaltyData(user.uid);
+        if (mounted) setState(() => _rewardPoints = data.availablePoints);
+      } catch (_) {}
+    });
   }
 
   @override
@@ -384,6 +400,25 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       child: SafeArea(
         child: Column(
           children: [
+            if (_rewardPoints >= LoyaltyService.pointsPerReward)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Use \$10 member money'),
+                subtitle: Text(
+                    '200 of your $_rewardPoints reward points'),
+                value: _useMemberMoney,
+                onChanged: (v) => setState(() => _useMemberMoney = v),
+              )
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Rewards: $_rewardPoints points. '
+                  '${LoyaltyService.pointsToNextReward(_rewardPoints)} more for \$10 member money.',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -551,6 +586,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     } else {
       discount = _promoValue;
     }
+    discount += _memberMoneyDiscount;
     if (discount > subtotal + deliveryFee) discount = subtotal + deliveryFee;
     return discount < 0 ? 0 : discount;
   }
@@ -793,6 +829,10 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         'totalAmount': totalAmount,
         'discount': discount,
         'promoCode': _appliedPromoCode,
+        'rewardPointsUsed':
+            _memberMoneyDiscount > 0 ? LoyaltyService.pointsPerReward : 0,
+        'memberMoneyDiscount': _memberMoneyDiscount,
+        'rewardPointsEarned': subtotal.floor(),
         'currency': 'AUD',
         'status': 'draft',
         'paymentStatus': 'unpaid',
@@ -830,6 +870,19 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
               'could not be marked paid: $error');
         }
 
+        try {
+          if (_memberMoneyDiscount > 0) {
+            await LoyaltyService()
+                .redeemForOrder(userId: user.uid, orderId: orderRef.id);
+          }
+          await LoyaltyService().awardForOrder(
+            userId: user.uid,
+            orderId: orderRef.id,
+            subtotal: subtotal,
+          );
+        } catch (error) {
+          debugPrint('Rewards update skipped: $error');
+        }
         cart.clear();
         if (!mounted) return;
         Navigator.pushReplacement(
