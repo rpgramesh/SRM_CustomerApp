@@ -93,14 +93,56 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           return _buildEmptyCart();
         }
 
-        return Column(
-          children: [
-            _buildAppBar(cart),
-            Expanded(
-              child: _buildCartItems(cart),
-            ),
-            _buildBottomSection(cart),
-          ],
+        // Live sold-out refresh: if Admin marks an item sold out while
+        // it is already in the cart, this page updates immediately.
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream:
+              FirebaseFirestore.instance.collection('menuItems').snapshots(),
+          builder: (context, menuSnapshot) {
+            final soldOutNames = <String>{};
+            if (menuSnapshot.hasData) {
+              final byName = <String, List<Map<String, dynamic>>>{};
+              for (final doc in menuSnapshot.data!.docs) {
+                final data = doc.data();
+                final name = data['name']?.toString() ?? '';
+                if (name.isEmpty) continue;
+                byName.putIfAbsent(name, () => []).add(data);
+              }
+              for (final item in cart.items.values) {
+                final matches = byName[item.name] ?? [];
+                if (matches.isNotEmpty &&
+                    matches.every((menu) =>
+                        menu['inStock'] == false ||
+                        menu['isAvailable'] == false)) {
+                  soldOutNames.add(item.name);
+                }
+              }
+            }
+            return Column(
+              children: [
+                _buildAppBar(cart),
+                if (soldOutNames.isNotEmpty)
+                  Container(
+                    width: double.infinity,
+                    color: const Color(0xFFFFEBEE),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                    child: Text(
+                      'Sold out: ${soldOutNames.join(', ')}. '
+                      'Please remove sold-out items to continue.',
+                      style: const TextStyle(
+                        color: Color(0xFFB71C1C),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: _buildCartItems(cart, soldOutNames),
+                ),
+                _buildBottomSection(cart, soldOutNames),
+              ],
+            );
+          },
         );
       },
     );
@@ -229,15 +271,20 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     );
   }
 
-  Widget _buildCartItems(CartProvider cart) {
+  Widget _buildCartItems(CartProvider cart, Set<String> soldOutNames) {
     return ListView.builder(
       padding: const EdgeInsets.all(DesignTokens.space16),
       itemCount: cart.items.length,
       itemBuilder: (context, index) {
         final cartItem = cart.items.values.toList()[index];
+        final isSoldOut = soldOutNames.contains(cartItem.name);
         return Padding(
           padding: const EdgeInsets.only(bottom: DesignTokens.space12),
-          child: EnhancedCartItemCard(
+          child: Opacity(
+            opacity: isSoldOut ? 0.55 : 1,
+            child: Stack(
+              children: [
+                EnhancedCartItemCard(
             cartItem: cartItem,
             onQuantityChanged: (quantity) {
               if (quantity <= 0) {
@@ -246,14 +293,38 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                 cart.updateQuantity(cartItem.id, quantity);
               }
             },
-            onRemove: () => _showRemoveDialog(context, cart, cartItem),
+                  onRemove: () => _showRemoveDialog(context, cart, cartItem),
+                ),
+                if (isSoldOut)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFB71C1C),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'SOLD OUT',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildBottomSection(CartProvider cart) {
+  Widget _buildBottomSection(CartProvider cart, Set<String> soldOutNames) {
     return Container(
       padding: const EdgeInsets.all(DesignTokens.space20),
       decoration: const BoxDecoration(
@@ -277,7 +348,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           children: [
             _buildOrderSummary(cart),
             const SizedBox(height: DesignTokens.space20),
-            _buildCheckoutButton(cart),
+            _buildCheckoutButton(cart, soldOutNames),
           ],
         ),
       ),
@@ -340,11 +411,13 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     );
   }
 
-  Widget _buildCheckoutButton(CartProvider cart) {
+  Widget _buildCheckoutButton(CartProvider cart, Set<String> soldOutNames) {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: _isCreatingOrder || cart.isRestoringSavedCart
+        onPressed: _isCreatingOrder ||
+                cart.isRestoringSavedCart ||
+                soldOutNames.isNotEmpty
             ? null
             : _navigateToPayment,
         style: ElevatedButton.styleFrom(
@@ -365,7 +438,9 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             ),
             const SizedBox(width: DesignTokens.space8),
             Text(
-              'Proceed to Payment • A\$${(cart.totalAmount + (cart.totalAmount > 500 ? 0 : 40) + (cart.totalAmount * 0.18)).toStringAsFixed(2)}',
+              soldOutNames.isNotEmpty
+                  ? 'Remove sold-out items to continue'
+                  : 'Proceed to Payment • A\$${(cart.totalAmount + (cart.totalAmount > 500 ? 0 : 40) + (cart.totalAmount * 0.18)).toStringAsFixed(2)}',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
