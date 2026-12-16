@@ -88,6 +88,8 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             const SizedBox(height: 12),
             _buildPopularItems(),
             const SizedBox(height: 12),
+            _buildRewardsSection(),
+            const SizedBox(height: 12),
             _buildCartSummary(),
           ],
         ),
@@ -302,6 +304,66 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
           ],
         ]));
     });
+  }
+
+
+  Widget _buildRewardsSection() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('🎁 Rewards, Gift Card & Promo',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
+        const SizedBox(height: 6),
+        if (uid == null)
+          const Text('Sign in to see rewards, gift card and promo codes.',
+              style: TextStyle(fontSize: 13, color: Color(0xFF735A52)))
+        else ...[
+          StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('user_loyalty_data').doc(uid).snapshots(),
+            builder: (context, snap) {
+              final points = (snap.data?.data()?['availablePoints'] as num?)?.toInt() ?? 0;
+              final text = points >= 200
+                  ? 'Rewards: $points points. \$10 member money ready at checkout.'
+                  : 'Rewards: $points points. ${200 - points} more for \$10 member money.';
+              return Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600));
+            }),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('gift_cards').where('ownerId', isEqualTo: uid).snapshots(),
+            builder: (context, snap) {
+              var balance = 0.0;
+              for (final d in snap.data?.docs ?? const []) {
+                balance += (d.data()['balance'] as num?)?.toDouble() ?? 0;
+              }
+              return Padding(padding: const EdgeInsets.only(top: 4),
+                child: Text('Gift card balance: A\$${balance.toStringAsFixed(2)}',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)));
+            }),
+          const Padding(padding: EdgeInsets.only(top: 8, bottom: 6),
+            child: Text('Available promo codes', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('promo_codes').where('isActive', isEqualTo: true).snapshots(),
+            builder: (context, snap) {
+              final docs = snap.data?.docs ?? const [];
+              if (docs.isEmpty) return const Text('No promo codes available.',
+                  style: TextStyle(fontSize: 13, color: Color(0xFF735A52)));
+              return Wrap(spacing: 8, runSpacing: 8, children: docs.map((d) {
+                final data = d.data();
+                final code = data['code']?.toString() ?? '';
+                final title = data['title']?.toString() ?? '';
+                return ActionChip(
+                  avatar: const Icon(Icons.local_offer, size: 16),
+                  label: Text('$code - $title'),
+                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Apply $code at checkout'))),
+                );
+              }).toList());
+            }),
+          const Padding(padding: EdgeInsets.only(top: 6),
+            child: Text('Apply rewards, gift card and promo at checkout.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF735A52)))),
+        ],
+      ]));
   }
 
   Widget _buildCartSummary() {
