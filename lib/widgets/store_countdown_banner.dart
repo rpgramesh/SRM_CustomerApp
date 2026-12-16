@@ -7,12 +7,18 @@ bool storeWithinOpeningHours(Map<String, dynamic> store) {
   if (hours is! Map) return false;
   const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   final now = DateTime.now();
-  final today = hours[days[now.weekday - 1]]?.toString() ?? '';
-  final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(today).toList();
-  if (m.length < 2) return false;
-  final open = DateTime(now.year, now.month, now.day, int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
-  final close = DateTime(now.year, now.month, now.day, int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
-  return !now.isBefore(open) && now.isBefore(close);
+  // Check today and yesterday (yesterday may close after midnight, e.g. 11:00-02:00).
+  for (final offset in [0, -1]) {
+    final day = now.add(Duration(days: offset));
+    final text = hours[days[day.weekday - 1]]?.toString() ?? '';
+    final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+    if (m.length < 2) continue;
+    var open = DateTime(day.year, day.month, day.day, int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
+    var close = DateTime(day.year, day.month, day.day, int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
+    if (!close.isAfter(open)) close = close.add(const Duration(days: 1));
+    if (!now.isBefore(open) && now.isBefore(close)) return true;
+  }
+  return false;
 }
 
 bool storeEffectivelyClosed(Map<String, dynamic> store) =>
@@ -50,7 +56,8 @@ class _StoreCountdownBannerState extends State<StoreCountdownBanner> {
           parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0).add(Duration(days: addDays));
     }
     final openToday = at(openingTime, 0);
-    final closeToday = at(closingTime, 0);
+    var closeToday = at(closingTime, 0);
+    if (!closeToday.isAfter(openToday)) closeToday = closeToday.add(const Duration(days: 1));
     if (!_now.isBefore(openToday) && _now.isBefore(closeToday)) {
       return 'Opening time $openingTime reached - store will open shortly';
     }
