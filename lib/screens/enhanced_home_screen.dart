@@ -162,10 +162,14 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 onChanged: (value) => setState(() => _searchQuery = value),
                 decoration: InputDecoration(
                   hintText: 'Search for dishes...',
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: DesignTokens.neutralGrey600,
-                    size: 20,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.all(10),
+                    child: Text('🔍',
+                        style: TextStyle(fontSize: 18, fontFamilyFallback: [
+                          'Noto Color Emoji',
+                          'Apple Color Emoji',
+                          'Segoe UI Emoji'
+                        ])),
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
@@ -195,7 +199,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           Stack(
             children: [
               IconButton(
-                icon: const Icon(Icons.shopping_cart_outlined, size: 24),
+                icon: const Text('🛒', style: const TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
                 onPressed: () => _navigateToCart(),
                 padding: const EdgeInsets.all(8),
                 constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -235,7 +239,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             clipBehavior: Clip.none,
             children: [
               IconButton(
-                icon: const Icon(Icons.favorite_outline, size: 24),
+                icon: const Text('❤️', style: const TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
                 onPressed: () =>
                     Navigator.pushNamed(context, '/favoritesScreen'),
                 padding: const EdgeInsets.all(8),
@@ -275,7 +279,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ],
           ),
           IconButton(
-            icon: const Icon(Icons.person_outline, size: 24),
+            icon: const Text('👤', style: const TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
             onPressed: () => _showProfileMenu(),
             padding: const EdgeInsets.all(8),
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
