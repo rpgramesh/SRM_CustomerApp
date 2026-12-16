@@ -123,10 +123,10 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
           (sum, d) => sum + ((d.data()['balance'] as num?)?.toDouble() ?? 0),
         );
         return ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(16,10,16,12),
           children: [
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(16,10,16,12),
               decoration: BoxDecoration(
                 color: Colors.green.shade700,
                 borderRadius: BorderRadius.circular(16),
@@ -141,7 +141,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
                     'A\$${total.toStringAsFixed(2)}',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 36,
+                      fontSize: 32,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -150,7 +150,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -176,7 +176,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(_message),
               ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             if (docs.isEmpty)
               const Text('No gift cards yet. Add a code above.')
             else
@@ -194,7 +194,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -214,7 +214,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
               'A\$${balance.toStringAsFixed(2)}',
               style: TextStyle(
                 color: Colors.green.shade700,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -222,7 +222,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
               Text(
                 'Expires ${expiry.toDate().day}/${expiry.toDate().month}/${expiry.toDate().year}',
               ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(child: Text(code)),
@@ -304,7 +304,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
 
   Widget _buyTab() {
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16,10,16,12),
       children: [
         const Text(
           'Buy a gift card',

@@ -139,7 +139,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                     docs.where((d) => d.data()['status'] == 'completed').length;
                 final pending = docs.length - completed;
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(16,8,16,12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -149,7 +149,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(12),
                           child: Column(
                             children: [
                               const Icon(Icons.card_giftcard,
@@ -159,7 +159,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                                 'Share & Earn',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 28,
+                                  fontSize: 24,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -169,7 +169,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: Colors.white),
                               ),
-                              const SizedBox(height: 20),
+                              const SizedBox(height: 12),
                               const Text('Your Referral Code',
                                   style: TextStyle(color: Colors.white70)),
                               Row(
@@ -179,7 +179,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                                     code,
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 32,
+                                      fontSize: 28,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 2,
                                     ),
@@ -210,7 +210,7 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
                       Row(
                         children: [
                           _stat('${docs.length}', 'Total Referrals'),
@@ -218,11 +218,11 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                           _stat('${completed * 200}', 'Points Earned'),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 14),
                       const Text(
                         'Have a referral code?',
                         style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold),
+                            fontSize: 18, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -249,11 +249,11 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
                           padding: const EdgeInsets.only(top: 10),
                           child: Text(_message),
                         ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 14),
                       const Text(
                         'Referral History',
                         style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold),
+                            fontSize: 18, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 10),
                       if (docs.isEmpty)
@@ -297,12 +297,12 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
     return Expanded(
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(
             children: [
               Text(value,
                   style: const TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.bold)),
+                      fontSize: 22, fontWeight: FontWeight.w900)),
               Text(label, textAlign: TextAlign.center),
             ],
           ),

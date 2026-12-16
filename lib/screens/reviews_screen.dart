@@ -84,7 +84,7 @@ class _ReviewsScreenState extends State<ReviewsScreen>
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16,10,16,10),
           child: Row(
             children: [
               _chip(0, 'All'),
@@ -102,7 +102,7 @@ class _ReviewsScreenState extends State<ReviewsScreen>
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     final data = filtered[index].data();
@@ -112,7 +112,7 @@ class _ReviewsScreenState extends State<ReviewsScreen>
                     return Card(
                       margin: const EdgeInsets.only(bottom: 14),
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(16,10,16,10),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

@@ -19,10 +19,11 @@ class OrderHistoryScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: _canvas,
       appBar: AppBar(
-        backgroundColor: _orange,
+        backgroundColor: Colors.transparent,
         foregroundColor: _ink,
         elevation: 0,
-        title: const Text('Order History'),
+        title: const Text('Order History', style: TextStyle(fontWeight: FontWeight.w800)),
+        centerTitle: true,
       ),
       body: userId == null
           ? _buildSignInPrompt(context)
@@ -46,7 +47,11 @@ class OrderHistoryScreen extends StatelessWidget {
                   );
                 }
 
-                final orders = [...?snapshot.data];
+                final orders = [...?snapshot.data]
+                    .where((doc) =>
+                        doc.data()['paymentStatus'] == 'succeeded' ||
+                        doc.data()['paymentStatus'] == null)
+                    .toList();
                 orders.sort(
                   (first, second) => _orderDate(second.data())
                       .compareTo(_orderDate(first.data())),
@@ -61,7 +66,7 @@ class OrderHistoryScreen extends StatelessWidget {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16,8,16,12),
                   itemCount: orders.length,
                   itemBuilder: (context, index) =>
                       _OrderCard(document: orders[index]),
@@ -182,7 +187,7 @@ class _OrderCard extends StatelessWidget {
         side: const BorderSide(color: Color(0xFFEDE5E1)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16,8,16,12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

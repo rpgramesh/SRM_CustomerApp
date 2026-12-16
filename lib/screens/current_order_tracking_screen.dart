@@ -33,8 +33,9 @@ class CurrentOrderTrackingScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8F7),
       appBar: AppBar(
-        title: const Text('Track Current Order'),
-        backgroundColor: _orange,
+        title: const Text('Track Current Order', style: TextStyle(fontWeight: FontWeight.w800)),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
         foregroundColor: _ink,
         elevation: 0,
       ),
@@ -83,8 +84,8 @@ class CurrentOrderTrackingScreen extends StatelessWidget {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: orders.length,
+                  padding: const EdgeInsets.fromLTRB(16,8,16,12),
+                  itemCount: 1,
                   itemBuilder: (context, index) =>
                       _TrackingCard(document: orders[index]),
                 );
