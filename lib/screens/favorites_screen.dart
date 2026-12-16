@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../models/menu_item.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/cart_provider.dart';
-import '../widgets/enhanced_menu_item_card.dart';
 import '../theme/design_tokens.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -26,7 +25,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DesignTokens.neutralGrey50,
+      backgroundColor: const Color(0xFFF7F3EF),
       appBar: AppBar(
         title: const Text(
           'My Favorites',
@@ -35,8 +34,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             color: DesignTokens.neutralGrey900,
           ),
         ),
-        backgroundColor: DesignTokens.neutralWhite,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        centerTitle: true,
         iconTheme: const IconThemeData(
           color: DesignTokens.neutralGrey900,
         ),
@@ -88,9 +88,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget _buildHeader(int count) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(DesignTokens.space16),
+      padding: const EdgeInsets.fromLTRB(16,4,16,8),
       decoration: const BoxDecoration(
-        color: DesignTokens.neutralWhite,
+        color: Colors.transparent,
         border: Border(
           bottom: BorderSide(
             color: DesignTokens.neutralGrey200,
@@ -111,18 +111,121 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   Widget _buildFavoritesList(List<MenuItem> favoriteItems) {
     return ListView.builder(
-      padding: const EdgeInsets.all(DesignTokens.space16),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       itemCount: favoriteItems.length,
       itemBuilder: (context, index) {
         final item = favoriteItems[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: DesignTokens.space12),
-          child: EnhancedMenuItemCard(
-            item: item,
-            onTap: () => _showItemDetails(context, item),
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => _showItemDetails(context, item),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: item.imageUrl.startsWith('http')
+                          ? Image.network(
+                              item.imageUrl,
+                              width: 92,
+                              height: 92,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => _thumbFallback(),
+                            )
+                          : _thumbFallback(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.circle_outlined,
+                                size: 14,
+                                color: item.isVegetarian
+                                    ? Colors.green
+                                    : Colors.red,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(item.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w900)),
+                              ),
+                              const Icon(Icons.favorite,
+                                  color: Colors.red, size: 20),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(item.description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Color(0xFF8A7A72), fontSize: 13)),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Text(
+                                  'A\$${item.price.toStringAsFixed(2)}',
+                                  style: const TextStyle(
+                                      color: Color(0xFFFF4F1A),
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900)),
+                              const Spacer(),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFFF4F1A),
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size(72, 38),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12)),
+                                ),
+                                onPressed: () {
+                                  Provider.of<CartProvider>(context,
+                                          listen: false)
+                                      .addItem(item);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                        content:
+                                            Text('${item.name} added to cart')),
+                                  );
+                                },
+                                child: const Text('Add'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },
+    );
+  }
+
+  Widget _thumbFallback() {
+    return Container(
+      width: 92,
+      height: 92,
+      color: const Color(0xFFFFEFE8),
+      child: const Icon(Icons.restaurant, color: Color(0xFFFF4F1A), size: 34),
     );
   }
 
