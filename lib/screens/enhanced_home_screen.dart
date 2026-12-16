@@ -106,7 +106,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             children: [
               _buildMenuTab(),
               ReserveTableScreen(initialTable: _scannedTable, onBrowseMenu: () => _tabController.animateTo(0)),
-              const OrderOnlineScreen(),
+              OrderOnlineScreen(onBrowseMenu: () => _tabController.animateTo(0)),
               _buildOffersTab(),
             ],
           ),

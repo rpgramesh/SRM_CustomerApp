@@ -8,7 +8,8 @@ import '../widgets/enhanced_menu_item_card.dart';
 import 'enhanced_cart_screen.dart';
 
 class OrderOnlineScreen extends StatefulWidget {
-  const OrderOnlineScreen({super.key});
+  const OrderOnlineScreen({super.key, this.onBrowseMenu});
+  final VoidCallback? onBrowseMenu;
 
   @override
   State<OrderOnlineScreen> createState() => _OrderOnlineScreenState();
@@ -240,33 +241,43 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   }
 
   Widget _buildPopularItems() {
-    final popularItems = [
-      MenuItem(id: '1', name: 'Butter Chicken',
-          description: 'Creamy tomato curry with tender chicken', price: 18.99,
-          imageUrl: 'assets/images/butter_chicken.svg', category: 'Main Course',
-          isVegetarian: false, isSpicy: true),
-      MenuItem(id: '2', name: 'Garlic Naan',
-          description: 'Tandoor flatbread with roasted garlic & ghee', price: 4.49,
-          imageUrl: 'assets/images/garlic_naan.svg', category: 'Breads',
-          isVegetarian: true, isSpicy: false),
-      MenuItem(id: '3', name: 'Lamb Rogan Josh',
-          description: 'Slow-braised Kashmiri lamb in spiced gravy', price: 19.99,
-          imageUrl: 'assets/images/lamb_rogan_josh.svg', category: 'Main Course',
-          isVegetarian: false, isSpicy: true),
-    ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        const Expanded(child: Text('Popular Items',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF30221E)))),
-        TextButton(onPressed: () {}, child: const Text('View full menu',
-            style: TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w700))),
-      ]),
-      const SizedBox(height: 8),
-      ...popularItems.map((item) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: EnhancedMenuItemCard(item: item),
-      )),
-    ]);
+    return Consumer<CartProvider>(builder: (context, cart, _) {
+      final items = cart.items.values.toList();
+      return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Text('🍽️', style: TextStyle(fontSize: 18)), const SizedBox(width: 8),
+            Expanded(child: Text('Order Items${cart.itemCount > 0 ? ' (${cart.itemCount})' : ''}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
+            TextButton(onPressed: () {
+                if (widget.onBrowseMenu != null) { widget.onBrowseMenu!(); }
+                else { Navigator.pushNamed(context, '/homeScreen'); }
+              }, child: const Text('Browse Menu')),
+          ]),
+          const Text('Browse the menu and add items. They will show here.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF735A52))),
+          if (items.isEmpty)
+            const Padding(padding: EdgeInsets.only(top: 8),
+              child: Text('No items selected yet.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)))
+          else ...[
+            const SizedBox(height: 6),
+            ...items.map((i) => Row(children: [
+              Expanded(child: Text('${i.name} x${i.quantity}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+              Text('A\$${(i.price * i.quantity).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              IconButton(icon: const Icon(Icons.remove_circle_outline, size: 20), visualDensity: VisualDensity.compact,
+                  onPressed: () => cart.decreaseQuantity(i.id)),
+              IconButton(icon: const Icon(Icons.add_circle_outline, size: 20), visualDensity: VisualDensity.compact,
+                  onPressed: () => cart.updateQuantity(i.id, i.quantity + 1)),
+            ])),
+            const Divider(),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
+              Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+            ]),
+          ],
+        ]));
+    });
   }
 
   Widget _buildCartSummary() {
