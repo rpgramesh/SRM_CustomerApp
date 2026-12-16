@@ -578,8 +578,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
 
 
   double _discountFor(double subtotal, double deliveryFee) {
-    if (_appliedPromoCode.isEmpty) return 0;
-    double discount;
+    double discount = 0;
     if (_promoType == 'percentage') {
       discount = subtotal * _promoValue / 100;
     } else if (_promoType == 'free_delivery') {
@@ -596,20 +595,21 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     final code = _promoController.text.trim().toUpperCase();
     if (code.isEmpty) return;
     try {
+      // Single-field query only: code+isActive needs a composite index.
       final query = await FirebaseFirestore.instance
           .collection('promo_codes')
           .where('code', isEqualTo: code)
-          .where('isActive', isEqualTo: true)
-          .limit(1)
           .get();
-      if (query.docs.isEmpty) {
+      final activeDocs =
+          query.docs.where((d) => d.data()['isActive'] == true).toList();
+      if (activeDocs.isEmpty) {
         setState(() {
           _appliedPromoCode = '';
           _promoMessage = 'Invalid or inactive promo code';
         });
         return;
       }
-      final data = query.docs.first.data();
+      final data = activeDocs.first.data();
       final expiry = data['expiryDate'];
       final validUntil = data['validUntil'];
       final now = DateTime.now();
@@ -640,7 +640,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         _promoMessage = 'Promo applied: $code';
       });
     } catch (e) {
-      setState(() => _promoMessage = 'Could not check promo code');
+      setState(() => _promoMessage = 'Could not check promo code: $e');
       debugPrint('Promo check failed: $e');
     }
   }
