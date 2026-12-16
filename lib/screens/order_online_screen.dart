@@ -22,12 +22,22 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   String _deliveryAddress = '';
   final TextEditingController _addressController = TextEditingController();
   String _selectedAddressType = 'Home';
+  bool _storeClosed = false;
 
   @override
   void initState() {
     super.initState();
     _prefillAddress();
+    _loadStoreState();
     WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) context.read<CartProvider>().setMode('delivery'); });
+  }
+
+  Future<void> _loadStoreState() async {
+    FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots().listen((snap) {
+      final store = snap.data() ?? const <String, dynamic>{};
+      final closed = store['isOpen'] == false || store['holidayClosed'] == true;
+      if (mounted && closed != _storeClosed) setState(() => _storeClosed = closed);
+    });
   }
 
   Future<void> _prefillAddress() async {
@@ -60,6 +70,23 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots(),
+              builder: (context, snap) {
+                final store = snap.data?.data() ?? const <String, dynamic>{};
+                final closed = store['isOpen'] == false || store['holidayClosed'] == true;
+                final busy = store['busyMode'] == true;
+                if (!closed && !busy) return const SizedBox();
+                return Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: closed ? const Color(0xFFFDE8E8) : const Color(0xFFFFF3E0),
+                      borderRadius: BorderRadius.circular(12)),
+                  child: Text(closed
+                      ? 'Delhi Nights is currently closed. Please order when we reopen.'
+                      : 'Busy mode: orders may take longer than usual.',
+                    style: TextStyle(fontWeight: FontWeight.w700,
+                        color: closed ? const Color(0xFFB3261E) : const Color(0xFF8A5A00))));
+              }),
             _buildDeliveryOptions(),
             const SizedBox(height: 12),
             _buildAddressSection(),
@@ -469,7 +496,9 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                       ),
                     ),
                     child: Text(
-                      cart.items.isEmpty
+                      _storeClosed
+                          ? 'Store closed'
+                          : cart.items.isEmpty
                           ? 'Add items to checkout'
                           : (_selectedDeliveryType == 'delivery' && _deliveryAddress.trim().isEmpty)
                               ? 'Enter delivery address'
@@ -491,6 +520,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
 
   bool _canProceedToCheckout() {
     final cart = Provider.of<CartProvider>(context, listen: false);
+    if (_storeClosed) return false;
     if (cart.items.isEmpty) return false;
     if (_selectedDeliveryType == 'delivery' && _deliveryAddress.trim().isEmpty) return false;
     return true;
