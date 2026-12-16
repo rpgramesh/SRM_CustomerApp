@@ -375,7 +375,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             isSearching ? 'Search Results' : 'Popular Dishes',
             subtitle: isSearching
                 ? 'Dishes matching your search'
-                : 'Most loved by our customers',
+                : null,
           ),
           _buildMenuGrid(),
           // 100px bottom padding so the last row is never hidden behind the
@@ -568,12 +568,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
 
   Widget _buildSectionHeading(String title, {String? subtitle}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        DesignTokens.space16,
-        DesignTokens.space8,
-        DesignTokens.space16,
-        DesignTokens.space8,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -629,8 +624,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 children: [
                   _buildSectionHeading(
                     'Special Offers',
-                    subtitle: 'Limited time deals just for you',
-                  ),
+                                      ),
                   if (offerItems.length > 3)
                     Padding(
                       padding:
@@ -652,7 +646,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ),
             // Horizontal Offers List
             SizedBox(
-              height: 252,
+              height: 232,
               child: ScrollConfiguration(
                 behavior: const _NoOverscrollBehavior(),
                 child: ListView.builder(
