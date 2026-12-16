@@ -246,7 +246,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: DesignTokens.primaryOrange,
           ),
@@ -268,7 +268,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
           child: quantity == 0
               ? SizedBox(
                   key: const ValueKey('add'),
-                  height: 40,
+                  height: 36,
                   child: ElevatedButton(
                     onPressed: () => cart.addItem(widget.item),
                     style: ElevatedButton.styleFrom(
@@ -283,7 +283,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                             BorderRadius.circular(DesignTokens.radiusLarge),
                       ),
                       elevation: DesignTokens.elevationSmall,
-                      minimumSize: const Size(58, 40),
+                      minimumSize: const Size(52, 36),
                     ),
                     child: const Text(
                       'Add',
@@ -305,8 +305,8 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   Widget _buildQuantityControls(CartProvider cart, int quantity) {
     return Container(
       key: const ValueKey('stepper'),
-      width: 76,
-      height: 40,
+      width: 68,
+      height: 36,
       decoration: BoxDecoration(
         color: DesignTokens.primaryOrange,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
@@ -349,8 +349,8 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
         onTap: onPressed,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
         child: Container(
-          width: 28,
-          height: 40,
+          width: 24,
+          height: 36,
           alignment: Alignment.center,
           child: Icon(
             icon,
