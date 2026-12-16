@@ -29,7 +29,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DesignTokens.neutralGrey50,
+      backgroundColor: const Color(0xFFF7F3EF),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(DesignTokens.space16),
         child: Column(
@@ -39,7 +39,6 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             const SizedBox(height: 12),
             _buildAddressSection(),
             const SizedBox(height: 12),
-            _buildEstimatedTime(),
             if (_selectedDeliveryType == 'delivery')
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                 stream: FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots(),
@@ -78,7 +77,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
         onTap: () => setState(() => _selectedDeliveryType = value),
         child: AnimatedContainer(duration: const Duration(milliseconds: 180), height: 48,
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF9A3412) : Colors.transparent,
+            color: selected ? const Color(0xFF173D2A) : Colors.transparent,
             borderRadius: BorderRadius.circular(999)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(emoji, style: const TextStyle(fontSize: 20,
@@ -130,11 +129,14 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                 const Text(
                   'Delivery Address',
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                     color: DesignTokens.neutralGrey800,
                   ),
                 ),
+                const Spacer(),
+                Chip(label: const Text('🕐 30–45 mins', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    visualDensity: VisualDensity.compact),
               ],
             ),
             const SizedBox(height: DesignTokens.space16),
@@ -247,48 +249,32 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
 
   Widget _buildPopularItems() {
     final popularItems = [
-      MenuItem(
-        id: '1',
-        name: 'Butter Chicken',
-        description: 'Creamy tomato curry with tender chicken',
-        price: 425.0,
-        imageUrl: 'assets/images/butter_chicken.svg',
-        category: 'Main Course',
-        isVegetarian: false,
-        isSpicy: true,
-      ),
-      MenuItem(
-        id: '2',
-        name: 'Paneer Tikka',
-        description: 'Grilled cottage cheese with spices',
-        price: 325.0,
-        imageUrl: 'assets/images/paneer_tikka.svg',
-        category: 'Appetizer',
-        isVegetarian: true,
-        isSpicy: true,
-      ),
+      MenuItem(id: '1', name: 'Butter Chicken',
+          description: 'Creamy tomato curry with tender chicken', price: 18.99,
+          imageUrl: 'assets/images/butter_chicken.svg', category: 'Main Course',
+          isVegetarian: false, isSpicy: true),
+      MenuItem(id: '2', name: 'Garlic Naan',
+          description: 'Tandoor flatbread with roasted garlic & ghee', price: 4.49,
+          imageUrl: 'assets/images/garlic_naan.svg', category: 'Breads',
+          isVegetarian: true, isSpicy: false),
+      MenuItem(id: '3', name: 'Lamb Rogan Josh',
+          description: 'Slow-braised Kashmiri lamb in spiced gravy', price: 19.99,
+          imageUrl: 'assets/images/lamb_rogan_josh.svg', category: 'Main Course',
+          isVegetarian: false, isSpicy: true),
     ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Popular Items',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: DesignTokens.neutralGrey800,
-          ),
-        ),
-        const SizedBox(height: DesignTokens.space12),
-        ...popularItems.map(
-          (item) => Padding(
-            padding: const EdgeInsets.only(bottom: DesignTokens.space12),
-            child: EnhancedMenuItemCard(item: item),
-          ),
-        ),
-      ],
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Expanded(child: Text('Popular Items',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF30221E)))),
+        TextButton(onPressed: () {}, child: const Text('View full menu',
+            style: TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w700))),
+      ]),
+      const SizedBox(height: 8),
+      ...popularItems.map((item) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: EnhancedMenuItemCard(item: item),
+      )),
+    ]);
   }
 
   Widget _buildCartSummary() {
