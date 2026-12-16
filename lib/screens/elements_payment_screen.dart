@@ -248,7 +248,7 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
-                                          widget.fixedAmount > 0 ? 'Delhi Nights gift card' : '${cart.totalItems} ${cart.totalItems == 1 ? 'item' : 'items'} from Delhi Nights',
+                                          widget.fixedAmount > 0 ? 'Delhi Nights' : '${cart.totalItems} ${cart.totalItems == 1 ? 'item' : 'items'} from Delhi Nights',
                                           style: const TextStyle(
                                             color: _muted,
                                             fontSize: 13,
@@ -550,7 +550,7 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                     const SizedBox(height: 3),
                     Text(
                       widget.fixedAmount > 0
-                      ? 'Confirm payment to add this gift card to your account.'
+                      ? 'Confirm payment to complete this purchase.'
                       : 'Confirm payment to send your order to the kitchen.',
                       style: const TextStyle(
                         color: Color(0xFFFFE6D8),
@@ -571,7 +571,7 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
             children: [
               _ProgressStep(
                 icon: Icons.check_circle,
-                label: widget.fixedAmount > 0 ? 'Gift card' : 'Order',
+                label: widget.fixedAmount > 0 ? (widget.fixedTitle.contains('Table') ? 'Reservation' : 'Gift card') : 'Order',
                 isCurrent: false,
               ),
               const Expanded(child: _ProgressLine()),

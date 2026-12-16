@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/services/notification_service.dart';
+import 'elements_payment_screen.dart';
 
 class ReserveTableScreen extends StatefulWidget {
   final VoidCallback? onBrowseMenu;
@@ -24,6 +25,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
   int _partySize = 2;
   int? _selectedTable;
   int _durationMinutes = 90;
+  String _paymentMethod = 'counter';
   static const _tables = <int, int>{1:2, 2:2, 3:2, 4:2, 5:4, 6:4, 7:4, 8:4, 9:6, 10:8};
   bool _signingIn = false;
 
@@ -126,6 +128,26 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
       }
       await lockRef.set({'tableNumber': _selectedTable, 'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
         'time': _selectedTime.format(context), 'createdAt': FieldValue.serverTimestamp()});
+      String paymentIntentId = '';
+      if (_paymentMethod == 'pay_now') {
+        if (cart.totalAmount <= 0) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Add pre-order items first, or choose Pay by Cash / Pay at Counter.')));
+          return;
+        }
+        final result = await Navigator.push<Object?>(context, MaterialPageRoute(
+          builder: (_) => ElementsPaymentScreen(
+            fixedAmount: cart.totalAmount,
+            fixedTitle: 'Table $_selectedTable Reservation',
+          )));
+        final ok = result == true || (result is Map && result['success'] == true);
+        paymentIntentId = result is Map ? result['paymentIntentId']?.toString() ?? '' : '';
+        if (!ok || paymentIntentId.isEmpty) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Payment not completed. Table is held for this time - please try again or contact Delhi Nights.')));
+          return;
+        }
+      }
       final doc = await FirebaseFirestore.instance.collection('reservations').add({
         'tableNumber': _selectedTable,
         'tableCapacity': _tables[_selectedTable], 'durationMinutes': _durationMinutes, 'tableLockId': lockId,
@@ -139,7 +161,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         'time': _selectedTime.format(context),
         'specialRequests': _specialRequestsController.text.trim(),
         'items': items,
-        'itemsTotal': cart.totalAmount,
+        'itemsTotal': cart.totalAmount, 'paymentMethod': _paymentMethod, 'paymentStatus': _paymentMethod == 'pay_now' ? 'paid' : 'unpaid', 'paymentIntentId': paymentIntentId,
         'status': 'pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -351,11 +373,30 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
           validator: (v) => v == null || !v.contains('@') ? 'Please enter a valid email' : null),
         const SizedBox(height: 10),
         TextFormField(controller: _specialRequestsController, decoration: _dec('Special Requests (Optional)', '📝'), maxLines: 2),
+        const SizedBox(height: 12),
+        Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('💳 Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              ChoiceChip(label: const Text('Pay Now'), selected: _paymentMethod == 'pay_now',
+                  onSelected: (_) => setState(() => _paymentMethod = 'pay_now')),
+              ChoiceChip(label: const Text('Pay by Cash'), selected: _paymentMethod == 'cash',
+                  onSelected: (_) => setState(() => _paymentMethod = 'cash')),
+              ChoiceChip(label: const Text('Pay at Counter'), selected: _paymentMethod == 'counter',
+                  onSelected: (_) => setState(() => _paymentMethod = 'counter')),
+            ]),
+            Text(_paymentMethod == 'pay_now'
+                ? 'Pay pre-order items online by card now.'
+                : 'No payment now. Pay at the restaurant when you arrive.',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF735A52))),
+          ])),
         const SizedBox(height: 16),
         SizedBox(width: double.infinity, height: 50, child: ElevatedButton(onPressed: _submitReservation,
           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFB63D12), foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          child: const Text('Reserve Table', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)))),
+          child: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'Reserve Table', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)))),
       ]))));
   }
 }
