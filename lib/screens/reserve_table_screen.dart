@@ -301,7 +301,11 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                       final n = data['number']; final c = data['capacity'];
                       if (n is int && c is int) configured[n] = c;
                     }
-                    final tables = configured.isEmpty ? _tables : configured;
+                    if (configured.isEmpty) {
+                      return const Text('No tables available. Restaurant has not configured tables yet.',
+                          style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red));
+                    }
+                    final tables = configured;
                     return Wrap(spacing: 8, runSpacing: 8, children: tables.entries.map((e) {
                   final isBooked = booked.contains(e.key);
                   final tooSmall = e.value < _partySize;
