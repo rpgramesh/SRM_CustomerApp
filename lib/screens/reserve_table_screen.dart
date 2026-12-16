@@ -341,6 +341,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
       final receiptItems = List<Map<String, dynamic>>.from(items);
       final subtotal = cart.totalAmount;
       final promoDisc = _promoDiscount(subtotal);
+      final receiptPromoCode = _appliedPromoCode;
       final memberDisc = _memberDiscount;
       final giftDisc = _giftDiscount(subtotal);
       final payable = _payable(subtotal);
@@ -379,7 +380,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 const Text('Items subtotal'), Text('A\$${subtotal.toStringAsFixed(2)}')]),
               if (promoDisc > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text('Discount ($_appliedPromoCode)'), Text('-A\$${promoDisc.toStringAsFixed(2)}')]),
+                Text('Discount ($receiptPromoCode)'), Text('-A\$${promoDisc.toStringAsFixed(2)}')]),
               if (memberDisc > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 const Text('Discount (Member money)'), Text('-A\$${memberDisc.toStringAsFixed(2)}')]),
               if (giftDisc > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -670,7 +671,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
               const Divider(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Items subtotal'), Text('A\$${subtotal.toStringAsFixed(2)}')]),
               if (_promoDiscount(subtotal) > 0)
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount ($_appliedPromoCode)'), Text('-A\$${_promoDiscount(subtotal).toStringAsFixed(2)}')]),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount ($receiptPromoCode)'), Text('-A\$${_promoDiscount(subtotal).toStringAsFixed(2)}')]),
               if (_memberDiscount > 0)
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount (Member money)'), Text('-A\$${_memberDiscount.toStringAsFixed(2)}')]),
               if (_giftDiscount(subtotal) > 0)
