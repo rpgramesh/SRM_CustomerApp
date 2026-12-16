@@ -94,7 +94,7 @@ void main() async {
       //Provider<MapSample>(create: (_) => MapSample()),
     ],
     child: MaterialApp(
-      theme: ThemeData(fontFamily: 'Metropolis'),
+      theme: ThemeData(fontFamily: 'Metropolis', fontFamilyFallback: const ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji']),
       home: const AuthWrapper(),
       routes: {
         // Customer app routes

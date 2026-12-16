@@ -584,7 +584,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(categoryImages[category] ?? '🍽️',
-                        style: const TextStyle(fontSize: 24)),
+                        style: const TextStyle(fontSize: 24, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
                     const SizedBox(height: 4),
                     Text(
                       category,
