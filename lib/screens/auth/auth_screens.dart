@@ -1295,6 +1295,32 @@ class _PolicyTextButton extends StatelessWidget {
   }
 }
 
+Future<void> _runFacebookAuth(
+  BuildContext context, {
+  VoidCallback? onAuthenticated,
+}) async {
+  try {
+    final success = await context.read<AuthProvider>().signInWithFacebook();
+    if (success && context.mounted) {
+      if (onAuthenticated != null) {
+        onAuthenticated();
+      } else {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const EnhancedHomeScreen()),
+          (_) => false,
+        );
+      }
+    }
+  } on FirebaseAuthException catch (error) {
+    if (context.mounted) _showMessage(context, _authErrorMessage(error));
+  } catch (error) {
+    if (context.mounted) {
+      _showMessage(
+          context, 'Facebook sign-in is not set up yet. Please use Google or email.');
+    }
+  }
+}
+
 Future<void> _runSocialAuth(
   BuildContext context, {
   required bool apple,
