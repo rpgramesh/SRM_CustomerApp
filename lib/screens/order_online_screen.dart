@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/design_tokens.dart';
@@ -20,6 +21,27 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   String _deliveryAddress = '';
   final TextEditingController _addressController = TextEditingController();
   String _selectedAddressType = 'Home';
+
+  @override
+  void initState() {
+    super.initState();
+    _prefillAddress();
+  }
+
+  Future<void> _prefillAddress() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final d = doc.data() ?? const <String, dynamic>{};
+      final parts = [d['address'], d['suburb'], d['state'], d['postcode']]
+          .where((e) => e != null && e.toString().trim().isNotEmpty)
+          .map((e) => e.toString().trim()).join(', ');
+      if (parts.isNotEmpty && mounted && _deliveryAddress.isEmpty) {
+        setState(() { _deliveryAddress = parts; _addressController.text = parts; });
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -283,9 +305,6 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   Widget _buildCartSummary() {
     return Consumer<CartProvider>(
       builder: (context, cart, child) {
-        if (cart.items.isEmpty) {
-          return const SizedBox();
-        }
 
         return Card(
           elevation: DesignTokens.elevationMedium,
@@ -385,8 +404,12 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
-                    child: const Text(
-                      'Proceed to Checkout',
+                    child: Text(
+                      cart.items.isEmpty
+                          ? 'Add items to checkout'
+                          : (_selectedDeliveryType == 'delivery' && _deliveryAddress.trim().isEmpty)
+                              ? 'Enter delivery address'
+                              : 'Proceed to Checkout',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
