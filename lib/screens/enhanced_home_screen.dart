@@ -545,12 +545,12 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
 
   Widget _buildCategoryChips() {
     const categoryImages = {
-      'All': Icons.restaurant_menu,
-      'Starters': Icons.local_dining,
-      'Main Course': Icons.dinner_dining,
-      'Rice': Icons.rice_bowl,
-      'Breads': Icons.bakery_dining,
-      'Desserts': Icons.cake,
+      'All': '🍽️',
+      'Starters': '🥟',
+      'Main Course': '🍛',
+      'Rice': '🍚',
+      'Breads': '🫓',
+      'Desserts': '🍰',
     };
     return Container(
       height: 74,
@@ -583,11 +583,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(categoryImages[category] ?? Icons.restaurant_menu,
-                        size: 26,
-                        color: selected
-                            ? const Color(0xFFFF4F1A)
-                            : const Color(0xFF8A5A44)),
+                    Text(categoryImages[category] ?? '🍽️',
+                        style: const TextStyle(fontSize: 24)),
                     const SizedBox(height: 4),
                     Text(
                       category,
