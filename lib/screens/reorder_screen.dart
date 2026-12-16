@@ -6,9 +6,16 @@ import '../models/menu_item.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/widgets_1/customNavBar.dart';
 
-class ReorderScreen extends StatelessWidget {
+class ReorderScreen extends StatefulWidget {
   const ReorderScreen({super.key});
   static const routeName = '/reorderScreen';
+  @override
+  State<ReorderScreen> createState() => _ReorderScreenState();
+}
+
+class _ReorderScreenState extends State<ReorderScreen> {
+  final Map<String, int> _qty = {};
+  int _quantity(String key, int original) => _qty[key] ?? original;
 
   @override
   Widget build(BuildContext context) {
@@ -57,8 +64,9 @@ class ReorderScreen extends StatelessWidget {
                         Text('Order #${docs[i].id.substring(0, 8)}',
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 6),
-                        for (final raw in items)
-                          if (raw is Map)
+                        for (var idx = 0; idx < items.length; idx++)
+                          if (items[idx] is Map)
+                            Builder(builder: (context) { final raw = items[idx] as Map; final key = '${docs[i].id}_$idx'; final qty = _quantity(key, (raw['quantity'] as num?)?.toInt() ?? 1); return
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
                               child: Row(children: [
@@ -80,18 +88,23 @@ class ReorderScreen extends StatelessWidget {
                                       style: const TextStyle(color: Color(0xFF8A7A72))),
                                 ])),
                                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                                  Text('A\$${(((raw['price'] as num?)?.toDouble() ?? 0) * ((raw['quantity'] as num?)?.toInt() ?? 1)).toStringAsFixed(2)}',
+                                  Text('A\$${(((raw['price'] as num?)?.toDouble() ?? 0) * qty).toStringAsFixed(2)}',
                                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                                   const SizedBox(height: 6),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                     decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE7C7BE)),
                                         borderRadius: BorderRadius.circular(10)),
-                                    child: Text('-  ${raw['quantity'] ?? 1}  +'),
+                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                      IconButton(icon: const Icon(Icons.remove, size: 18),
+                                          onPressed: qty > 0 ? () => setState(() => _qty[key] = qty - 1) : null),
+                                      Text('$qty', style: const TextStyle(fontWeight: FontWeight.w800)),
+                                      IconButton(icon: const Icon(Icons.add, size: 18),
+                                          onPressed: () => setState(() => _qty[key] = qty + 1)),
+                                    ]),
                                   ),
                                 ]),
                               ]),
-                            ),
+                            ); }),
                         const SizedBox(height: 8),
                         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                           Text('A\$${total.toStringAsFixed(2)}',
@@ -100,9 +113,10 @@ class ReorderScreen extends StatelessWidget {
                             onPressed: () {
                               final cart = context.read<CartProvider>();
                               cart.setMode('delivery');
-                              for (final raw in items) {
+                              for (var idx = 0; idx < items.length; idx++) {
+                                final raw = items[idx];
                                 if (raw is! Map) continue;
-                                final qty = (raw['quantity'] as num?)?.toInt() ?? 1;
+                                final qty = _quantity('${docs[i].id}_$idx', (raw['quantity'] as num?)?.toInt() ?? 1);
                                 for (var q = 0; q < qty; q++) {
                                   cart.addItem(MenuItem(
                                     id: raw['id']?.toString() ?? raw['name'].toString(),
