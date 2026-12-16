@@ -248,7 +248,7 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
-                                          '${cart.totalItems} ${cart.totalItems == 1 ? 'item' : 'items'} from Delhi Nights',
+                                          widget.fixedAmount > 0 ? 'Delhi Nights gift card' : '${cart.totalItems} ${cart.totalItems == 1 ? 'item' : 'items'} from Delhi Nights',
                                           style: const TextStyle(
                                             color: _muted,
                                             fontSize: 13,
@@ -257,7 +257,8 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                                       ],
                                     ),
                                   ),
-                                  TextButton(
+                                  if (widget.fixedAmount <= 0)
+                                    TextButton(
                                     onPressed: () =>
                                         Navigator.of(context).maybePop(),
                                     style: TextButton.styleFrom(
@@ -534,11 +535,11 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Almost there',
                       style: TextStyle(
                         color: Colors.white,
@@ -546,10 +547,12 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
-                      'Confirm payment to send your order to the kitchen.',
-                      style: TextStyle(
+                      widget.fixedAmount > 0
+                      ? 'Confirm payment to add this gift card to your account.'
+                      : 'Confirm payment to send your order to the kitchen.',
+                      style: const TextStyle(
                         color: Color(0xFFFFE6D8),
                         fontSize: 12,
                         height: 1.35,
@@ -564,21 +567,21 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
             padding: EdgeInsets.symmetric(vertical: 13),
             child: Divider(height: 1, color: Color(0x55FFFFFF)),
           ),
-          const Row(
+          Row(
             children: [
               _ProgressStep(
                 icon: Icons.check_circle,
-                label: 'Order',
+                label: widget.fixedAmount > 0 ? 'Gift card' : 'Order',
                 isCurrent: false,
               ),
-              Expanded(child: _ProgressLine()),
-              _ProgressStep(
+              const Expanded(child: _ProgressLine()),
+              const _ProgressStep(
                 icon: Icons.radio_button_checked,
                 label: 'Payment',
                 isCurrent: true,
               ),
-              Expanded(child: _ProgressLine()),
-              _ProgressStep(
+              const Expanded(child: _ProgressLine()),
+              const _ProgressStep(
                 icon: Icons.schedule_rounded,
                 label: 'Prep next',
                 isCurrent: false,
@@ -597,6 +600,33 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
     required double tax,
     required double total,
   }) {
+    if (widget.fixedAmount > 0) {
+      return _buildCard(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                widget.fixedTitle,
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Text(
+              'A\$${total.toStringAsFixed(2)}',
+              style: const TextStyle(
+                color: _deepOrange,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final items = cart.items.values.toList();
     if (items.isEmpty) {
       return _buildCard(

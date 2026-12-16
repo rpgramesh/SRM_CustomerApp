@@ -257,17 +257,35 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
         ),
       );
       if (result == true || (result is Map && result['success'] == true)) {
+        final paymentIntentId =
+            result is Map ? result['paymentIntentId']?.toString() ?? '' : '';
+        if (paymentIntentId.isEmpty) {
+          if (mounted) {
+            setState(() => _message =
+                'Payment finished but no payment reference was returned. '
+                'Do not pay again - contact Delhi Nights.');
+          }
+          return;
+        }
         final code =
             'DN${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}';
-        await FirebaseFirestore.instance.collection('gift_cards').add({
+        // Document ID = paymentIntentId: the same Stripe payment can create
+        // only one gift card. A second attempt is an update, which the
+        // gift_cards update rule does not allow for creating balance.
+        // NOTE: this stops replay, not a fabricated paymentIntentId.
+        // Before live money, creation must move to the payment server
+        // after it verifies the PaymentIntent with Stripe (see README).
+        await FirebaseFirestore.instance
+            .collection('gift_cards')
+            .doc(paymentIntentId)
+            .set({
           'code': code,
           'title': 'Delhi Nights Gift Card',
           'balance': _buyAmount,
           'initialBalance': _buyAmount,
           'ownerId': user.uid,
           'source': 'buy',
-          'paymentIntentId':
-              result is Map ? result['paymentIntentId']?.toString() ?? '' : '',
+          'paymentIntentId': paymentIntentId,
           'expiresAt': Timestamp.fromDate(
               DateTime.now().add(const Duration(days: 365))),
           'createdAt': FieldValue.serverTimestamp(),
