@@ -285,13 +285,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                       elevation: DesignTokens.elevationSmall,
                       minimumSize: const Size(52, 36),
                     ),
-                    child: const Text(
-                      'Add',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
+                    child: const Icon(Icons.add, size: 22),
                   ),
                 )
               : _buildQuantityControls(cart, quantity),
