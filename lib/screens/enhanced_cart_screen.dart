@@ -484,11 +484,19 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         ),
         const SizedBox(height: DesignTokens.space8),
         _buildSummaryRow('Taxes & Fees', 'A\$${taxes.toStringAsFixed(2)}'),
-        if (discount > 0) ...[
+        if (_promoDiscountFor(subtotal, deliveryFee) > 0) ...[
           const SizedBox(height: DesignTokens.space8),
           _buildSummaryRow(
-            'Discount (${_appliedPromoCode.isEmpty ? 'Member money' : _appliedPromoCode})',
-            '-A\$${discount.toStringAsFixed(2)}',
+            'Discount ($_appliedPromoCode)',
+            '-A\$${_promoDiscountFor(subtotal, deliveryFee).toStringAsFixed(2)}',
+            isDiscount: true,
+          ),
+        ],
+        if (_memberMoneyDiscount > 0) ...[
+          const SizedBox(height: DesignTokens.space8),
+          _buildSummaryRow(
+            'Discount (Member money)',
+            '-A\$${_memberMoneyDiscount.toStringAsFixed(2)}',
             isDiscount: true,
           ),
         ],
@@ -576,6 +584,18 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     );
   }
 
+
+  double _promoDiscountFor(double subtotal, double deliveryFee) {
+    double discount = 0;
+    if (_promoType == 'percentage') {
+      discount = subtotal * _promoValue / 100;
+    } else if (_promoType == 'free_delivery') {
+      discount = deliveryFee;
+    } else {
+      discount = _promoValue;
+    }
+    return discount < 0 ? 0 : discount;
+  }
 
   double _discountFor(double subtotal, double deliveryFee) {
     double discount = 0;
@@ -856,6 +876,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           builder: (_) => ElementsPaymentScreen(
             discount: discount,
             promoCode: _appliedPromoCode,
+            promoDiscount: _promoDiscountFor(subtotal, deliveryFee),
+            memberMoneyDiscount: _memberMoneyDiscount,
           ),
         ),
       );
