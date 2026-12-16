@@ -191,13 +191,12 @@ class LoyaltyPointsScreen extends StatelessWidget {
                                 itemCount: history.length,
                                 itemBuilder: (context, index) {
                                   final entry = history[index];
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    decoration: BoxDecoration(
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Material(
                                       color: Colors.white,
                                       borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: ListTile(
+                                      child: ListTile(
                                       dense: true,
                                       leading: Icon(
                                         entry.points >= 0
@@ -218,6 +217,7 @@ class LoyaltyPointsScreen extends StatelessWidget {
                                         '${entry.points >= 0 ? '+' : ''}${entry.points}',
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w900),
+                                      ),
                                       ),
                                     ),
                                   );
