@@ -23,6 +23,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
   TimeOfDay _selectedTime = TimeOfDay.now();
   int _partySize = 2;
   int? _selectedTable;
+  int _durationMinutes = 90;
   static const _tables = <int, int>{1:2, 2:2, 3:2, 4:2, 5:4, 6:4, 7:4, 8:4, 9:6, 10:8};
   bool _signingIn = false;
 
@@ -127,7 +128,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         'time': _selectedTime.format(context), 'createdAt': FieldValue.serverTimestamp()});
       final doc = await FirebaseFirestore.instance.collection('reservations').add({
         'tableNumber': _selectedTable,
-        'tableCapacity': _tables[_selectedTable],
+        'tableCapacity': _tables[_selectedTable], 'durationMinutes': _durationMinutes, 'tableLockId': lockId,
         'userId': user?.uid,
         'customerName': _nameController.text.trim(),
         'customerPhone': _phoneController.text.trim(),
@@ -233,8 +234,18 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [Text('🪑', style: _emojiStyle), SizedBox(width: 8),
               Text('Select Table', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))]),
-            const Text('Booked tables and tables too small for your party cannot be selected. Each booking holds the table for 90 minutes.',
+            const Text('Booked tables and tables too small for your party cannot be selected.',
                 style: TextStyle(fontSize: 12, color: Color(0xFF735A52))),
+            const SizedBox(height: 8),
+            Row(children: [
+              const Text('Duration: ', style: TextStyle(fontWeight: FontWeight.w800)),
+              ...[60, 90, 120].map((m) => Padding(padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(label: Text(m == 60 ? '1 hour' : m == 90 ? '1.5 hours' : '2 hours'),
+                  selected: _durationMinutes == m, visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() { _durationMinutes = m; _selectedTable = null; })))),
+            ]),
+            Text('End time: ${TimeOfDay.fromDateTime(DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, _selectedTime.hour, _selectedTime.minute).add(Duration(minutes: _durationMinutes))).format(context)}',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB63D12))),
             const SizedBox(height: 8),
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance.collection('reservations')
@@ -248,9 +259,12 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                   if (status == 'cancelled' || status == 'completed') continue;
                   final ts = data['reservationAt'];
                   final table = data['tableNumber'];
-                  if (ts is Timestamp && table is int &&
-                      ts.toDate().difference(when).inMinutes.abs() < 90) {
-                    booked.add(table);
+                  if (ts is Timestamp && table is int) {
+                    final start = ts.toDate();
+                    final dur = (data['durationMinutes'] as num?)?.toInt() ?? 90;
+                    final end = start.add(Duration(minutes: dur));
+                    final newEnd = when.add(Duration(minutes: _durationMinutes));
+                    if (when.isBefore(end) && start.isBefore(newEnd)) booked.add(table);
                   }
                 }
                 return Wrap(spacing: 8, runSpacing: 8, children: _tables.entries.map((e) {
