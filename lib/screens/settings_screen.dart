@@ -93,7 +93,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      backgroundColor: const Color(0xFFF7F3EF),
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, foregroundColor: const Color(0xFF30221E), centerTitle: true, title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w800))),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(

@@ -125,7 +125,8 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
     final user = context.watch<AuthProvider>().user;
     final code = user == null ? 'SIGN IN' : LoyaltyService.memberId(user.uid);
     return Scaffold(
-      appBar: AppBar(title: const Text('Refer a Friend')),
+      backgroundColor: const Color(0xFFF7F3EF),
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, foregroundColor: const Color(0xFF30221E), centerTitle: true, title: const Text('Refer a Friend', style: TextStyle(fontWeight: FontWeight.w800))),
       body: user == null
           ? const Center(child: Text('Sign in to refer friends.'))
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(

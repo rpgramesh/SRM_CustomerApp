@@ -61,7 +61,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      backgroundColor: const Color(0xFFF7F3EF),
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, foregroundColor: const Color(0xFF30221E), centerTitle: true, title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w800))),
       body: user == null
           ? const Center(child: Text('Sign in to view notifications.'))
           : StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(

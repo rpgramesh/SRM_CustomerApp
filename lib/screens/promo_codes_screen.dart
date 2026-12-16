@@ -90,7 +90,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DesignTokens.neutralGrey50,
+      backgroundColor: const Color(0xFFF7F3EF),
       appBar: AppBar(
         title: const Text(
           'Promo Codes',
@@ -99,8 +99,9 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
             color: DesignTokens.neutralGrey900,
           ),
         ),
-        backgroundColor: DesignTokens.neutralWhite,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        centerTitle: true,
         iconTheme: const IconThemeData(color: DesignTokens.neutralGrey900),
         bottom: TabBar(
           controller: _tabController,

@@ -82,6 +82,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     return Scaffold(
+      backgroundColor: const Color(0xFFF7F3EF),
       appBar: AppBar(
         title: const Text('Gift Cards'),
         bottom: TabBar(
