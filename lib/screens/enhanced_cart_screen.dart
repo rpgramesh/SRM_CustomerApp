@@ -443,17 +443,34 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             if (_promoMessage.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _promoMessage,
-                    style: TextStyle(
-                      color: _appliedPromoCode.isEmpty
-                          ? Colors.red
-                          : Colors.green,
-                      fontWeight: FontWeight.w600,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _promoMessage,
+                        style: TextStyle(
+                          color: _appliedPromoCode.isEmpty
+                              ? Colors.red
+                              : Colors.green,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (_appliedPromoCode.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _appliedPromoCode = '';
+                            _promoType = '';
+                            _promoValue = 0;
+                            _promoMessage = '';
+                            _promoController.clear();
+                          });
+                        },
+                        icon: const Icon(Icons.close, size: 18),
+                        label: const Text('Remove'),
+                      ),
+                  ],
                 ),
               ),
             const SizedBox(height: DesignTokens.space12),
