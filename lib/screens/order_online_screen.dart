@@ -58,7 +58,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                               ? '🛵 Delivered by Delhi Nights driver'
                               : '🛵 Delivered by ${providers.isEmpty ? 'Delhi Nights driver' : providers.join(', or ')}';
                   return Padding(padding: const EdgeInsets.only(top: 8),
-                    child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF5B463E))));
+                    child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF173D2A))));
                 }),
             const SizedBox(height: 12),
             _buildPopularItems(),
@@ -108,13 +108,11 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   Widget _buildAddressSection() {
     if (_selectedDeliveryType == 'pickup') return const SizedBox();
     
-    return Card(
-      elevation: DesignTokens.elevationSmall,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
-      ),
+    return Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE8DDD5))),
       child: Padding(
-        padding: const EdgeInsets.all(DesignTokens.space16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -151,27 +149,21 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                   onPressed: _getCurrentLocation,
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
-                  borderSide: const BorderSide(color: DesignTokens.primaryOrange),
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: const BorderSide(color: Color(0xFF173D2A)),
                 ),
               ),
-              maxLines: 2,
+              maxLines: 1,
             ),
             const SizedBox(height: DesignTokens.space12),
-            const Text(
-              'Address Type',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: DesignTokens.neutralGrey700,
-              ),
-            ),
-            const SizedBox(height: DesignTokens.space8),
             Row(
               children: [
+                const Text('Address Type',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF5B463E))),
+                const SizedBox(width: 12),
                 _AddressTypeChip(
                   label: 'Home',
                   isSelected: _selectedAddressType == 'Home',
@@ -379,7 +371,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                         vertical: DesignTokens.space16,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(DesignTokens.radiusMedium),
+                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
                     child: const Text(
@@ -533,10 +525,10 @@ class _AddressTypeChip extends StatelessWidget {
           vertical: DesignTokens.space8,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? DesignTokens.primaryOrange.withValues(alpha: 0.1) : DesignTokens.neutralGrey100,
-          borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
+          color: isSelected ? const Color(0xFF173D2A) : const Color(0xFFF1E9E2),
+          borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: isSelected ? DesignTokens.primaryOrange : DesignTokens.neutralGrey300,
+            color: isSelected ? const Color(0xFF173D2A) : const Color(0xFFE0D2C6),
           ),
         ),
         child: Text(
@@ -544,7 +536,7 @@ class _AddressTypeChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? DesignTokens.primaryOrange : DesignTokens.neutralGrey700,
+            color: isSelected ? Colors.white : const Color(0xFF5B463E),
           ),
         ),
       ),
