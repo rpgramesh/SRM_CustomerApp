@@ -242,18 +242,21 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: Text(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
           'A\$${widget.item.price.toStringAsFixed(2)}',
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             color: DesignTokens.primaryOrange,
           ),
+            ),
           ),
         ),
-        const Spacer(),
+        const SizedBox(width: 6),
         _buildAddToCartButton(context),
       ],
     );
