@@ -34,6 +34,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan the QR code on your table to book it</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>To display and track location</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

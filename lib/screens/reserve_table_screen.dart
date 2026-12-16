@@ -6,6 +6,7 @@ import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/services/notification_service.dart';
 import 'elements_payment_screen.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 class ReserveTableScreen extends StatefulWidget {
   final VoidCallback? onBrowseMenu;
@@ -87,6 +88,46 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
     _nameController.dispose(); _phoneController.dispose();
     _emailController.dispose(); _specialRequestsController.dispose();
     super.dispose();
+  }
+
+
+  Future<void> _scanTableQr() async {
+    final code = await Navigator.push<String>(context, MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: const Text('Scan Table QR Code')),
+        body: MobileScanner(onDetect: (capture) {
+          for (final barcode in capture.barcodes) {
+            final raw = barcode.rawValue;
+            if (raw != null && raw.isNotEmpty) {
+              Navigator.pop(context, raw);
+              return;
+            }
+          }
+        }),
+      )));
+    if (code == null || !mounted) return;
+    final match = RegExp(r'(?:DELHINIGHTS_TABLE:|table=)(\d+)').firstMatch(code);
+    final table = match == null ? null : int.tryParse(match.group(1)!);
+    if (table == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('This is not a Delhi Nights table QR code.')));
+      return;
+    }
+    int capacity = 0;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('restaurantTables').doc('table$table').get();
+      capacity = (doc.data()?['capacity'] as num?)?.toInt() ?? 0;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _selectedDate = DateTime.now();
+      _selectedTime = TimeOfDay.now();
+      _selectedTable = table;
+      _selectedTableCapacity = capacity;
+      if (capacity > 0 && _partySize > capacity) _partySize = capacity;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Table $table selected. Choose duration, items and payment, then Reserve.')));
   }
 
   Future<void> _selectDate() async {
@@ -255,8 +296,10 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Text('🪑', style: _emojiStyle), SizedBox(width: 8),
-              Text('Select Table', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))]),
+            Row(children: [const Text('🪑', style: _emojiStyle), const SizedBox(width: 8),
+              const Expanded(child: Text('Select Table', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
+              FilledButton.icon(onPressed: _scanTableQr, icon: const Icon(Icons.qr_code_scanner, size: 18),
+                  label: const Text('Scan QR'))]),
             const Text('Booked tables and tables too small for your party cannot be selected.',
                 style: TextStyle(fontSize: 12, color: Color(0xFF735A52))),
             const SizedBox(height: 8),
