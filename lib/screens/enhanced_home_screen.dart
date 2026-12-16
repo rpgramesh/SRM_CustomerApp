@@ -57,7 +57,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(_onTabChanged);
     _menuItemsFuture = _getMenuItems();
   }
@@ -107,6 +107,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             children: [
               _buildMenuTab(),
               ReserveTableScreen(initialTable: _scannedTable, onBrowseMenu: () { context.read<CartProvider>().setMode('reserve'); _tabController.animateTo(0); }),
+              OrderOnlineScreen(onBrowseMenu: () { context.read<CartProvider>().setMode('delivery'); _tabController.animateTo(0); }),
               _buildOffersTab(),
             ],
           ),
@@ -335,11 +336,20 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 )),
               const SizedBox(width: DesignTokens.space8),
               const SizedBox(width: DesignTokens.space8),
+              Consumer<CartProvider>(builder: (context, cart, _) =>
+                _buildQuickActionCard(
+                  emoji: '🏪',
+                  label: 'Pickup',
+                  badgeCount: cart.countFor('delivery'),
+                  subtitle: 'Pick up in store',
+                  tabIndex: 2,
+                )),
+              const SizedBox(width: DesignTokens.space8),
               _buildQuickActionCard(
                 emoji: '🎁',
                 label: 'Offers',
                 subtitle: 'Save today',
-                tabIndex: 2,
+                tabIndex: 3,
               ),
             ],
             ),

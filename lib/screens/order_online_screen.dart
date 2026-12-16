@@ -20,7 +20,7 @@ class OrderOnlineScreen extends StatefulWidget {
 }
 
 class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
-  String _selectedDeliveryType = 'delivery';
+  String _selectedDeliveryType = 'pickup';
   String _deliveryAddress = '';
   final TextEditingController _addressController = TextEditingController();
   String _selectedAddressType = 'Home';
@@ -80,9 +80,8 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const StoreCountdownBanner(),
-            _buildDeliveryOptions(),
+            const Text('🏪 Pickup - 15-20 mins', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
-            _buildAddressSection(),
             const SizedBox(height: 12),
             if (_selectedDeliveryType == 'delivery')
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
