@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -54,12 +55,16 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
   }
   static const _tables = <int, int>{1:2, 2:2, 3:2, 4:2, 5:4, 6:4, 7:4, 8:4, 9:6, 10:8};
   bool _signingIn = false;
+  StreamSubscription<User?>? _authSub;
 
   @override
   void initState() {
     super.initState();
     if (widget.initialTable != null) _selectedTable = widget.initialTable;
     WidgetsBinding.instance.addPostFrameCallback((_) => _prefillContact());
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((u) {
+      if (u != null && mounted) _prefillContact().then((_) { if (mounted) setState(() {}); });
+    });
   }
 
   @override
@@ -109,6 +114,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
       if (email.isNotEmpty) _emailController.text = email;
       setState(() {});
     } catch (_) {}
+    if (mounted) setState(() {});
   }
 
   Future<void> _socialSignIn(bool facebook) async {
@@ -141,6 +147,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _nameController.dispose(); _phoneController.dispose();
     _emailController.dispose(); _specialRequestsController.dispose();
     super.dispose();
