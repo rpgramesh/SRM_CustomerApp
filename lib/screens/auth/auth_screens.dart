@@ -427,6 +427,52 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
               ),
             ),
             const SizedBox(height: 24),
+            const Row(
+              children: [
+                Expanded(child: Divider()),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('or continue with',
+                      style: TextStyle(color: _authMuted)),
+                ),
+                Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _SocialAuthButton(
+              label: 'Continue with Google',
+              icon: Icons.g_mobiledata_rounded,
+              onPressed: () => _runSocialAuth(
+                context,
+                apple: false,
+                onAuthenticated: widget.onAuthenticated,
+              ),
+            ),
+            const SizedBox(height: 11),
+            _SocialAuthButton(
+              label: 'Continue with Facebook',
+              icon: Icons.facebook_rounded,
+              onPressed: () => _runFacebookAuth(
+                context,
+                onAuthenticated: widget.onAuthenticated,
+              ),
+            ),
+            if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
+              const SizedBox(height: 11),
+              SizedBox(
+                height: 52,
+                child: SignInWithAppleButton(
+                  text: 'Continue with Apple',
+                  style: SignInWithAppleButtonStyle.black,
+                  onPressed: () => _runSocialAuth(
+                    context,
+                    apple: true,
+                    onAuthenticated: widget.onAuthenticated,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
             Center(
               child: Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
