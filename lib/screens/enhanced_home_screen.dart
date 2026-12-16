@@ -351,8 +351,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 74,
-        maxHeight: 74,
+        minHeight: 82,
+        maxHeight: 82,
         child: Container(
           color: DesignTokens.neutralWhite,
           child: _buildCategoryChips(),
@@ -561,7 +561,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
       'Desserts': '🍰',
     };
     return Container(
-      height: 74,
+      height: 82,
       color: DesignTokens.neutralWhite,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
