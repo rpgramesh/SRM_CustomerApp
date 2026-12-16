@@ -65,6 +65,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
 
   @override
   void dispose() {
+    _openTimer?.cancel();
     _addressController.dispose();
     super.dispose();
   }

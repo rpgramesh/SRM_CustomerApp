@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../widgets/store_countdown_banner.dart';
@@ -38,6 +39,9 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   double _giftBalance = 0;
   bool _useGiftCard = false;
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _giftDocs = [];
+  Timer? _storeTick;
+  Map<String, dynamic>? _storeCache;
+  bool? _storeClosedCache;
 
   double _giftDiscountFor(double subtotal, double deliveryFee) {
     if (!_useGiftCard || _giftBalance <= 0) return 0;
@@ -83,6 +87,17 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     ));
 
     _animationController.forward();
+    // Re-check opening hours every second so the Store closed button
+    // clears itself when the countdown finishes, even if Firestore
+    // sends no new storeSettings snapshot at that moment.
+    _storeTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      final store = _storeCache;
+      if (store == null || !mounted) return;
+      final closed = storeEffectivelyClosed(store);
+      if (closed != _storeClosedCache) {
+        setState(() => _storeClosedCache = closed);
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final user = context.read<AuthProvider>().user;
       if (user == null) return;
@@ -109,6 +124,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
 
   @override
   void dispose() {
+    _storeTick?.cancel();
     _promoController.dispose();
     _animationController.dispose();
     super.dispose();
@@ -159,6 +175,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           builder: (context, storeSnapshot) {
             final store = storeSnapshot.data?.data();
             final storeClosed = store != null && storeEffectivelyClosed(store);
+            _storeCache = store;
+            _storeClosedCache = storeClosed;
             final holidayNote = store?['holidayNote']?.toString() ?? '';
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
@@ -885,8 +903,11 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             prepMinutes +=
                 (store['busyExtraMinutes'] as num?)?.toInt() ?? 15;
           }
-          final closed =
-              store['isOpen'] == false || store['holidayClosed'] == true;
+          // Same rule as the banner/button: once opening time is
+          // reached the store is open for checkout too, unless it is
+          // holiday-closed. (Raw isOpen here blocked payment after
+          // the countdown cleared.)
+          final closed = storeEffectivelyClosed(store);
           if (closed) {
             if (!mounted) return;
             final note = store['holidayNote']?.toString() ?? '';
