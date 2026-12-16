@@ -1,66 +1,36 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/auth_provider.dart';
-import '../config/design_tokens.dart';
 import 'auth/auth_screens.dart';
 import 'current_order_tracking_screen.dart';
+import 'gift_cards_screen.dart';
+import 'help_center_screen.dart';
 import 'loyalty_points_screen.dart';
+import 'notifications_screen.dart';
+import 'order_history_screen.dart';
+import 'payment_methods_screen.dart';
+import 'personal_details_screen.dart';
 import 'promo_codes_screen.dart';
 import 'refer_friend_screen.dart';
 import 'reviews_screen.dart';
-import 'order_history_screen.dart';
-import 'notifications_screen.dart';
-import 'payment_methods_screen.dart';
-import 'gift_cards_screen.dart';
-import 'personal_details_screen.dart';
 import 'settings_screen.dart';
-import 'help_center_screen.dart';
 
-// Extension for DesignTokens to add missing properties
-extension DesignTokensExtension on DesignTokens {
-  static Color get textPrimary => Colors.black;
-  static Color get textSecondary => Colors.grey[600]!;
-  static double get spacingMedium => 16.0;
-  static double get spacingLarge => 24.0;
-  static Color get primaryColor => Color(0xFF2E7D32);
-}
-
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
-}
-
-class _ProfileScreenState extends State<ProfileScreen> {
-  String? _profileUid;
-  Future<DocumentSnapshot<Map<String, dynamic>>>? _profileFuture;
-
-  void _loadProfileFor(User? user) {
-    if (_profileUid == user?.uid) return;
-
-    _profileUid = user?.uid;
-    _profileFuture = user == null
-        ? null
-        : FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context);
-    final user = authProvider.user;
-    _loadProfileFor(user);
-
+    final user = context.watch<AuthProvider>().user;
     return Scaffold(
-      backgroundColor: DesignTokens.backgroundPrimary,
+      backgroundColor: const Color(0xFFF7F3EF),
       appBar: AppBar(
-        backgroundColor: DesignTokens.backgroundPrimary,
+        backgroundColor: Colors.transparent,
         elevation: 0,
+        foregroundColor: const Color(0xFF30221E),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
           onPressed: () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
@@ -69,179 +39,78 @@ class _ProfileScreenState extends State<ProfileScreen> {
             }
           },
         ),
+        title: const Text('Your profile',
+            style: TextStyle(fontWeight: FontWeight.w800)),
+        centerTitle: true,
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              _buildHeader(context, user, _profileFuture),
-              _buildContent(context, user),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSection(
-      BuildContext context, String title, List<Widget> children) {
-    return Container(
-      margin: EdgeInsets.only(bottom: DesignTokensExtension.spacingLarge),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: DesignTokensExtension.spacingMedium,
-              vertical: DesignTokensExtension.spacingMedium,
-            ),
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: DesignTokensExtension.textPrimary,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 760;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Column(
+                children: [
+                  _header(context, user, compact),
+                  SizedBox(height: compact ? 10 : 16),
+                  Expanded(child: _grid(context, user, compact)),
+                  if (user != null)
+                    TextButton.icon(
+                      onPressed: () async {
+                        await context.read<AuthProvider>().signOut();
+                        if (!context.mounted) return;
+                        Navigator.of(context).pushNamedAndRemoveUntil(
+                            '/landingScreen', (_) => false);
+                      },
+                      icon: const Icon(Icons.logout, color: Colors.red),
+                      label: const Text('Sign Out',
+                          style: TextStyle(color: Colors.red)),
+                    ),
+                ],
               ),
-            ),
-          ),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMenuItem(
-    BuildContext context,
-    String title,
-    IconData icon, {
-    String? trailing,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      margin: EdgeInsets.symmetric(
-        horizontal: DesignTokensExtension.spacingMedium,
-        vertical: 2,
-      ),
-      child: ListTile(
-        leading: Icon(
-          icon,
-          color: DesignTokensExtension.textSecondary,
-          size: 24,
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            color: DesignTokensExtension.textPrimary,
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (trailing != null)
-              Text(
-                trailing,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: DesignTokensExtension.primaryColor,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            SizedBox(width: 8),
-            Icon(
-              Icons.chevron_right,
-              color: DesignTokensExtension.textSecondary,
-              size: 20,
-            ),
-          ],
-        ),
-        onTap: onTap,
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: DesignTokensExtension.spacingMedium,
-          vertical: 4,
+            );
+          },
         ),
       ),
     );
   }
 
-  void _navigateToScreen(BuildContext context, Widget screen) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => screen),
-    );
-  }
-
-  void _showComingSoon(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Coming Soon'),
-        content: Text('This feature will be available in a future update.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader(
-    BuildContext context,
-    User? user,
-    Future<DocumentSnapshot<Map<String, dynamic>>>? profileFuture,
-  ) {
+  Widget _header(BuildContext context, user, bool compact) {
     if (user == null) {
       return Container(
-        padding: EdgeInsets.all(DesignTokensExtension.spacingLarge),
+        width: double.infinity,
+        padding: EdgeInsets.all(compact ? 14 : 20),
+        decoration: _cardDecoration(),
         child: Column(
           children: [
-            Text(
-              'Your profile',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                color: DesignTokensExtension.textPrimary,
-              ),
+            const CircleAvatar(
+              radius: 30,
+              backgroundColor: Color(0xFFFFE3D6),
+              child: Icon(Icons.person, size: 32, color: Color(0xFFFF4F1A)),
             ),
-            SizedBox(height: DesignTokensExtension.spacingMedium),
-            Text(
-              'Find your rewards and manage your profile by accessing your account',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: DesignTokensExtension.textSecondary,
-              ),
-            ),
-            SizedBox(height: DesignTokensExtension.spacingLarge),
+            const SizedBox(height: 10),
+            const Text('Welcome to Delhi Nights',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            const Text('Sign in for rewards, offers and order tracking.',
+                textAlign: TextAlign.center),
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
+              height: 46,
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const AuthSignInScreen(),
-                    ),
-                  );
-                },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: DesignTokensExtension.primaryColor,
+                  backgroundColor: const Color(0xFFFF4F1A),
                   foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                      borderRadius: BorderRadius.circular(14)),
                 ),
-                child: Text(
-                  'Log in or sign up',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const AuthSignInScreen()),
                 ),
+                child: const Text('Log in or sign up'),
               ),
             ),
           ],
@@ -249,92 +118,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      future: profileFuture,
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .snapshots(),
       builder: (context, snapshot) {
-        final profile = snapshot.data?.data() ?? const <String, dynamic>{};
-        final storedName = profile['fullName'];
-        final storedEmail = profile['email'];
-        final storedPhone = profile['phoneNumber'];
-        final storedPhoto = profile['photoURL'];
-        final name = storedName is String && storedName.trim().isNotEmpty
-            ? storedName.trim()
-            : user.displayName?.trim().isNotEmpty == true
-                ? user.displayName!.trim()
-                : 'User';
-        final email = storedEmail is String && storedEmail.isNotEmpty
-            ? storedEmail
-            : user.email ?? 'No email';
-        final phone = storedPhone is String ? storedPhone : '';
-        final photoUrl = storedPhoto is String && storedPhoto.isNotEmpty
-            ? storedPhoto
-            : user.photoURL;
-
+        final data = snapshot.data?.data() ?? {};
+        final name =
+            (data['name'] ?? data['fullName'] ?? user.displayName ?? 'Customer')
+                .toString();
+        final photo = (data['photoURL'] ?? user.photoURL ?? '').toString();
         return Container(
-          padding: EdgeInsets.all(DesignTokensExtension.spacingLarge),
-          child: Column(
+          width: double.infinity,
+          padding: EdgeInsets.all(compact ? 12 : 18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF30221E), Color(0xFF6B2D1B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Row(
             children: [
-              Text(
-                'Your profile',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  color: DesignTokensExtension.textPrimary,
-                ),
-              ),
-              SizedBox(height: DesignTokensExtension.spacingMedium),
               CircleAvatar(
-                radius: 40,
-                backgroundImage: photoUrl != null && photoUrl.isNotEmpty
-                    ? NetworkImage(photoUrl)
+                radius: compact ? 28 : 34,
+                backgroundColor: const Color(0xFFFF4F1A),
+                backgroundImage:
+                    photo.isNotEmpty ? NetworkImage(photo) : null,
+                child: photo.isEmpty
+                    ? Text(
+                        name.isEmpty ? 'D' : name[0].toUpperCase(),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900),
+                      )
                     : null,
-                child: photoUrl == null || photoUrl.isEmpty
-                    ? Icon(Icons.person, size: 40, color: Colors.grey[600])
-                    : null,
               ),
-              SizedBox(height: DesignTokensExtension.spacingMedium),
-              Text(
-                name,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: DesignTokensExtension.textPrimary,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900)),
+                    Text(user.email ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white70)),
+                    const SizedBox(height: 8),
+                    StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                      stream: FirebaseFirestore.instance
+                          .collection('user_loyalty_data')
+                          .doc(user.uid)
+                          .snapshots(),
+                      builder: (context, loyalty) {
+                        final points = (loyalty.data?.data()?['availablePoints']
+                                    as num?)
+                                ?.toInt() ??
+                            0;
+                        return Wrap(
+                          spacing: 8,
+                          children: [
+                            _chip(Icons.stars, '$points points'),
+                            _chip(Icons.attach_money,
+                                '\$${(points ~/ 200) * 10} member money'),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                email,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: DesignTokensExtension.textSecondary,
-                ),
-              ),
-              if (phone.isNotEmpty)
-                Text(
-                  phone,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: DesignTokensExtension.textSecondary,
-                  ),
-                ),
-              if (snapshot.hasError)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Could not load saved profile data: ${snapshot.error}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red, fontSize: 12),
-                  ),
-                )
-              else if (snapshot.connectionState == ConnectionState.waiting &&
-                  !snapshot.hasData)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
             ],
           ),
         );
@@ -342,197 +204,176 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildContent(BuildContext context, user) {
+  Widget _chip(IconData icon, String label) {
     return Container(
-      padding:
-          EdgeInsets.symmetric(horizontal: DesignTokensExtension.spacingMedium),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildSection(
-            context,
-            'Rewards',
-            [
-              if (user == null)
-                _buildMenuItem(
-                  context,
-                  'Loyalty points',
-                  Icons.stars_outlined,
-                  onTap: () =>
-                      _navigateToScreen(context, const LoyaltyPointsScreen()),
-                )
-              else
-                StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                  stream: FirebaseFirestore.instance
-                      .collection('user_loyalty_data')
-                      .doc(user.uid)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    final points =
-                        (snapshot.data?.data()?['availablePoints'] as num?)
-                                ?.toInt() ??
-                            0;
-                    return _buildMenuItem(
-                      context,
-                      'Loyalty points',
-                      Icons.stars_outlined,
-                      trailing: '$points points',
-                      onTap: () => _navigateToScreen(
-                          context, const LoyaltyPointsScreen()),
-                    );
-                  },
-                ),
-              _buildMenuItem(
-                context,
-                'Promo codes',
-                Icons.local_offer_outlined,
-                onTap: () =>
-                    _navigateToScreen(context, const PromoCodesScreen()),
-              ),
-              _buildMenuItem(
-                context,
-                'Refer a friend',
-                Icons.person_add_outlined,
-                onTap: () =>
-                    _navigateToScreen(context, const ReferFriendScreen()),
-              ),
-            ],
-          ),
-          _buildSection(
-            context,
-            'Your activity',
-            [
-              _buildMenuItem(
-                context,
-                'Order history',
-                Icons.history,
-                onTap: () =>
-                    _navigateToScreen(context, const OrderHistoryScreen()),
-              ),
-              _buildMenuItem(
-                context,
-                'Track current order',
-                Icons.delivery_dining_outlined,
-                onTap: () => _navigateToScreen(
-                    context, const CurrentOrderTrackingScreen()),
-              ),
-              _buildMenuItem(
-                context,
-                'Notifications',
-                Icons.notifications_outlined,
-                onTap: () =>
-                    _navigateToScreen(context, const NotificationsScreen()),
-              ),
-              _buildMenuItem(
-                context,
-                'Reviews',
-                Icons.star_outline,
-                onTap: () => _navigateToScreen(context, const ReviewsScreen()),
-              ),
-            ],
-          ),
-          _buildSection(
-            context,
-            'Payments',
-            [
-              _buildMenuItem(
-                context,
-                'Payment',
-                Icons.credit_card_outlined,
-                onTap: () =>
-                    _navigateToScreen(context, const PaymentMethodsScreen()),
-              ),
-              _buildMenuItem(
-                context,
-                'Gift Cards',
-                Icons.card_giftcard_outlined,
-                onTap: () =>
-                    _navigateToScreen(context, const GiftCardsScreen()),
-              ),
-            ],
-          ),
-          _buildSection(
-            context,
-            'About you',
-            [
-              _buildMenuItem(
-                context,
-                'Personal details',
-                Icons.person_outline,
-                onTap: () =>
-                    _navigateToScreen(context, const PersonalDetailsScreen()),
-              ),
-              _buildMenuItem(
-                context,
-                'Settings',
-                Icons.settings_outlined,
-                onTap: () =>
-                    _navigateToScreen(context, const SettingsScreen()),
-              ),
-            ],
-          ),
-          _buildSection(
-            context,
-            'Help center',
-            [
-              _buildMenuItem(
-                context,
-                'Get support',
-                Icons.help_outline,
-                onTap: () =>
-                    _navigateToScreen(context, const HelpCenterScreen()),
-              ),
-            ],
-          ),
-          if (user != null) ...[
-            SizedBox(height: DesignTokensExtension.spacingLarge),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: () async {
-                  try {
-                    await Provider.of<AuthProvider>(context, listen: false)
-                        .signOut();
-                    if (context.mounted) {
-                      Navigator.of(context).pushNamedAndRemoveUntil(
-                        '/landingScreen',
-                        (route) => false,
-                      );
-                    }
-                  } catch (error) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content:
-                                Text('Unable to log out. Please try again.')),
-                      );
-                    }
-                  }
-                },
-                child: Text(
-                  'Sign Out',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ],
-          SizedBox(height: DesignTokensExtension.spacingLarge),
-          Center(
-            child: Text(
-              '25.12.1',
-              style: TextStyle(
-                fontSize: 12,
-                color: DesignTokensExtension.textSecondary,
-              ),
-            ),
-          ),
-          SizedBox(height: DesignTokensExtension.spacingLarge),
+          Icon(icon, size: 15, color: const Color(0xFFFFB59E)),
+          const SizedBox(width: 5),
+          Text(label,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700)),
         ],
       ),
+    );
+  }
+
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.05),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    );
+  }
+
+  Widget _grid(BuildContext context, user, bool compact) {
+    final items = <(IconData, String, String, Widget)>[
+      (
+        Icons.stars_outlined,
+        'Loyalty points',
+        'Rewards',
+        const LoyaltyPointsScreen()
+      ),
+      (
+        Icons.local_offer_outlined,
+        'Promo codes',
+        'Offers',
+        const PromoCodesScreen()
+      ),
+      (
+        Icons.person_add_outlined,
+        'Refer a friend',
+        'Earn 200 pts',
+        const ReferFriendScreen()
+      ),
+      (
+        Icons.card_giftcard_outlined,
+        'Gift Cards',
+        'Balance',
+        const GiftCardsScreen()
+      ),
+      (
+        Icons.receipt_long_outlined,
+        'Order history',
+        'Past orders',
+        const OrderHistoryScreen()
+      ),
+      (
+        Icons.delivery_dining_outlined,
+        'Track order',
+        'Live status',
+        const CurrentOrderTrackingScreen()
+      ),
+      (
+        Icons.notifications_outlined,
+        'Notifications',
+        'Updates',
+        const NotificationsScreen()
+      ),
+      (
+        Icons.star_outline,
+        'Reviews',
+        'Your ratings',
+        const ReviewsScreen()
+      ),
+      (
+        Icons.credit_card_outlined,
+        'Payment',
+        'Methods',
+        const PaymentMethodsScreen()
+      ),
+      (
+        Icons.person_outline,
+        'Personal details',
+        'Address',
+        const PersonalDetailsScreen()
+      ),
+      (
+        Icons.settings_outlined,
+        'Settings',
+        'Preferences',
+        const SettingsScreen()
+      ),
+      (
+        Icons.help_outline,
+        'Get support',
+        'Help center',
+        const HelpCenterScreen()
+      ),
+    ];
+
+    return GridView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: items.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        childAspectRatio: compact ? 0.92 : 0.82,
+      ),
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => item.$4),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: compact ? 38 : 44,
+                    height: compact ? 38 : 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFEFE8),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(item.$1,
+                        color: const Color(0xFFFF4F1A),
+                        size: compact ? 21 : 24),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(item.$2,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: compact ? 12 : 13,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF30221E))),
+                  const SizedBox(height: 2),
+                  Text(item.$3,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11, color: Color(0xFF8A7A72))),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
