@@ -292,8 +292,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 76,
-        maxHeight: 76,
+        minHeight: 88,
+        maxHeight: 88,
         child: Container(
           color: DesignTokens.neutralWhite,
           padding: const EdgeInsets.fromLTRB(
@@ -501,7 +501,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         onTap: () => _tabController.animateTo(tabIndex),
         child: AnimatedContainer(
           duration: DesignTokens.durationFast,
-          height: 60,
+          height: 72,
           padding: const EdgeInsets.symmetric(
             vertical: 6,
             horizontal: DesignTokens.space4,
