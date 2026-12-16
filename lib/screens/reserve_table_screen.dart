@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/services/notification_service.dart';
@@ -74,7 +75,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
   }
 
   Future<void> _prefillContact() async {
-    final user = context.read<AuthProvider>().user;
+    final user = FirebaseAuth.instance.currentUser ?? context.read<AuthProvider>().user;
     if (user == null) return;
     if (_emailController.text.isEmpty) _emailController.text = user.email ?? '';
     if (_nameController.text.isEmpty) _nameController.text = user.displayName ?? '';
@@ -115,13 +116,22 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
     try {
       final auth = context.read<AuthProvider>();
       final ok = facebook ? await auth.signInWithFacebook() : await auth.signInWithGoogle();
-      if (ok && mounted) await _prefillContact();
-    } catch (_) {
+      if (mounted && (ok || FirebaseAuth.instance.currentUser != null)) {
+        await _prefillContact();
+        if (mounted) setState(() {});
+      }
+    } catch (e) {
+      if (FirebaseAuth.instance.currentUser != null) {
+        await _prefillContact();
+        if (mounted) setState(() {});
+        return;
+      }
+      debugPrint('Reserve social sign-in failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(facebook
               ? 'Facebook sign-in is not set up yet. Please use Google.'
-              : 'Google sign-in could not be completed. Please try again.'),
+              : 'Google sign-in failed: $e'),
         ));
       }
     } finally {
