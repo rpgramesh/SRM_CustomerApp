@@ -875,7 +875,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                     horizontal: DesignTokens.space16),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  childAspectRatio: 0.60,
+                  childAspectRatio: 0.86,
                   crossAxisSpacing: DesignTokens.space12,
                   mainAxisSpacing: DesignTokens.space12,
                 ),
