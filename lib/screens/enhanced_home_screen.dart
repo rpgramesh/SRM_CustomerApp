@@ -307,28 +307,28 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             child: Row(
             children: [
               _buildQuickActionCard(
-                icon: Icons.restaurant_menu,
+                emoji: '🍽️',
                 label: 'Menu',
                 subtitle: 'Order food',
                 tabIndex: 0,
               ),
               const SizedBox(width: DesignTokens.space8),
               _buildQuickActionCard(
-                icon: Icons.table_restaurant,
+                emoji: '🪑',
                 label: 'Reserve',
                 subtitle: 'Book a table',
                 tabIndex: 1,
               ),
               const SizedBox(width: DesignTokens.space8),
               _buildQuickActionCard(
-                icon: Icons.delivery_dining,
+                emoji: '🛵',
                 label: 'Delivery',
                 subtitle: 'Order to home',
                 tabIndex: 2,
               ),
               const SizedBox(width: DesignTokens.space8),
               _buildQuickActionCard(
-                icon: Icons.local_offer,
+                emoji: '🎁',
                 label: 'Offers',
                 subtitle: 'Save today',
                 tabIndex: 3,
@@ -493,7 +493,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   //}
 
   Widget _buildQuickActionCard({
-    required IconData icon,
+    required String emoji,
     required String label,
     required String subtitle,
     required int tabIndex,
@@ -514,12 +514,16 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 18,
-                color: isSelected
-                    ? Colors.white
-                    : const Color(0xFF5B463E),
+              Text(
+                emoji,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontFamilyFallback: [
+                    'Noto Color Emoji',
+                    'Apple Color Emoji',
+                    'Segoe UI Emoji'
+                  ],
+                ),
               ),
               const SizedBox(width: 6),
               Flexible(
