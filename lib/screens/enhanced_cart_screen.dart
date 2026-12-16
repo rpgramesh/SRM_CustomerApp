@@ -603,9 +603,13 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       final activeDocs =
           query.docs.where((d) => d.data()['isActive'] == true).toList();
       if (activeDocs.isEmpty) {
+        final looksLikeReferral = RegExp(r'^DN[A-Z0-9]{8}$').hasMatch(code);
         setState(() {
           _appliedPromoCode = '';
-          _promoMessage = 'Invalid or inactive promo code';
+          _promoMessage = looksLikeReferral
+              ? 'That is a referral code, not a promo code. '
+                  'Enter it in Profile > Refer a Friend.'
+              : 'Invalid or inactive promo code';
         });
         return;
       }

@@ -27,6 +27,22 @@ class LoyaltyService {
   static String memberId(String uid) =>
       'DN${uid.substring(0, uid.length > 8 ? 8 : uid.length).toUpperCase()}';
 
+  /// Publish this user's referral code so a friend (normal customer,
+  /// not staff) can look it up. users/user_loyalty_data are own-read
+  /// only in Firestore rules, so scanning them fails for friends.
+  Future<void> ensureReferralCode({
+    required String userId,
+    String? name,
+  }) async {
+    final code = memberId(userId);
+    await _firestore.collection('referral_codes').doc(code).set({
+      'code': code,
+      'referrerId': userId,
+      'referrerName': (name == null || name.isEmpty) ? 'Friend' : name,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
   Future<UserLoyaltyData> getUserLoyaltyData(String userId) async {
     final doc = await _userData.doc(userId).get();
     if (doc.exists && doc.data() != null) {

@@ -22,7 +22,16 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _claimRewards());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final user = context.read<AuthProvider>().user;
+      if (user != null) {
+        try {
+          await LoyaltyService()
+              .ensureReferralCode(userId: user.uid, name: user.displayName);
+        } catch (_) {}
+      }
+      await _claimRewards();
+    });
   }
 
   @override
@@ -67,27 +76,19 @@ class _ReferFriendScreenState extends State<ReferFriendScreen> {
       return;
     }
     try {
-      final users = await FirebaseFirestore.instance
-          .collection('users')
-          .where('referralCode', isEqualTo: code)
+      // Direct lookup in referral_codes (signed-in read). Do not scan
+      // users/user_loyalty_data: rules allow own/staff read only, so a
+      // normal friend gets permission-denied.
+      final codeDoc = await FirebaseFirestore.instance
+          .collection('referral_codes')
+          .doc(code)
           .get();
       String? referrerId;
       String referrerName = 'Friend';
-      if (users.docs.isNotEmpty) {
-        referrerId = users.docs.first.id;
+      if (codeDoc.exists) {
+        referrerId = codeDoc.data()?['referrerId']?.toString();
         referrerName =
-            users.docs.first.data()['name']?.toString() ?? referrerName;
-      } else {
-        // Fallback: code is DN + first 8 chars of referrer UID.
-        final all = await FirebaseFirestore.instance
-            .collection('user_loyalty_data')
-            .get();
-        for (final doc in all.docs) {
-          if (LoyaltyService.memberId(doc.id) == code) {
-            referrerId = doc.id;
-            break;
-          }
-        }
+            codeDoc.data()?['referrerName']?.toString() ?? referrerName;
       }
       if (referrerId == null) {
         setState(() => _message = 'Referral code not found.');
