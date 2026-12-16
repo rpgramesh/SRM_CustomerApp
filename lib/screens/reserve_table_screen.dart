@@ -720,10 +720,22 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                 style: const TextStyle(fontSize: 12, color: Color(0xFF735A52))),
           ])),
         const SizedBox(height: 16),
-        SizedBox(width: double.infinity, height: 50, child: ElevatedButton(onPressed: _submitReservation,
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFB63D12), foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          child: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'Reserve Table', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)))),
+        Consumer<CartProvider>(builder: (context, cart, _) {
+          final hasItems = cart.itemCount > 0;
+          return Column(children: [
+            if (!hasItems)
+              const Padding(padding: EdgeInsets.only(bottom: 8),
+                child: Text('Select at least one item to reserve a table.',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red))),
+            SizedBox(width: double.infinity, height: 50, child: ElevatedButton(
+              onPressed: hasItems ? _submitReservation : null,
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFB63D12), foregroundColor: Colors.white,
+                disabledBackgroundColor: Colors.grey.shade300, disabledForegroundColor: Colors.grey.shade600,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              child: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'Reserve Table',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)))),
+          ]);
+        }),
       ]))));
   }
 }
