@@ -41,21 +41,30 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
     }
     if (code.isEmpty) return;
     try {
+      // Firestore rules are not filters: a query by code alone could return
+      // a card owned by someone else, so it is denied for normal customers
+      // (staff accounts mask this). Constrain the query to unclaimed cards
+      // (ownerId == '') so it matches the gift_cards read rule exactly.
       final query = await FirebaseFirestore.instance
           .collection('gift_cards')
           .where('code', isEqualTo: code)
+          .where('ownerId', isEqualTo: '')
           .limit(1)
           .get();
       if (query.docs.isEmpty) {
-        setState(() => _message = 'Gift card code not found.');
+        // Maybe this account already claimed it.
+        final mine = await FirebaseFirestore.instance
+            .collection('gift_cards')
+            .where('code', isEqualTo: code)
+            .where('ownerId', isEqualTo: user.uid)
+            .limit(1)
+            .get();
+        setState(() => _message = mine.docs.isEmpty
+            ? 'Gift card code not found.'
+            : 'This gift card is already in your account.');
         return;
       }
       final doc = query.docs.first;
-      final owner = doc.data()['ownerId']?.toString() ?? '';
-      if (owner.isNotEmpty && owner != user.uid) {
-        setState(() => _message = 'This gift card belongs to another account.');
-        return;
-      }
       await doc.reference.update({'ownerId': user.uid});
       setState(() {
         _message = 'Gift card added to your account.';
