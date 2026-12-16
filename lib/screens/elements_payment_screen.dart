@@ -10,7 +10,14 @@ import '../web/stripe_elements_stub.dart'
     if (dart.library.html) '../web/stripe_elements_widget.dart';
 
 class ElementsPaymentScreen extends StatefulWidget {
-  const ElementsPaymentScreen({super.key});
+  const ElementsPaymentScreen({
+    super.key,
+    this.discount = 0,
+    this.promoCode = '',
+  });
+
+  final double discount;
+  final String promoCode;
 
   @override
   State<ElementsPaymentScreen> createState() => _ElementsPaymentScreenState();
@@ -83,7 +90,7 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
 
       final subtotal = cart.totalAmount;
       final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
-      final total = subtotal + deliveryFee + subtotal * 0.18;
+      final total = subtotal + deliveryFee + subtotal * 0.18 - widget.discount;
       final user = context.read<AuthProvider>().user;
       final displayName = user?.displayName?.trim();
       final email = user?.email?.trim();
@@ -172,7 +179,7 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
     final subtotal = cart.totalAmount;
     final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
     final tax = subtotal * 0.18;
-    final total = subtotal + deliveryFee + tax;
+    final total = subtotal + deliveryFee + tax - widget.discount;
     final amountCents = (total * 100).round();
     final paymentReady =
         kIsWeb ? _formReady : _nativePaymentReady && _cardComplete;
@@ -667,6 +674,15 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                 _billRow('Delivery fee', deliveryFee),
                 const SizedBox(height: 8),
                 _billRow('Tax', tax),
+                if (widget.discount > 0) ...[
+                  const SizedBox(height: 8),
+                  _billRow(
+                    widget.promoCode.isEmpty
+                        ? 'Discount'
+                        : 'Discount (${widget.promoCode})',
+                    -widget.discount,
+                  ),
+                ],
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 9),
                   child: Divider(height: 1, color: _border),

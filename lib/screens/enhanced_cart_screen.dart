@@ -848,7 +848,12 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       if (!mounted) return;
       final result = await Navigator.push<Object?>(
         context,
-        MaterialPageRoute(builder: (_) => const ElementsPaymentScreen()),
+        MaterialPageRoute(
+          builder: (_) => ElementsPaymentScreen(
+            discount: discount,
+            promoCode: _appliedPromoCode,
+          ),
+        ),
       );
       if (result == true || (result is Map && result['success'] == true)) {
         final paymentIntentId =
