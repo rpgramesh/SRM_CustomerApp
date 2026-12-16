@@ -27,6 +27,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   void initState() {
     super.initState();
     _prefillAddress();
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) context.read<CartProvider>().setMode('delivery'); });
   }
 
   Future<void> _prefillAddress() async {

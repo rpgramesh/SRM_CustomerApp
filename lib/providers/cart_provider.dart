@@ -6,7 +6,19 @@ import '../models/cart_item.dart';
 import '../models/menu_item.dart';
 
 class CartProvider with ChangeNotifier {
-  final Map<String, CartItem> _items = {};
+  String _mode = 'delivery';
+  final Map<String, Map<String, CartItem>> _carts = {
+    'delivery': <String, CartItem>{},
+    'reserve': <String, CartItem>{},
+  };
+  Map<String, CartItem> get _items => _carts[_mode]!;
+  String get mode => _mode;
+  void setMode(String mode) {
+    if (_mode == mode || !_carts.containsKey(mode)) return;
+    _mode = mode;
+    notifyListeners();
+  }
+  int countFor(String mode) => _carts[mode]?.length ?? 0;
   Future<void> _writeQueue = Future<void>.value();
   String? _userId;
   int _userChangeGeneration = 0;

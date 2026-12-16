@@ -64,6 +64,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
 
   void _onTabChanged() {
     if (!_tabController.indexIsChanging) {
+      if (_tabController.index == 1) context.read<CartProvider>().setMode('reserve');
+      if (_tabController.index == 2) context.read<CartProvider>().setMode('delivery');
       setState(() {});
     }
   }
@@ -105,8 +107,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             physics: const NeverScrollableScrollPhysics(),
             children: [
               _buildMenuTab(),
-              ReserveTableScreen(initialTable: _scannedTable, onBrowseMenu: () => _tabController.animateTo(0)),
-              OrderOnlineScreen(onBrowseMenu: () => _tabController.animateTo(0)),
+              ReserveTableScreen(initialTable: _scannedTable, onBrowseMenu: () { context.read<CartProvider>().setMode('reserve'); _tabController.animateTo(0); }),
+              OrderOnlineScreen(onBrowseMenu: () { context.read<CartProvider>().setMode('delivery'); _tabController.animateTo(0); }),
               _buildOffersTab(),
             ],
           ),
@@ -331,15 +333,17 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   label: 'Reserve',
                   subtitle: 'Book a table',
                   tabIndex: 1,
-                  badgeCount: cart.itemCount,
+                  badgeCount: cart.countFor('reserve'),
                 )),
               const SizedBox(width: DesignTokens.space8),
-              _buildQuickActionCard(
-                emoji: '🛵',
-                label: 'Delivery',
-                subtitle: 'Order to home',
-                tabIndex: 2,
-              ),
+              Consumer<CartProvider>(builder: (context, cart, _) =>
+                _buildQuickActionCard(
+                  emoji: '🛵',
+                  label: 'Delivery',
+                  badgeCount: cart.countFor('delivery'),
+                  subtitle: 'Order to home',
+                  tabIndex: 2,
+                )),
               const SizedBox(width: DesignTokens.space8),
               _buildQuickActionCard(
                 emoji: '🎁',

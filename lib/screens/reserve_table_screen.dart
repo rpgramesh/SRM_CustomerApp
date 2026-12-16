@@ -67,6 +67,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
 
   @override
   void initState() {
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) context.read<CartProvider>().setMode('reserve'); });
     super.initState();
     if (widget.initialTable != null) _selectedTable = widget.initialTable;
     WidgetsBinding.instance.addPostFrameCallback((_) => _prefillContact());
