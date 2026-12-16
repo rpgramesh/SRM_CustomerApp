@@ -433,7 +433,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           _buildSection(
             context,
-            'TheFork Pay',
+            'Payments',
             [
               _buildMenuItem(
                 context,
@@ -462,21 +462,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () =>
                     _navigateToScreen(context, const PersonalDetailsScreen()),
               ),
-              if (user != null) ...[
-                _buildMenuItem(
-                  context,
-                  'Manage followers',
-                  Icons.people_outline,
-                  onTap: () => _showComingSoon(context),
-                ),
-                _buildMenuItem(
-                  context,
-                  'Settings',
-                  Icons.settings_outlined,
-                  onTap: () =>
-                      _navigateToScreen(context, const SettingsScreen()),
-                ),
-              ],
+              _buildMenuItem(
+                context,
+                'Settings',
+                Icons.settings_outlined,
+                onTap: () =>
+                    _navigateToScreen(context, const SettingsScreen()),
+              ),
+            ],
             ],
           ),
           _buildSection(
