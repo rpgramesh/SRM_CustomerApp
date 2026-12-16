@@ -503,7 +503,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           duration: DesignTokens.durationFast,
           height: 72,
           padding: const EdgeInsets.symmetric(
-            vertical: 6,
+            vertical: 2,
             horizontal: DesignTokens.space4,
           ),
           decoration: BoxDecoration(
