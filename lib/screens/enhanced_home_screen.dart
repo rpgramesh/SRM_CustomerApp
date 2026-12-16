@@ -292,17 +292,19 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 88,
-        maxHeight: 88,
+        minHeight: 64,
+        maxHeight: 64,
         child: Container(
           color: DesignTokens.neutralWhite,
-          padding: const EdgeInsets.fromLTRB(
-            DesignTokens.space16,
-            DesignTokens.space8,
-            DesignTokens.space16,
-            DesignTokens.space8,
-          ),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF8F5),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: const Color(0xFFF0D9CF)),
+            ),
+            child: Row(
             children: [
               _buildQuickActionCard(
                 icon: Icons.restaurant_menu,
@@ -332,6 +334,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 tabIndex: 3,
               ),
             ],
+            ),
           ),
         ),
       ),
@@ -501,62 +504,37 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         onTap: () => _tabController.animateTo(tabIndex),
         child: AnimatedContainer(
           duration: DesignTokens.durationFast,
-          height: 72,
-          padding: const EdgeInsets.symmetric(
-            vertical: 2,
-            horizontal: DesignTokens.space4,
-          ),
+          height: 40,
           decoration: BoxDecoration(
             color: isSelected
-                ? DesignTokens.primaryOrange
-                : DesignTokens.neutralWhite,
-            borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
-            border: Border.all(
-              color: isSelected
-                  ? DesignTokens.primaryOrange
-                  : DesignTokens.neutralGrey200,
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: DesignTokens.neutralGrey900.withValues(alpha: 0.06),
-                blurRadius: DesignTokens.elevationMedium,
-                offset: const Offset(0, 2),
-              ),
-            ],
+                ? const Color(0xFF9A3412)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
           ),
-          child: Column(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
+                size: 18,
                 color: isSelected
-                    ? DesignTokens.neutralWhite
-                    : DesignTokens.primaryOrange,
-                size: 21,
+                    ? Colors.white
+                    : const Color(0xFF5B463E),
               ),
-              const SizedBox(height: DesignTokens.space4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: isSelected
-                      ? DesignTokens.neutralWhite
-                      : DesignTokens.neutralGrey900,
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: isSelected
+                        ? Colors.white
+                        : const Color(0xFF5B463E),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: isSelected
-                      ? DesignTokens.neutralWhite.withValues(alpha: 0.9)
-                      : DesignTokens.neutralGrey500,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
