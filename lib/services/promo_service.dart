@@ -9,16 +9,20 @@ class PromoService {
   // Get all available promo codes
   static Future<List<PromoCode>> getAvailablePromoCodes() async {
     try {
+      // Single-field query only; multi-field needs a composite index.
       final querySnapshot = await _firestore
           .collection(_promoCodesCollection)
           .where('isActive', isEqualTo: true)
-          .where('expiryDate', isGreaterThan: DateTime.now())
-          .orderBy('expiryDate')
           .get();
-
-      return querySnapshot.docs
-          .map((doc) => PromoCode.fromMap(doc.data()))
-          .toList();
+      final now = DateTime.now();
+      final promos = querySnapshot.docs
+          .map((doc) => PromoCode.fromMap({...doc.data(), 'id': doc.id}))
+          .where((promo) =>
+              promo.validUntil.isAfter(now) &&
+              !promo.validFrom.isAfter(now))
+          .toList()
+        ..sort((a, b) => a.validUntil.compareTo(b.validUntil));
+      return promos;
     } catch (e) {
       print('Error getting available promo codes: $e');
       return [];
@@ -31,12 +35,12 @@ class PromoService {
       final querySnapshot = await _firestore
           .collection(_userPromoUsageCollection)
           .where('userId', isEqualTo: userId)
-          .orderBy('usedAt', descending: true)
           .get();
-
-      return querySnapshot.docs
+      final used = querySnapshot.docs
           .map((doc) => UserPromoCodeUsage.fromMap(doc.data()))
-          .toList();
+          .toList()
+        ..sort((a, b) => b.usedAt.compareTo(a.usedAt));
+      return used;
     } catch (e) {
       print('Error getting user promo usage: $e');
       return [];
@@ -49,12 +53,13 @@ class PromoService {
       // Check if promo code exists and is valid
       final promoQuery = await _firestore
           .collection(_promoCodesCollection)
-          .where('code', isEqualTo: promoCode)
-          .where('isActive', isEqualTo: true)
-          .where('expiryDate', isGreaterThan: DateTime.now())
+          .where('code', isEqualTo: promoCode.toUpperCase())
           .get();
+      final activeDocs = promoQuery.docs
+          .where((d) => d.data()['isActive'] == true)
+          .toList();
 
-      if (promoQuery.docs.isEmpty) {
+      if (activeDocs.isEmpty) {
         return {
           'success': false,
           'message': 'Invalid or expired promo code',
@@ -62,7 +67,7 @@ class PromoService {
         };
       }
 
-      final promoData = PromoCode.fromMap(promoQuery.docs.first.data());
+      final promoData = PromoCode.fromMap({...activeDocs.first.data(), 'id': activeDocs.first.id});
 
       // Check minimum order amount
       if (promoData.minOrderAmount != null && orderAmount < promoData.minOrderAmount!) {
@@ -150,19 +155,20 @@ class PromoService {
     try {
       final promoQuery = await _firestore
           .collection(_promoCodesCollection)
-          .where('code', isEqualTo: promoCode)
-          .where('isActive', isEqualTo: true)
-          .where('expiryDate', isGreaterThan: DateTime.now())
+          .where('code', isEqualTo: promoCode.toUpperCase())
           .get();
+      final activeDocs = promoQuery.docs
+          .where((d) => d.data()['isActive'] == true)
+          .toList();
 
-      if (promoQuery.docs.isEmpty) {
+      if (activeDocs.isEmpty) {
         return {
           'valid': false,
           'message': 'Invalid or expired promo code'
         };
       }
 
-      final promoData = PromoCode.fromMap(promoQuery.docs.first.data());
+      final promoData = PromoCode.fromMap({...activeDocs.first.data(), 'id': activeDocs.first.id});
 
       if (promoData.minOrderAmount != null && orderAmount < promoData.minOrderAmount!) {
         return {

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import '../config/design_tokens.dart';
 import '../services/promo_service.dart';
 import '../models/promo_code.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 
 class PromoCodesScreen extends StatefulWidget {
   const PromoCodesScreen({super.key});
@@ -21,8 +23,8 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> with TickerProvider
   bool isLoadingUsed = true;
   String? errorMessage;
   
-  // Mock user ID - in a real app, this would come from authentication
-  final String userId = 'user123';
+  String get userId =>
+      context.read<AuthProvider>().user?.uid ?? '';
 
   @override
   void initState() {
