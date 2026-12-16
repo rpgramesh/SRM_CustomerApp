@@ -487,7 +487,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         if (discount > 0) ...[
           const SizedBox(height: DesignTokens.space8),
           _buildSummaryRow(
-            'Discount ($_appliedPromoCode)',
+            'Discount (${_appliedPromoCode ?? 'Member money'})',
             '-A\$${discount.toStringAsFixed(2)}',
             isDiscount: true,
           ),

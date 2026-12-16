@@ -679,7 +679,7 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                   _billRow(
                     widget.promoCode.isEmpty
                         ? 'Discount'
-                        : 'Discount (${widget.promoCode})',
+                        : 'Discount (${widget.promoCode ?? 'Member money'})',
                     -widget.discount,
                   ),
                 ],
