@@ -38,8 +38,35 @@ class PromoService {
           .get();
       final used = querySnapshot.docs
           .map((doc) => UserPromoCodeUsage.fromMap(doc.data()))
-          .toList()
-        ..sort((a, b) => b.usedAt.compareTo(a.usedAt));
+          .toList();
+      // Also derive usage from paid orders, where promoCode/discount
+      // are saved at checkout.
+      try {
+        final orders = await _firestore
+            .collection('orders')
+            .where('userId', isEqualTo: userId)
+            .get();
+        for (final doc in orders.docs) {
+          final data = doc.data();
+          final code = data['promoCode']?.toString() ?? '';
+          if (code.isEmpty || data['paymentStatus'] != 'succeeded') continue;
+          if (used.any((u) => u.orderId == doc.id)) continue;
+          final paidAt = data['paidAt'];
+          used.add(UserPromoCodeUsage(
+            id: doc.id,
+            userId: userId,
+            promoCodeId: '',
+            promoCode: code,
+            usedAt: paidAt is Timestamp
+                ? paidAt.toDate()
+                : DateTime.fromMillisecondsSinceEpoch(0),
+            orderId: doc.id,
+            discountAmount: (data['discount'] as num?)?.toDouble() ?? 0,
+            orderAmount: (data['totalAmount'] as num?)?.toDouble() ?? 0,
+          ));
+        }
+      } catch (_) {}
+      used.sort((a, b) => b.usedAt.compareTo(a.usedAt));
       return used;
     } catch (e) {
       print('Error getting user promo usage: $e');
