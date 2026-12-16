@@ -953,7 +953,9 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   topRight: Radius.circular(DesignTokens.radiusLarge),
                 ),
               ),
-              child: ListView(
+              child: Material(
+                color: Colors.transparent,
+                child: ListView(
                 controller: scrollController,
                 children: [
                   Container(
@@ -1065,6 +1067,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                       },
                     ),
                 ],
+                ),
               ),
             );
           },
