@@ -5,7 +5,7 @@ import '../models/loyalty_point.dart';
 import '../providers/auth_provider.dart';
 import '../services/loyalty_service.dart';
 
-/// Rewards member card: 200 points = A$10 member money.
+/// Rewards member card: 200 points = A$10 member money. One-view design.
 class LoyaltyPointsScreen extends StatelessWidget {
   const LoyaltyPointsScreen({super.key});
 
@@ -13,15 +13,20 @@ class LoyaltyPointsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     return Scaffold(
-      appBar: AppBar(title: const Text('Rewards')),
+      backgroundColor: const Color(0xFFF7F3EF),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: const Color(0xFF30221E),
+        title: const Text('Rewards',
+            style: TextStyle(fontWeight: FontWeight.w800)),
+        centerTitle: true,
+      ),
       body: user == null
           ? const Center(child: Text('Sign in to view your rewards.'))
           : StreamBuilder<UserLoyaltyData?>(
               stream: LoyaltyService().streamUserLoyaltyData(user.uid),
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
                 final points = snapshot.data?.availablePoints ?? 0;
                 final memberMoney = LoyaltyService.memberMoneyFor(points);
                 final toNext = LoyaltyService.pointsToNextReward(points);
@@ -29,172 +34,212 @@ class LoyaltyPointsScreen extends StatelessWidget {
                     (points % LoyaltyService.pointsPerReward) /
                         LoyaltyService.pointsPerReward;
                 final memberId = LoyaltyService.memberId(user.uid);
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Card(
-                        elevation: 3,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
+                return SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF173D2A), Color(0xFF2E9E6B)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                user.displayName ?? 'Delhi Nights Member',
-                                style: const TextStyle(
-                                  color: Color(0xFF2E9E6B),
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          user.displayName ??
+                                              'Delhi Nights Member',
+                                          style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w900),
+                                        ),
+                                        Text(memberId,
+                                            style: const TextStyle(
+                                                color: Colors.white70)),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.stars,
+                                      color: Colors.white, size: 30),
+                                ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(memberId,
-                                  style: const TextStyle(fontSize: 16)),
-                              const SizedBox(height: 28),
+                              const SizedBox(height: 18),
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Text(
-                                    '$points',
-                                    style: const TextStyle(
-                                      color: Color(0xFF2E9E6B),
-                                      fontSize: 52,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
+                                  Text('$points',
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 46,
+                                          fontWeight: FontWeight.w900)),
                                   const Padding(
-                                    padding: EdgeInsets.only(bottom: 12, left: 8),
+                                    padding:
+                                        EdgeInsets.only(bottom: 9, left: 7),
                                     child: Text('Points',
-                                        style: TextStyle(fontSize: 18)),
+                                        style:
+                                            TextStyle(color: Colors.white70)),
                                   ),
                                   const Spacer(),
-                                  Text(
-                                    '\$$memberMoney',
-                                    style: const TextStyle(
-                                      color: Color(0xFF2E9E6B),
-                                      fontSize: 52,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
+                                  Text('\$${memberMoney.toStringAsFixed(0)}',
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 46,
+                                          fontWeight: FontWeight.w900)),
                                 ],
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 12),
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(999),
                                 child: LinearProgressIndicator(
                                   value: progress == 0 && points > 0
                                       ? 1
                                       : progress,
-                                  minHeight: 22,
-                                  backgroundColor: Colors.grey.shade300,
-                                  color: const Color(0xFF2E9E6B),
+                                  minHeight: 12,
+                                  backgroundColor: Colors.white24,
+                                  color: Colors.white,
                                 ),
                               ),
+                              const SizedBox(height: 10),
+                              Text(
+                                memberMoney > 0
+                                    ? 'You have \$${memberMoney.toStringAsFixed(0)} member money. Use it at checkout.'
+                                    : "You're $toNext away from \$10 member money",
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700),
+                              ),
                               const SizedBox(height: 14),
-                              Center(
-                                child: Text(
-                                  memberMoney > 0
-                                      ? 'You have \$$memberMoney member money. Use it at checkout.'
-                                      : "You're $toNext away from \$10 member money",
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w600),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 10, horizontal: 14),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Column(
+                                  children: [
+                                    _Barcode(memberId: memberId),
+                                    const SizedBox(height: 4),
+                                    Text(memberId,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 1.2)),
+                                  ],
                                 ),
                               ),
-                              const Divider(height: 36),
-                              const Center(
-                                child: Text('Scan card',
-                                    style: TextStyle(fontSize: 17)),
-                              ),
-                              const SizedBox(height: 14),
-                              Center(child: _Barcode(memberId: memberId)),
-                              const SizedBox(height: 8),
-                              Center(child: Text(memberId)),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'How rewards work',
-                        style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Earn 1 point for every A\$1 of food subtotal on paid orders. '
-                        'Every 200 points becomes A\$10 member money you can apply at checkout.',
-                      ),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'Points history',
-                        style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      FutureBuilder<List<LoyaltyPoint>>(
-                        future: LoyaltyService()
-                            .getUserLoyaltyHistory(user.uid),
-                        builder: (context, historySnapshot) {
-                          final history = historySnapshot.data ?? [];
-                          if (history.isEmpty) {
-                            return const Text(
-                                'No points yet. Place an order to start earning.');
-                          }
-                          return Column(
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: const Row(
                             children: [
-                              for (final entry in history)
-                                ListTile(
-                                  leading: Icon(
-                                    entry.points >= 0
-                                        ? Icons.add_circle_outline
-                                        : Icons.redeem_outlined,
-                                    color: const Color(0xFF2E9E6B),
-                                  ),
-                                  title: Text(entry.description ??
-                                      (entry.points >= 0
-                                          ? 'Points earned'
-                                          : 'Member money used')),
-                                  subtitle: Text(
-                                    '${entry.createdAt.day}/${entry.createdAt.month}/${entry.createdAt.year}',
-                                  ),
-                                  trailing: Text(
-                                    '${entry.points >= 0 ? '+' : ''}${entry.points}',
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold),
-                                  ),
+                              Icon(Icons.info_outline,
+                                  color: Color(0xFFFF4F1A)),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Earn 1 point per A\$1 food subtotal. '
+                                  '200 points = A\$10 member money at checkout.',
+                                  style: TextStyle(fontSize: 13),
                                 ),
+                              ),
                             ],
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      const Center(
-                        child: Text(
-                          'ADD TO LOYALTY WALLET',
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () => ScaffoldMessenger.of(context)
-                            .showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Apple Wallet pass needs Apple Developer setup. Coming soon.',
+                        const SizedBox(height: 14),
+                        const Text('Points history',
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 6),
+                        Expanded(
+                          child: FutureBuilder<List<LoyaltyPoint>>(
+                            future: LoyaltyService()
+                                .getUserLoyaltyHistory(user.uid),
+                            builder: (context, historySnapshot) {
+                              final history =
+                                  (historySnapshot.data ?? []).take(5).toList();
+                              if (history.isEmpty) {
+                                return const Center(
+                                    child: Text(
+                                        'No points yet. Place an order to start earning.'));
+                              }
+                              return ListView.builder(
+                                physics:
+                                    const NeverScrollableScrollPhysics(),
+                                itemCount: history.length,
+                                itemBuilder: (context, index) {
+                                  final entry = history[index];
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: ListTile(
+                                      dense: true,
+                                      leading: Icon(
+                                        entry.points >= 0
+                                            ? Icons.add_circle_outline
+                                            : Icons.redeem_outlined,
+                                        color: const Color(0xFF2E9E6B),
+                                      ),
+                                      title: Text(
+                                          entry.description ??
+                                              (entry.points >= 0
+                                                  ? 'Points earned'
+                                                  : 'Member money used'),
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700)),
+                                      subtitle: Text(
+                                          '${entry.createdAt.day}/${entry.createdAt.month}/${entry.createdAt.year}'),
+                                      trailing: Text(
+                                        '${entry.points >= 0 ? '+' : ''}${entry.points}',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w900),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Apple Wallet pass needs Apple Developer setup. Coming soon.',
+                              ),
                             ),
                           ),
+                          icon: const Icon(Icons.wallet_outlined),
+                          label: const Text('Add to Apple Wallet'),
                         ),
-                        icon: const Icon(Icons.wallet_outlined),
-                        label: const Text('Add to Apple Wallet'),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
