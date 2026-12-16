@@ -45,11 +45,19 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                 stream: FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots(),
                 builder: (context, snap) {
                   final mode = snap.data?.data()?['deliveryProvider']?.toString() ?? 'auto';
+                  final data = snap.data?.data() ?? const <String, dynamic>{};
+                  final providers = <String>[
+                    if (data['ownDriverEnabled'] != false) 'Delhi Nights driver',
+                    if (data['uberDriverEnabled'] == true) 'Uber courier',
+                    if (data['doordashEnabled'] == true) 'DoorDash courier',
+                  ];
                   final text = mode == 'uber'
-                      ? '🛵 Delivered by Uber courier'
-                      : mode == 'own'
-                          ? '🛵 Delivered by Delhi Nights driver'
-                          : '🛵 Delhi Nights driver, or Uber courier if our driver is busy';
+                      ? '🚗 Delivered by Uber courier'
+                      : mode == 'doordash'
+                          ? '🛍️ Delivered by DoorDash courier'
+                          : mode == 'own'
+                              ? '🛵 Delivered by Delhi Nights driver'
+                              : '🛵 Delivered by ${providers.isEmpty ? 'Delhi Nights driver' : providers.join(', or ')}';
                   return Padding(padding: const EdgeInsets.only(top: 8),
                     child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF5B463E))));
                 }),
