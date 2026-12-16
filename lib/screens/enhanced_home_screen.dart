@@ -325,12 +325,14 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 tabIndex: 0,
               ),
               const SizedBox(width: DesignTokens.space8),
-              _buildQuickActionCard(
-                emoji: '🪑',
-                label: 'Reserve',
-                subtitle: 'Book a table',
-                tabIndex: 1,
-              ),
+              Consumer<CartProvider>(builder: (context, cart, _) =>
+                _buildQuickActionCard(
+                  emoji: '🪑',
+                  label: 'Reserve',
+                  subtitle: 'Book a table',
+                  tabIndex: 1,
+                  badgeCount: cart.itemCount,
+                )),
               const SizedBox(width: DesignTokens.space8),
               _buildQuickActionCard(
                 emoji: '🛵',
@@ -509,6 +511,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     required String label,
     required String subtitle,
     required int tabIndex,
+    int badgeCount = 0,
   }) {
     final bool isSelected = _tabController.index == tabIndex;
     return Expanded(
@@ -552,6 +555,16 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   ),
                 ),
               ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(color: DesignTokens.errorRed, shape: BoxShape.circle),
+                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                  child: Text('$badgeCount', textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                ),
+              ],
             ],
           ),
         ),

@@ -568,7 +568,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const Text('🍽️', style: _emojiStyle), const SizedBox(width: 8),
-                const Expanded(child: Text('Pre-order Items', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
+                Expanded(child: Text('Pre-order Items${cart.itemCount > 0 ? ' (${cart.itemCount})' : ''}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
                 TextButton(onPressed: () {
                     if (widget.onBrowseMenu != null) { widget.onBrowseMenu!(); }
                     else { Navigator.pushNamed(context, '/homeScreen'); }
