@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import 'elements_payment_screen.dart';
 
 /// Real gift cards from Firestore gift_cards collection.
 class GiftCardsScreen extends StatefulWidget {
@@ -18,6 +19,8 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
   late final TabController _tabController;
   final _codeController = TextEditingController();
   String _message = '';
+  double _buyAmount = 25;
+  bool _buying = false;
 
   @override
   void initState() {
@@ -236,21 +239,88 @@ class _GiftCardsScreenState extends State<GiftCardsScreen>
     );
   }
 
+  Future<void> _buyGiftCard() async {
+    final user = context.read<AuthProvider>().user;
+    if (user == null) {
+      setState(() => _message = 'Sign in first to buy a gift card.');
+      return;
+    }
+    setState(() => _buying = true);
+    try {
+      final result = await Navigator.push<Object?>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ElementsPaymentScreen(
+            fixedAmount: _buyAmount,
+            fixedTitle: 'Gift Card A\$${_buyAmount.toStringAsFixed(0)}',
+          ),
+        ),
+      );
+      if (result == true || (result is Map && result['success'] == true)) {
+        final code =
+            'DN${DateTime.now().millisecondsSinceEpoch.toRadixString(36).toUpperCase()}';
+        await FirebaseFirestore.instance.collection('gift_cards').add({
+          'code': code,
+          'title': 'Delhi Nights Gift Card',
+          'balance': _buyAmount,
+          'initialBalance': _buyAmount,
+          'ownerId': user.uid,
+          'source': 'buy',
+          'paymentIntentId':
+              result is Map ? result['paymentIntentId']?.toString() ?? '' : '',
+          'expiresAt': Timestamp.fromDate(
+              DateTime.now().add(const Duration(days: 365))),
+          'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        if (!mounted) return;
+        setState(() => _message = 'Gift card bought: $code');
+        _tabController.animateTo(0);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _message = 'Buy gift card failed: $e');
+    } finally {
+      if (mounted) setState(() => _buying = false);
+    }
+  }
+
   Widget _buyTab() {
     return ListView(
       padding: const EdgeInsets.all(20),
-      children: const [
-        Text(
+      children: [
+        const Text(
           'Buy a gift card',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
-        SizedBox(height: 12),
-        Text(
-          'Gift card buying is not switched on yet. It needs a '
-          'payment + gift card issue flow on the server so balance '
-          'cannot be created without payment. Ask at the counter '
-          'for a gift card code, then add it in My Gift Cards.',
+        const SizedBox(height: 12),
+        const Text('Choose amount, pay securely with Stripe, '
+            'gift card is added to your account.'),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 10,
+          children: [
+            for (final amount in [25.0, 50.0, 75.0, 100.0])
+              ChoiceChip(
+                label: Text('A\$${amount.toStringAsFixed(0)}'),
+                selected: _buyAmount == amount,
+                onSelected: (_) => setState(() => _buyAmount = amount),
+              ),
+          ],
         ),
+        const SizedBox(height: 24),
+        SizedBox(
+          height: 54,
+          child: ElevatedButton(
+            onPressed: _buying ? null : _buyGiftCard,
+            child: Text(
+                'Buy A\$${_buyAmount.toStringAsFixed(0)} gift card'),
+          ),
+        ),
+        if (_message.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(_message),
+          ),
       ],
     );
   }

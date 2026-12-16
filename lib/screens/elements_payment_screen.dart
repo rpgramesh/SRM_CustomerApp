@@ -17,6 +17,8 @@ class ElementsPaymentScreen extends StatefulWidget {
     this.promoDiscount = 0,
     this.memberMoneyDiscount = 0,
     this.giftDiscount = 0,
+    this.fixedAmount = 0,
+    this.fixedTitle = '',
   });
 
   final double discount;
@@ -24,6 +26,8 @@ class ElementsPaymentScreen extends StatefulWidget {
   final double promoDiscount;
   final double memberMoneyDiscount;
   final double giftDiscount;
+  final double fixedAmount;
+  final String fixedTitle;
 
   @override
   State<ElementsPaymentScreen> createState() => _ElementsPaymentScreenState();
@@ -90,13 +94,17 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
 
     try {
       final cart = context.read<CartProvider>();
-      if (cart.items.isEmpty) {
+      if (widget.fixedAmount <= 0 && cart.items.isEmpty) {
         throw StateError('Your cart is empty.');
       }
 
-      final subtotal = cart.totalAmount;
-      final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
-      final total = subtotal + deliveryFee + subtotal * 0.18 - widget.discount;
+      final subtotal =
+          widget.fixedAmount > 0 ? widget.fixedAmount : cart.totalAmount;
+      final deliveryFee =
+          widget.fixedAmount > 0 ? 0.0 : (subtotal > 500 ? 0.0 : 40.0);
+      final total = widget.fixedAmount > 0
+          ? widget.fixedAmount
+          : subtotal + deliveryFee + subtotal * 0.18 - widget.discount;
       final user = context.read<AuthProvider>().user;
       final displayName = user?.displayName?.trim();
       final email = user?.email?.trim();
@@ -182,10 +190,14 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
-    final subtotal = cart.totalAmount;
-    final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
-    final tax = subtotal * 0.18;
-    final total = subtotal + deliveryFee + tax - widget.discount;
+    final subtotal =
+        widget.fixedAmount > 0 ? widget.fixedAmount : cart.totalAmount;
+    final deliveryFee =
+        widget.fixedAmount > 0 ? 0.0 : (subtotal > 500 ? 0.0 : 40.0);
+    final tax = widget.fixedAmount > 0 ? 0.0 : subtotal * 0.18;
+    final total = widget.fixedAmount > 0
+        ? widget.fixedAmount
+        : subtotal + deliveryFee + tax - widget.discount;
     final amountCents = (total * 100).round();
     final paymentReady =
         kIsWeb ? _formReady : _nativePaymentReady && _cardComplete;
@@ -226,8 +238,8 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'Your Order',
+                                        Text(
+                                          widget.fixedAmount > 0 ? widget.fixedTitle : 'Your Order',
                                           style: TextStyle(
                                             color: _ink,
                                             fontSize: 22,
