@@ -1234,12 +1234,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                           fontSize: 13,
                         ),
                       ),
-                    if (snapshot.hasError)
-                      const Text(
-                        'Could not load saved profile data',
-                        style: TextStyle(color: Colors.red, fontSize: 12),
-                      )
-                    else if (snapshot.connectionState ==
+                    if (snapshot.connectionState ==
                             ConnectionState.waiting &&
                         !snapshot.hasData)
                       const Text(
