@@ -470,7 +470,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _navigateToScreen(context, const SettingsScreen()),
               ),
             ],
-            ],
           ),
           _buildSection(
             context,
