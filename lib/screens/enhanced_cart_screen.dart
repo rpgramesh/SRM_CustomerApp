@@ -906,6 +906,28 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         } catch (error) {
           debugPrint('Rewards update skipped: $error');
         }
+        try {
+          final referralRef = FirebaseFirestore.instance
+              .collection('referrals')
+              .doc(user.uid);
+          final referral = await referralRef.get();
+          if (referral.exists &&
+              referral.data()?['status'] == 'pending') {
+            await referralRef.update({
+              'status': 'completed',
+              'completedOrderId': orderRef.id,
+              'completedAt': FieldValue.serverTimestamp(),
+            });
+            await LoyaltyService().awardBonus(
+              userId: user.uid,
+              recordId: 'referral_friend_${user.uid}',
+              points: 100,
+              description: 'Referral welcome points',
+            );
+          }
+        } catch (error) {
+          debugPrint('Referral completion skipped: $error');
+        }
         cart.clear();
         if (!mounted) return;
         Navigator.pushReplacement(

@@ -102,6 +102,47 @@ class LoyaltyService {
     });
   }
 
+  Future<int> awardBonus({
+    required String userId,
+    required String recordId,
+    required int points,
+    required String description,
+  }) async {
+    final recordRef = _points.doc(recordId);
+    final userRef = _userData.doc(userId);
+    return _firestore.runTransaction<int>((tx) async {
+      final existing = await tx.get(recordRef);
+      if (existing.exists) return 0;
+      final userDoc = await tx.get(userRef);
+      tx.set(recordRef, {
+        'id': recordRef.id,
+        'userId': userId,
+        'points': points,
+        'source': 'referral',
+        'orderId': null,
+        'description': description,
+        'createdAt': DateTime.now().millisecondsSinceEpoch,
+      });
+      if (userDoc.exists) {
+        tx.update(userRef, {
+          'totalPoints': FieldValue.increment(points),
+          'availablePoints': FieldValue.increment(points),
+          'lastUpdated': DateTime.now().millisecondsSinceEpoch,
+        });
+      } else {
+        tx.set(userRef, {
+          'userId': userId,
+          'totalPoints': points,
+          'usedPoints': 0,
+          'availablePoints': points,
+          'redeemedRewards': <String>[],
+          'lastUpdated': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
+      return points;
+    });
+  }
+
   Future<bool> redeemForOrder({
     required String userId,
     required String orderId,
