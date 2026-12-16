@@ -56,6 +56,14 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
   static const _tables = <int, int>{1:2, 2:2, 3:2, 4:2, 5:4, 6:4, 7:4, 8:4, 9:6, 10:8};
   bool _signingIn = false;
   StreamSubscription<User?>? _authSub;
+  late final _promoStream = FirebaseFirestore.instance.collection('promo_codes')
+      .where('isActive', isEqualTo: true).snapshots();
+  late final _tablesStream = FirebaseFirestore.instance.collection('restaurantTables')
+      .orderBy('number').snapshots();
+  final _reservationStreams = <String, Stream<QuerySnapshot<Map<String, dynamic>>>>{};
+  Stream<QuerySnapshot<Map<String, dynamic>>> _reservationsFor(String date) =>
+      _reservationStreams.putIfAbsent(date, () => FirebaseFirestore.instance
+          .collection('reservations').where('date', isEqualTo: date).snapshots());
 
   @override
   void initState() {
@@ -428,8 +436,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB63D12))),
             const SizedBox(height: 8),
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance.collection('reservations')
-                  .where('date', isEqualTo: DateFormat('yyyy-MM-dd').format(_selectedDate)).snapshots(),
+              stream: _reservationsFor(DateFormat('yyyy-MM-dd').format(_selectedDate)),
               builder: (context, snap) {
                 final when = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, _selectedTime.hour, _selectedTime.minute);
                 final booked = <int>{};
@@ -448,8 +455,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                   }
                 }
                 return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: FirebaseFirestore.instance.collection('restaurantTables')
-                      .orderBy('number').snapshots(),
+                  stream: _tablesStream,
                   builder: (context, tableSnap) {
                     final configured = <int, int>{};
                     for (final d in tableSnap.data?.docs ?? const <QueryDocumentSnapshot<Map<String, dynamic>>>[]) {
@@ -577,7 +583,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                   title: Text('Use gift card balance A\$${_giftBalance.toStringAsFixed(2)}'),
                   value: _useGiftCard, onChanged: (v) => setState(() => _useGiftCard = v))),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance.collection('promo_codes').where('isActive', isEqualTo: true).snapshots(),
+                stream: _promoStream,
                 builder: (context, snap) {
                   final docs = (snap.data?.docs ?? []).where((d) {
                     final until = d.data()['validUntil'];
