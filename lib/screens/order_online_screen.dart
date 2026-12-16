@@ -7,6 +7,7 @@ import '../providers/cart_provider.dart';
 import '../models/menu_item.dart';
 import '../widgets/enhanced_menu_item_card.dart';
 import 'enhanced_cart_screen.dart';
+import '../services/current_location.dart';
 
 class OrderOnlineScreen extends StatefulWidget {
   const OrderOnlineScreen({super.key, this.onBrowseMenu});
@@ -440,9 +441,17 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
     );
   }
 
-  void _getCurrentLocation() {
-    _addressController.text = '123 Main Street, Mumbai, Maharashtra 400001';
-    setState(() => _deliveryAddress = _addressController.text);
+  Future<void> _getCurrentLocation() async {
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Getting your current location...')));
+    final address = await currentAddress();
+    if (!mounted) return;
+    if (address == null || address.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Location not available. Please allow location and try again.')));
+      return;
+    }
+    setState(() { _deliveryAddress = address; _addressController.text = address; });
   }
 
   void _selectAddressType(String type) {
