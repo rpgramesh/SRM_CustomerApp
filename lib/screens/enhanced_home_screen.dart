@@ -1010,20 +1010,6 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.credit_card),
-                    title: const Text('Customer Details'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              CustomerDetailsScreen(email: userEmail ?? ''),
-                        ),
-                      );
-                    },
-                  ),
-                  ListTile(
                     leading: const Icon(Icons.history),
                     title: const Text('Order History'),
                     onTap: () {
@@ -1092,10 +1078,31 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     Future<DocumentSnapshot<Map<String, dynamic>>>? profileFuture,
   ) {
     if (user == null) {
-      return const ListTile(
-        leading: CircleAvatar(child: Icon(Icons.person_outline)),
-        title: Text('Not signed in'),
-        subtitle: Text('Sign in to view your profile'),
+      return Builder(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const ListTile(
+              leading: CircleAvatar(child: Icon(Icons.person_outline)),
+              title: Text('Not signed in'),
+              subtitle: Text('Sign in to view your profile'),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pushNamed(context, '/loginScreen');
+                },
+                icon: const Icon(Icons.login),
+                label: const Text('Sign in'),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
