@@ -990,14 +990,34 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       final tax = subtotal * 0.18;
       final discount = _discountFor(subtotal, deliveryFee);
       final totalAmount = subtotal + deliveryFee + tax - discount;
+      var customerName = user.displayName ?? 'Customer';
+      var customerAddress = '';
+      var customerPhone = user.phoneNumber ?? '';
+      try {
+        final profile = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
+        final data = profile.data() ?? {};
+        customerName =
+            (data['name'] ?? data['fullName'] ?? customerName).toString();
+        customerPhone =
+            (data['phoneNumber'] ?? data['phone'] ?? customerPhone).toString();
+        customerAddress = [
+          data['address'],
+          data['suburb'],
+          data['state'],
+          data['postcode'],
+        ].where((v) => v != null && '$v'.trim().isNotEmpty).join(', ');
+      } catch (_) {}
       final orderRef = FirebaseFirestore.instance.collection('orders').doc();
       await orderRef.set({
         'userId': user.uid,
         'customerId': user.uid,
         'userEmail': user.email,
-        'customerName': user.displayName ?? 'Customer',
-        'customerAddress': '',
-        'customerPhone': user.phoneNumber ?? '',
+        'customerName': customerName,
+        'customerAddress': customerAddress,
+        'customerPhone': customerPhone,
         'items': cart.items.values.map((item) => item.toJson()).toList(),
         'subtotal': subtotal,
         'deliveryFee': deliveryFee,
