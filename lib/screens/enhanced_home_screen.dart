@@ -347,8 +347,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 46,
-        maxHeight: 46,
+        minHeight: 86,
+        maxHeight: 86,
         child: Container(
           color: DesignTokens.neutralWhite,
           child: _buildCategoryChips(),
@@ -544,21 +544,64 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   }
 
   Widget _buildCategoryChips() {
+    const categoryImages = {
+      'All': '🍽️',
+      'Starters': '🥟',
+      'Main Course': '🍛',
+      'Rice': '🍚',
+      'Breads': '🫓',
+      'Desserts': '🍰',
+    };
     return Container(
-      height: 46,
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      height: 86,
+      color: DesignTokens.neutralWhite,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: DesignTokens.space16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         itemCount: _categories.length,
         itemBuilder: (context, index) {
           final category = _categories[index];
+          final selected = _selectedCategory == category;
           return Padding(
-            padding: const EdgeInsets.only(right: DesignTokens.space8),
-            child: EnhancedCategoryChip(
-              label: category,
-              isSelected: _selectedCategory == category,
+            padding: const EdgeInsets.only(right: 10),
+            child: GestureDetector(
               onTap: () => setState(() => _selectedCategory = category),
+              child: Container(
+                width: 72,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? const Color(0xFFFFEFE8)
+                      : const Color(0xFFFFFBF8),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: selected
+                        ? const Color(0xFFFF4F1A)
+                        : const Color(0xFFF0E2DA),
+                    width: selected ? 1.5 : 1,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(categoryImages[category] ?? '🍽️',
+                        style: const TextStyle(fontSize: 28)),
+                    const SizedBox(height: 4),
+                    Text(
+                      category,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            selected ? FontWeight.w800 : FontWeight.w600,
+                        color: selected
+                            ? const Color(0xFFFF4F1A)
+                            : const Color(0xFF5B463E),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           );
         },
