@@ -402,13 +402,16 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         child: Column(
           children: [
             if (_rewardPoints >= LoyaltyService.pointsPerReward)
-              SwitchListTile(
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Use \$10 member money'),
                 subtitle: Text(
                     '200 of your $_rewardPoints reward points'),
                 value: _useMemberMoney,
                 onChanged: (v) => setState(() => _useMemberMoney = v),
+                ),
               )
             else
               Align(
