@@ -420,6 +420,53 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                 ),
               ),
             const SizedBox(height: 8),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('promo_codes')
+                  .where('isActive', isEqualTo: true)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                final docs = (snapshot.data?.docs ?? [])
+                    .where((d) {
+                      final until = d.data()['validUntil'];
+                      return until is! num ||
+                          DateTime.fromMillisecondsSinceEpoch(until.toInt())
+                              .isAfter(DateTime.now());
+                    })
+                    .toList();
+                if (docs.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Available promo codes',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final doc in docs)
+                            ActionChip(
+                              avatar: const Icon(Icons.local_offer, size: 16),
+                              label: Text(
+                                '${doc.data()['code']} - ${doc.data()['title'] ?? ''} '
+                                '(${((doc.data()['usageLimit'] as num?)?.toInt() ?? 1)}x per customer)',
+                              ),
+                              onPressed: () {
+                                _promoController.text =
+                                    doc.data()['code']?.toString() ?? '';
+                                _applyPromo(cart);
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             Row(
               children: [
                 Expanded(
@@ -664,6 +711,28 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           _promoMessage = 'Promo code expired';
         });
         return;
+      }
+      // Usage limit per customer (default once). Count paid orders.
+      final usageLimit = (data['usageLimit'] as num?)?.toInt() ?? 1;
+      final uid = context.read<AuthProvider>().user?.uid;
+      if (uid != null && usageLimit > 0) {
+        final own = await FirebaseFirestore.instance
+            .collection('orders')
+            .where('userId', isEqualTo: uid)
+            .get();
+        final usedCount = own.docs.where((d) {
+          final o = d.data();
+          return o['promoCode'] == code &&
+              o['paymentStatus'] == 'succeeded';
+        }).length;
+        if (usedCount >= usageLimit) {
+          setState(() {
+            _appliedPromoCode = '';
+            _promoMessage =
+                'You have already used $code ($usedCount/$usageLimit)';
+          });
+          return;
+        }
       }
       final minOrder = (data['minOrderAmount'] as num?)?.toDouble() ?? 0;
       if (cart.totalAmount < minOrder) {
