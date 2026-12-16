@@ -55,6 +55,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: DesignTokens.backgroundPrimary,
+      appBar: AppBar(
+        backgroundColor: DesignTokens.backgroundPrimary,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back',
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              Navigator.of(context).pushReplacementNamed('/homeScreen');
+            }
+          },
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -338,14 +353,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
             context,
             'Rewards',
             [
-              _buildMenuItem(
-                context,
-                'Loyalty points',
-                Icons.stars_outlined,
-                trailing: user != null ? '0 Yums' : null,
-                onTap: () =>
-                    _navigateToScreen(context, const LoyaltyPointsScreen()),
-              ),
+              if (user == null)
+                _buildMenuItem(
+                  context,
+                  'Loyalty points',
+                  Icons.stars_outlined,
+                  onTap: () =>
+                      _navigateToScreen(context, const LoyaltyPointsScreen()),
+                )
+              else
+                StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('user_loyalty_data')
+                      .doc(user.uid)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    final points =
+                        (snapshot.data?.data()?['availablePoints'] as num?)
+                                ?.toInt() ??
+                            0;
+                    return _buildMenuItem(
+                      context,
+                      'Loyalty points',
+                      Icons.stars_outlined,
+                      trailing: '$points points',
+                      onTap: () => _navigateToScreen(
+                          context, const LoyaltyPointsScreen()),
+                    );
+                  },
+                ),
               _buildMenuItem(
                 context,
                 'Promo codes',
