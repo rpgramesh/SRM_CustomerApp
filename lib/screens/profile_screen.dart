@@ -147,15 +147,15 @@ class ProfileScreen extends StatelessWidget {
                 backgroundColor: const Color(0xFFFF4F1A),
                 backgroundImage:
                     photo.isNotEmpty ? NetworkImage(photo) : null,
-                child: photo.isEmpty
-                    ? Text(
-                        name.isEmpty ? 'D' : name[0].toUpperCase(),
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w900),
-                      )
-                    : null,
+                onBackgroundImageError:
+                    photo.isNotEmpty ? (_, __) {} : null,
+                child: Text(
+                  name.isEmpty ? 'D' : name[0].toUpperCase(),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900),
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
