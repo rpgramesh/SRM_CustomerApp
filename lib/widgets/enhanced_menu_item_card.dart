@@ -274,16 +274,10 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: DesignTokens.primaryOrange,
                       foregroundColor: DesignTokens.neutralWhite,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: DesignTokens.space16,
-                        vertical: DesignTokens.space8,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(DesignTokens.radiusLarge),
-                      ),
+                      padding: EdgeInsets.zero,
+                      shape: const CircleBorder(),
                       elevation: DesignTokens.elevationSmall,
-                      minimumSize: const Size(52, 36),
+                      minimumSize: const Size(38, 38),
                     ),
                     child: const Icon(Icons.add, size: 22),
                   ),
