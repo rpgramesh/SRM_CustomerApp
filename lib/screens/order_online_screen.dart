@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/design_tokens.dart';
@@ -35,13 +36,26 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildDeliveryOptions(),
-            const SizedBox(height: DesignTokens.space24),
+            const SizedBox(height: 12),
             _buildAddressSection(),
-            const SizedBox(height: DesignTokens.space24),
+            const SizedBox(height: 12),
             _buildEstimatedTime(),
-            const SizedBox(height: DesignTokens.space24),
+            if (_selectedDeliveryType == 'delivery')
+              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots(),
+                builder: (context, snap) {
+                  final mode = snap.data?.data()?['deliveryProvider']?.toString() ?? 'auto';
+                  final text = mode == 'uber'
+                      ? '🛵 Delivered by Uber courier'
+                      : mode == 'own'
+                          ? '🛵 Delivered by Delhi Nights driver'
+                          : '🛵 Delhi Nights driver, or Uber courier if our driver is busy';
+                  return Padding(padding: const EdgeInsets.only(top: 8),
+                    child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF5B463E))));
+                }),
+            const SizedBox(height: 12),
             _buildPopularItems(),
-            const SizedBox(height: DesignTokens.space24),
+            const SizedBox(height: 12),
             _buildCartSummary(),
           ],
         ),
@@ -50,51 +64,37 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   }
 
   Widget _buildDeliveryOptions() {
-    return Card(
-      elevation: DesignTokens.elevationSmall,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(DesignTokens.space16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Delivery Options',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: DesignTokens.neutralGrey800,
-              ),
-            ),
-            const SizedBox(height: DesignTokens.space16),
-            Row(
-              children: [
-                Expanded(
-                  child: _DeliveryOptionCard(
-                    icon: Icons.delivery_dining,
-                    title: 'Delivery',
-                    subtitle: '30-45 mins',
-                    isSelected: _selectedDeliveryType == 'delivery',
-                    onTap: () => setState(() => _selectedDeliveryType = 'delivery'),
-                  ),
-                ),
-                const SizedBox(width: DesignTokens.space12),
-                Expanded(
-                  child: _DeliveryOptionCard(
-                    icon: Icons.storefront,
-                    title: 'Pickup',
-                    subtitle: '15-20 mins',
-                    isSelected: _selectedDeliveryType == 'pickup',
-                    onTap: () => setState(() => _selectedDeliveryType = 'pickup'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    Widget pill(String emoji, String label, String sub, String value) {
+      final selected = _selectedDeliveryType == value;
+      return Expanded(child: GestureDetector(
+        onTap: () => setState(() => _selectedDeliveryType = value),
+        child: AnimatedContainer(duration: const Duration(milliseconds: 180), height: 48,
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF9A3412) : Colors.transparent,
+            borderRadius: BorderRadius.circular(999)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(emoji, style: const TextStyle(fontSize: 20,
+                fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+            const SizedBox(width: 6),
+            Column(mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
+                    color: selected ? Colors.white : const Color(0xFF5B463E))),
+                Text(sub, style: TextStyle(fontSize: 11,
+                    color: selected ? Colors.white70 : const Color(0xFF8A7A72))),
+              ]),
+          ]))));
+    }
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: const Color(0xFFFFF8F5),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0xFFF0D9CF))),
+      child: Row(children: [
+        pill('🛵', 'Delivery', '30-45 mins', 'delivery'),
+        const SizedBox(width: 8),
+        pill('🏪', 'Pickup', '15-20 mins', 'pickup'),
+      ]),
     );
   }
 
