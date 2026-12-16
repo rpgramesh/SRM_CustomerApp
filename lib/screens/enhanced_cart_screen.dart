@@ -476,10 +476,23 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                   child: TextField(
                     controller: _promoController,
                     textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Promo code',
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                       isDense: true,
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.close),
+                        tooltip: 'Clear promo code',
+                        onPressed: () {
+                          setState(() {
+                            _promoController.clear();
+                            _appliedPromoCode = '';
+                            _promoType = '';
+                            _promoValue = 0;
+                            _promoMessage = '';
+                          });
+                        },
+                      ),
                     ),
                   ),
                 ),
