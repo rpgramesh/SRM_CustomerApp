@@ -240,15 +240,19 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   Widget _buildActionsRow(BuildContext context) {
     return Row(
       children: [
-        Text(
+        Flexible(
+          child: Text(
           'A\$${widget.item.price.toStringAsFixed(2)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w700,
             color: DesignTokens.primaryOrange,
           ),
+          ),
         ),
-        const Spacer(),
+        const SizedBox(width: 6),
         _buildAddToCartButton(context),
       ],
     );
@@ -264,7 +268,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
           child: quantity == 0
               ? SizedBox(
                   key: const ValueKey('add'),
-                  height: 44,
+                  height: 40,
                   child: ElevatedButton(
                     onPressed: () => cart.addItem(widget.item),
                     style: ElevatedButton.styleFrom(
@@ -279,7 +283,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                             BorderRadius.circular(DesignTokens.radiusLarge),
                       ),
                       elevation: DesignTokens.elevationSmall,
-                      minimumSize: const Size(64, 44),
+                      minimumSize: const Size(58, 40),
                     ),
                     child: const Text(
                       'Add',
@@ -301,7 +305,8 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   Widget _buildQuantityControls(CartProvider cart, int quantity) {
     return Container(
       key: const ValueKey('stepper'),
-      height: 44,
+      width: 84,
+      height: 40,
       decoration: BoxDecoration(
         color: DesignTokens.primaryOrange,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
@@ -314,7 +319,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
             onPressed: () => cart.decreaseQuantity(widget.item.id),
           ),
           Container(
-            constraints: const BoxConstraints(minWidth: 28),
+            constraints: const BoxConstraints(minWidth: 20),
             alignment: Alignment.center,
             child: Text(
               quantity.toString(),
@@ -344,8 +349,8 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
         onTap: onPressed,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
         child: Container(
-          width: 44,
-          height: 44,
+          width: 32,
+          height: 40,
           alignment: Alignment.center,
           child: Icon(
             icon,
