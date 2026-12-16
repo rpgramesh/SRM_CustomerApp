@@ -954,14 +954,13 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      isDismissible: true,
+      enableDrag: true,
+      barrierColor: Colors.black54,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.42,
-          minChildSize: 0.3,
-          maxChildSize: 0.8,
-          builder: (context, scrollController) {
             return Container(
+              height: MediaQuery.of(context).size.height * 0.46,
               decoration: const BoxDecoration(
                 color: DesignTokens.neutralWhite,
                 borderRadius: BorderRadius.only(
@@ -972,7 +971,6 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
               child: Material(
                 color: Colors.transparent,
                 child: ListView(
-                controller: scrollController,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -1058,8 +1056,6 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 ),
               ),
             );
-          },
-        );
       },
     );
   }
