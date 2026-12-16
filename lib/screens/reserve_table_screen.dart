@@ -25,6 +25,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
   int _partySize = 2;
   int? _selectedTable;
   int _durationMinutes = 90;
+  int _selectedTableCapacity = 0;
   String _paymentMethod = 'counter';
   static const _tables = <int, int>{1:2, 2:2, 3:2, 4:2, 5:4, 6:4, 7:4, 8:4, 9:6, 10:8};
   bool _signingIn = false;
@@ -150,7 +151,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
       }
       final doc = await FirebaseFirestore.instance.collection('reservations').add({
         'tableNumber': _selectedTable,
-        'tableCapacity': _tables[_selectedTable], 'durationMinutes': _durationMinutes, 'tableLockId': lockId,
+        'tableCapacity': _selectedTableCapacity, 'durationMinutes': _durationMinutes, 'tableLockId': lockId,
         'userId': user?.uid,
         'customerName': _nameController.text.trim(),
         'customerPhone': _phoneController.text.trim(),
@@ -289,7 +290,19 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                     if (when.isBefore(end) && start.isBefore(newEnd)) booked.add(table);
                   }
                 }
-                return Wrap(spacing: 8, runSpacing: 8, children: _tables.entries.map((e) {
+                return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance.collection('restaurantTables')
+                      .orderBy('number').snapshots(),
+                  builder: (context, tableSnap) {
+                    final configured = <int, int>{};
+                    for (final d in tableSnap.data?.docs ?? const <QueryDocumentSnapshot<Map<String, dynamic>>>[]) {
+                      final data = d.data();
+                      if (data['active'] == false) continue;
+                      final n = data['number']; final c = data['capacity'];
+                      if (n is int && c is int) configured[n] = c;
+                    }
+                    final tables = configured.isEmpty ? _tables : configured;
+                    return Wrap(spacing: 8, runSpacing: 8, children: tables.entries.map((e) {
                   final isBooked = booked.contains(e.key);
                   final tooSmall = e.value < _partySize;
                   final disabled = isBooked || tooSmall;
@@ -297,13 +310,14 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                   return ChoiceChip(
                     label: Text(isBooked ? 'Table ${e.key} - Booked' : 'Table ${e.key} (${e.value})'),
                     selected: selected,
-                    onSelected: disabled ? null : (_) => setState(() => _selectedTable = e.key),
+                    onSelected: disabled ? null : (_) => setState(() { _selectedTable = e.key; _selectedTableCapacity = e.value; }),
                     selectedColor: const Color(0xFFB63D12),
                     labelStyle: TextStyle(color: selected ? Colors.white : disabled ? Colors.grey : const Color(0xFF2E211E),
                         fontWeight: FontWeight.w700, fontSize: 12),
                     visualDensity: VisualDensity.compact,
                   );
-                }).toList());
+                    }).toList());
+                  });
               }),
           ])),
         const SizedBox(height: 12),
