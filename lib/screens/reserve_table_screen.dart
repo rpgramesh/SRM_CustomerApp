@@ -671,7 +671,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
               const Divider(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Items subtotal'), Text('A\$${subtotal.toStringAsFixed(2)}')]),
               if (_promoDiscount(subtotal) > 0)
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount ($receiptPromoCode)'), Text('-A\$${_promoDiscount(subtotal).toStringAsFixed(2)}')]),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount ($_appliedPromoCode)'), Text('-A\$${_promoDiscount(subtotal).toStringAsFixed(2)}')]),
               if (_memberDiscount > 0)
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount (Member money)'), Text('-A\$${_memberDiscount.toStringAsFixed(2)}')]),
               if (_giftDiscount(subtotal) > 0)
