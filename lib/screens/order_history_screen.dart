@@ -57,19 +57,31 @@ class OrderHistoryScreen extends StatelessWidget {
                       .compareTo(_orderDate(first.data())),
                 );
 
-                if (orders.isEmpty) {
-                  return _buildMessage(
-                    icon: Icons.receipt_long,
-                    title: 'No orders yet',
-                    subtitle: 'Your order history will appear here',
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16,8,16,12),
-                  itemCount: orders.length,
-                  itemBuilder: (context, index) =>
-                      _OrderCard(document: orders[index]),
+                return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance.collection('reservations')
+                      .where('userId', isEqualTo: userId).snapshots(),
+                  builder: (context, resSnap) {
+                    final reservations = [...?resSnap.data?.docs];
+                    DateTime resDate(Map<String, dynamic> d) {
+                      final v = d['createdAt'] ?? d['reservationAt'];
+                      return v is Timestamp ? v.toDate() : DateTime.fromMillisecondsSinceEpoch(0);
+                    }
+                    final entries = <(DateTime, Widget)>[
+                      for (final o in orders) (_orderDate(o.data()), _OrderCard(document: o)),
+                      for (final r in reservations) (resDate(r.data()), _ReservationCard(document: r)),
+                    ]..sort((a, b) => b.$1.compareTo(a.$1));
+                    if (entries.isEmpty) {
+                      return _buildMessage(
+                        icon: Icons.receipt_long,
+                        title: 'No orders yet',
+                        subtitle: 'Your order and table reservation history will appear here',
+                      );
+                    }
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16,8,16,12),
+                      children: entries.map((e) => e.$2).toList(),
+                    );
+                  },
                 );
               },
             ),
@@ -316,4 +328,74 @@ DateTime _orderDate(Map<String, dynamic> data) {
   if (value is Timestamp) return value.toDate();
   if (value is DateTime) return value;
   return DateTime.fromMillisecondsSinceEpoch(0);
+}
+
+
+class _ReservationCard extends StatelessWidget {
+  const _ReservationCard({required this.document});
+  final QueryDocumentSnapshot<Map<String, dynamic>> document;
+  static const _orange = Color(0xFFFF4B0A);
+  static const _ink = Color(0xFF211B18);
+  static const _muted = Color(0xFF817772);
+
+  @override
+  Widget build(BuildContext context) {
+    final d = document.data();
+    final status = (d['status'] ?? 'pending').toString();
+    final paid = d['paymentStatus'] == 'paid';
+    final items = (d['items'] as List?) ?? const [];
+    double numOf(Object? v) => v is num ? v.toDouble() : 0;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 14),
+      color: Colors.white, elevation: 1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Color(0xFFEDE5E1))),
+      child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(
+              '🪑 Table Reservation #${document.id.substring(0, document.id.length.clamp(0, 8))}',
+              style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w700))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: const Color(0xFF27834A).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20)),
+              child: Text(status.toUpperCase(),
+                  style: const TextStyle(color: Color(0xFF27834A), fontSize: 12, fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 8),
+          Text('Table ${d['tableNumber'] ?? '-'} for ${d['partySize'] ?? ''} · ${d['date'] ?? ''} at ${d['time'] ?? ''} · ${d['durationMinutes'] ?? 90} min',
+              style: const TextStyle(color: _muted, fontSize: 13)),
+          if (items.isNotEmpty) ...[
+            const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1)),
+            ...items.map((raw) {
+              final it = Map<String, dynamic>.from(raw as Map);
+              return Padding(padding: const EdgeInsets.only(bottom: 7), child: Row(children: [
+                Expanded(child: Text('${numOf(it['quantity']).toInt()} × ${it['name'] ?? 'Item'}',
+                    style: const TextStyle(color: _ink, fontSize: 14))),
+                Text('AUD ${numOf(it['total']).toStringAsFixed(2)}',
+                    style: const TextStyle(color: _muted, fontSize: 13)),
+              ]));
+            }),
+            if (numOf(d['promoDiscount']) > 0)
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text('Discount (${d['promoCode']})'), Text('-AUD ${numOf(d['promoDiscount']).toStringAsFixed(2)}')]),
+            if (numOf(d['memberMoneyDiscount']) > 0)
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Discount (Member money)'), Text('-AUD ${numOf(d['memberMoneyDiscount']).toStringAsFixed(2)}')]),
+            if (numOf(d['giftCardDiscount']) > 0)
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Discount (Gift card)'), Text('-AUD ${numOf(d['giftCardDiscount']).toStringAsFixed(2)}')]),
+          ],
+          const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider(height: 1)),
+          Row(children: [
+            Text(paid ? 'Paid (${d['paymentMethod'] == 'pay_now' ? 'online' : d['paymentMethod']})' : 'Pay at restaurant',
+                style: TextStyle(color: paid ? const Color(0xFF27834A) : _muted,
+                    fontSize: 13, fontWeight: FontWeight.w600)),
+            const Spacer(),
+            Text('AUD ${numOf(d['payableTotal'] ?? d['itemsTotal']).toStringAsFixed(2)}',
+                style: const TextStyle(color: _orange, fontSize: 16, fontWeight: FontWeight.w800)),
+          ]),
+        ])),
+    );
+  }
 }
