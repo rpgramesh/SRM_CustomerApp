@@ -338,13 +338,67 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         orderId: doc.id,
         dedupeKey: 'reservation_${doc.id}',
       );
+      final receiptItems = List<Map<String, dynamic>>.from(items);
+      final subtotal = cart.totalAmount;
+      final promoDisc = _promoDiscount(subtotal);
+      final memberDisc = _memberDiscount;
+      final giftDisc = _giftDiscount(subtotal);
+      final payable = _payable(subtotal);
+      final endTime = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day,
+              _selectedTime.hour, _selectedTime.minute)
+          .add(Duration(minutes: _durationMinutes));
       cart.clear();
+      _specialRequestsController.clear();
+      setState(() { _useGiftCard = false; _useMemberMoney = false;
+        _appliedPromoCode = ''; _promoController.clear(); _promoMessage = ''; });
+      _prefillContact();
       if (!mounted) return;
       showDialog(context: context, builder: (context) => AlertDialog(
-        title: const Text('Table Reserved'),
-        content: Text('Thank you ${_nameController.text.trim()}! Table $_selectedTable for $_partySize on '
-            '${DateFormat('EEE, MMM d, yyyy').format(_selectedDate)} at ${_selectedTime.format(context)}.'
-            '${items.isEmpty ? '' : '\n\nYour pre-order items will be kept ready when you arrive. Pay at the restaurant.'}'),
+        title: const Text('🧾 Table Reservation Receipt'),
+        content: SingleChildScrollView(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Thank you ${_nameController.text.trim()}!',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('Reservation ID: ${doc.id.substring(0, 8)}'),
+            Text('Table $_selectedTable for $_partySize guest(s)'),
+            Text('${DateFormat('EEE, MMM d, yyyy').format(_selectedDate)} at ${_selectedTime.format(context)}'),
+            Text('Duration: $_durationMinutes min, ends ${TimeOfDay.fromDateTime(endTime).format(context)}'),
+            if (_phoneController.text.isNotEmpty) Text('Phone: ${_phoneController.text.trim()}'),
+            if (_emailController.text.isNotEmpty) Text('Email: ${_emailController.text.trim()}'),
+            const Divider(),
+            if (receiptItems.isEmpty) const Text('No pre-order items.')
+            else ...[
+              const Text('Pre-order items - kept ready on arrival',
+                  style: TextStyle(fontWeight: FontWeight.w800)),
+              for (final i in receiptItems)
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Expanded(child: Text('${i['name']} x${i['quantity']}')),
+                  Text('A\$${((i['total'] as num).toDouble()).toStringAsFixed(2)}'),
+                ]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Items subtotal'), Text('A\$${subtotal.toStringAsFixed(2)}')]),
+              if (promoDisc > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text('Discount ($_appliedPromoCode)'), Text('-A\$${promoDisc.toStringAsFixed(2)}')]),
+              if (memberDisc > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Discount (Member money)'), Text('-A\$${memberDisc.toStringAsFixed(2)}')]),
+              if (giftDisc > 0) Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Discount (Gift card)'), Text('-A\$${giftDisc.toStringAsFixed(2)}')]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Payable total', style: TextStyle(fontWeight: FontWeight.w900)),
+                Text('A\$${payable.toStringAsFixed(2)}',
+                    style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+              ]),
+            ],
+            const Divider(),
+            Text(_paymentMethod == 'pay_now'
+                ? 'Payment: Paid online - PAID'
+                : _paymentMethod == 'cash'
+                    ? 'Payment: Pay by cash at restaurant - UNPAID'
+                    : 'Payment: Pay at counter - UNPAID',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            const Text('Status: Pending restaurant confirmation'),
+          ])),
         actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
       ));
     } catch (e) {
