@@ -5,7 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:restaurant_app/providers/auth_provider.dart';
 
 class ReserveTableScreen extends StatefulWidget {
-  const ReserveTableScreen({super.key});
+  final VoidCallback? onBrowseMenu;
+  const ReserveTableScreen({super.key, this.onBrowseMenu});
   @override
   State<ReserveTableScreen> createState() => _ReserveTableScreenState();
 }
@@ -193,6 +194,20 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFB63D12), foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           child: const Text('Reserve Table', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)))),
+        const SizedBox(height: 10),
+        SizedBox(width: double.infinity, height: 48, child: OutlinedButton.icon(
+          onPressed: () {
+            if (widget.onBrowseMenu != null) {
+              widget.onBrowseMenu!();
+            } else {
+              Navigator.pushNamed(context, '/homeScreen');
+            }
+          },
+          icon: const Text('🍽️', style: TextStyle(fontSize: 19, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+          label: const Text('Browse Menu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFFB63D12))),
+          style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFB63D12), width: 1.5),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+        )),
       ]))));
   }
 }

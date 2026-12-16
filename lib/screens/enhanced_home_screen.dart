@@ -103,7 +103,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             physics: const NeverScrollableScrollPhysics(),
             children: [
               _buildMenuTab(),
-              const ReserveTableScreen(),
+              ReserveTableScreen(onBrowseMenu: () => _tabController.animateTo(0)),
               const OrderOnlineScreen(),
               _buildOffersTab(),
             ],
