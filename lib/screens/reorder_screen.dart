@@ -59,7 +59,23 @@ class ReorderScreen extends StatelessWidget {
                         const SizedBox(height: 6),
                         for (final raw in items)
                           if (raw is Map)
-                            Text('${raw['name'] ?? 'Item'} x${raw['quantity'] ?? 1}'),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: (raw['imageUrl']?.toString() ?? '').startsWith('http')
+                                      ? Image.network(raw['imageUrl'].toString(), width: 44, height: 44, fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, size: 36))
+                                      : (raw['imageUrl']?.toString() ?? '').isNotEmpty
+                                          ? Image.asset(raw['imageUrl'].toString(), width: 44, height: 44, fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, size: 36))
+                                          : const Icon(Icons.restaurant, size: 36),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(child: Text('${raw['name'] ?? 'Item'} x${raw['quantity'] ?? 1}')),
+                              ]),
+                            ),
                         const SizedBox(height: 8),
                         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                           Text('A\$${total.toStringAsFixed(2)}',
