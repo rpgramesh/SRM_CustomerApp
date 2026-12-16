@@ -1,0 +1,98 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../models/menu_item.dart';
+import '../providers/cart_provider.dart';
+import '../widgets/widgets_1/customNavBar.dart';
+
+class ReorderScreen extends StatelessWidget {
+  const ReorderScreen({super.key});
+  static const routeName = '/reorderScreen';
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F3EF),
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0,
+          foregroundColor: const Color(0xFF30221E),
+          title: const Text('Reorder', style: TextStyle(fontWeight: FontWeight.w800)),
+          centerTitle: true),
+      bottomNavigationBar: const CustomNavBar(
+          home: false, menu: false, offer: false, profile: true, more: false),
+      body: uid == null
+          ? const Center(child: Text('Sign in to see your previous orders'))
+          : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('orders')
+                  .where('userId', isEqualTo: uid).snapshots(),
+              builder: (context, snap) {
+                if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+                final docs = snap.data!.docs.where((d) =>
+                    d.data()['paymentStatus'] == 'succeeded' ||
+                    d.data()['paymentStatus'] == null).toList()
+                  ..sort((a, b) {
+                    final at = (a.data()['createdAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
+                    final bt = (b.data()['createdAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
+                    return bt.compareTo(at);
+                  });
+                if (docs.isEmpty) {
+                  return const Center(child: Text('No previous orders yet'));
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: docs.length,
+                  itemBuilder: (context, i) {
+                    final data = docs[i].data();
+                    final items = (data['items'] as List?) ?? const [];
+                    final total = (data['total'] as num?)?.toDouble() ??
+                        (data['totalAmount'] as num?)?.toDouble() ?? 0;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                      decoration: BoxDecoration(color: Colors.white,
+                          border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5),
+                          borderRadius: BorderRadius.circular(16)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Order #${docs[i].id.substring(0, 8)}',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 6),
+                        for (final raw in items)
+                          if (raw is Map)
+                            Text('${raw['name'] ?? 'Item'} x${raw['quantity'] ?? 1}'),
+                        const SizedBox(height: 8),
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          Text('A\$${total.toStringAsFixed(2)}',
+                              style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFF4F1A))),
+                          FilledButton(
+                            onPressed: () {
+                              final cart = context.read<CartProvider>();
+                              cart.setMode('delivery');
+                              for (final raw in items) {
+                                if (raw is! Map) continue;
+                                final qty = (raw['quantity'] as num?)?.toInt() ?? 1;
+                                for (var q = 0; q < qty; q++) {
+                                  cart.addItem(MenuItem(
+                                    id: raw['id']?.toString() ?? raw['name'].toString(),
+                                    name: raw['name']?.toString() ?? 'Item',
+                                    description: '',
+                                    price: (raw['price'] as num?)?.toDouble() ?? 0,
+                                    imageUrl: raw['imageUrl']?.toString() ?? '',
+                                    category: 'General',
+                                  ));
+                                }
+                              }
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                                  content: Text('Added to Pickup cart')));
+                            },
+                            child: const Text('Reorder'),
+                          ),
+                        ]),
+                      ]),
+                    );
+                  },
+                );
+              }),
+    );
+  }
+}

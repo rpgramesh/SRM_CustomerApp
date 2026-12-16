@@ -3,7 +3,7 @@ import 'package:flutter_clip_shadow/flutter_clip_shadow.dart';
 
 import 'package:flutter/material.dart';
 import 'package:restaurant_app/screens/screens_1/moreScreen.dart';
-import 'package:restaurant_app/screens/screens_1/profileScreen.dart';
+import 'package:restaurant_app/screens/reorder_screen.dart';
 import 'package:restaurant_app/screens/screens_1/homeScreen.dart';
 import '../../const/colors.dart';
 import '../../utils/helper.dart';
@@ -109,7 +109,7 @@ class CustomNavBar extends StatelessWidget {
                       onTap: () {
                         if (!profile) {
                           Navigator.of(context)
-                              .pushReplacementNamed(ProfileScreen.routeName);
+                              .pushReplacementNamed(ReorderScreen.routeName);
                         }
                       },
                       child: Column(
@@ -124,9 +124,9 @@ class CustomNavBar extends StatelessWidget {
                                   Helper.getAssetName("user.png", "virtual"),
                                 ),
                           profile
-                              ? Text("Profile",
+                              ? Text("Reorder",
                                   style: TextStyle(color: AppColor.orange))
-                              : Text("Profile"),
+                              : Text("Reorder"),
                         ],
                       ),
                     ),
@@ -149,7 +149,7 @@ class CustomNavBar extends StatelessWidget {
                                   Helper.getAssetName("menu.png", "virtual"),
                                 ),
                           more
-                              ? Text("Profile",
+                              ? Text("Reorder",
                                   style: TextStyle(color: AppColor.orange))
                               : Text("More"),
                         ],
@@ -283,7 +283,7 @@ class CustomNavBar extends StatelessWidget {
   //                   GestureDetector(
   //                     onTap: () {
   //                       if (!profile) {
-  //                             Navigator.of(context).pushReplacementNamed(ProfileScreen.routeName);  // written by Ramesh
+  //                             Navigator.of(context).pushReplacementNamed(ReorderScreen.routeName);  // written by Ramesh
   //                         Navigator.of(context)
   //                             .pushReplacementNamed('/profile');
   //                       }
@@ -300,9 +300,9 @@ class CustomNavBar extends StatelessWidget {
   //                                 Helper.getAssetName("user.png", "virtual"),
   //                               ),
   //                         profile
-  //                             ? Text("Profile",
+  //                             ? Text("Reorder",
   //                                 style: TextStyle(color: AppColor.orange))
-  //                             : Text("Profile"),
+  //                             : Text("Reorder"),
   //                       ],
   //                     ),
   //                   ),
@@ -324,7 +324,7 @@ class CustomNavBar extends StatelessWidget {
   //                                 Helper.getAssetName("menu.png", "virtual"),
   //                               ),
   //                         more
-  //                             ? Text("Profile",
+  //                             ? Text("Reorder",
   //                                 style: TextStyle(color: AppColor.orange))
   //                             : Text("More"),
   //                       ],
