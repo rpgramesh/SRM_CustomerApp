@@ -803,7 +803,9 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
       children: [
         Text(label, style: const TextStyle(color: _muted, fontSize: 14)),
         Text(
-          'A\$${amount.toStringAsFixed(2)}',
+          amount < 0
+              ? '-A\$${(-amount).toStringAsFixed(2)}'
+              : 'A\$${amount.toStringAsFixed(2)}',
           style: const TextStyle(
             color: _ink,
             fontSize: 14,
