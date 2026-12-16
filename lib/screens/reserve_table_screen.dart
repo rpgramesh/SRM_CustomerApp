@@ -495,6 +495,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
               builder: (context, snap) {
                 final when = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, _selectedTime.hour, _selectedTime.minute);
                 final booked = <int>{};
+                final bookedByMe = <int, String>{};
                 for (final d in snap.data?.docs ?? const <QueryDocumentSnapshot<Map<String, dynamic>>>[]) {
                   final data = d.data();
                   final status = (data['status'] ?? 'pending').toString();
@@ -506,7 +507,12 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                     final dur = (data['durationMinutes'] as num?)?.toInt() ?? 90;
                     final end = start.add(Duration(minutes: dur));
                     final newEnd = when.add(Duration(minutes: _durationMinutes));
-                    if (when.isBefore(end) && start.isBefore(newEnd)) booked.add(table);
+                    if (when.isBefore(end) && start.isBefore(newEnd)) {
+                      booked.add(table);
+                      if (data['userId'] == FirebaseAuth.instance.currentUser?.uid) {
+                        bookedByMe[table] = status;
+                      }
+                    }
                   }
                 }
                 return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -524,21 +530,33 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                           style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red));
                     }
                     final tables = configured;
-                    return Wrap(spacing: 8, runSpacing: 8, children: tables.entries.map((e) {
+                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (bookedByMe.isNotEmpty)
+                        Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(color: const Color(0xFFE8F5E9),
+                              borderRadius: BorderRadius.circular(10)),
+                          child: Text(
+                            bookedByMe.entries.map((e) =>
+                              '✅ Your booking: Table ${e.key} - ${e.value.toUpperCase()}').join('\n'),
+                            style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2E7D32)))),
+                      Wrap(spacing: 8, runSpacing: 8, children: tables.entries.map((e) {
                   final isBooked = booked.contains(e.key);
+                  final mine = bookedByMe.containsKey(e.key);
                   final tooSmall = e.value < _partySize;
                   final disabled = isBooked || tooSmall;
                   final selected = _selectedTable == e.key;
                   return ChoiceChip(
-                    label: Text(isBooked ? 'Table ${e.key} - Booked' : 'Table ${e.key} (${e.value})'),
+                    label: Text(mine ? 'Table ${e.key} - Booked by you (${bookedByMe[e.key]})' : isBooked ? 'Table ${e.key} - Booked' : 'Table ${e.key} (${e.value})'),
                     selected: selected,
                     onSelected: disabled ? null : (_) => setState(() { _selectedTable = e.key; _selectedTableCapacity = e.value; }),
                     selectedColor: const Color(0xFFB63D12),
-                    labelStyle: TextStyle(color: selected ? Colors.white : disabled ? Colors.grey : const Color(0xFF2E211E),
+                    labelStyle: TextStyle(color: selected ? Colors.white : mine ? const Color(0xFF2E7D32) : disabled ? Colors.grey : const Color(0xFF2E211E),
                         fontWeight: FontWeight.w700, fontSize: 12),
                     visualDensity: VisualDensity.compact,
                   );
-                    }).toList());
+                    }).toList()),
+                    ]);
                   });
               }),
           ])),
