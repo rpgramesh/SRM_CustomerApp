@@ -239,6 +239,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   // Price on the left, big Add button (min 44px) on the right.
   Widget _buildActionsRow(BuildContext context) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
           child: Text(
@@ -252,7 +253,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
           ),
           ),
         ),
-        const SizedBox(width: 6),
+        const Spacer(),
         _buildAddToCartButton(context),
       ],
     );
