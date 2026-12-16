@@ -19,6 +19,7 @@ import 'order_history_screen.dart';
 import 'notifications_screen.dart';
 import 'current_order_tracking_screen.dart';
 import 'profile_screen.dart';
+import 'settings_screen.dart';
 import 'customer_details_screen.dart';
 import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
 
@@ -941,7 +942,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
       backgroundColor: Colors.transparent,
       builder: (context) {
         return DraggableScrollableSheet(
-          initialChildSize: 0.6,
+          initialChildSize: 0.52,
           minChildSize: 0.3,
           maxChildSize: 0.8,
           builder: (context, scrollController) {
@@ -972,86 +973,67 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                       margin: const EdgeInsets.symmetric(horizontal: 160),
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.all(DesignTokens.space24),
-                    child: Text(
-                      'Profile Menu',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
                   _buildProfileSummary(user, profileFuture),
-                  ListTile(
-                    leading: const Icon(Icons.person_outline),
-                    title: const Text('My Profile'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ProfileScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.account_circle_outlined),
-                    title: const Text('Customer Details'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              CustomerDetailsScreen(email: userEmail ?? ''),
-                        ),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.history),
-                    title: const Text('Order History'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const OrderHistoryScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.track_changes),
-                    title: const Text('Track Current Order'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _navigateToCurrentOrder();
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.notifications_outlined),
-                    title: const Text('Notifications'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      _navigateToNotifications();
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.settings_outlined),
-                    title: const Text('Settings'),
-                    onTap: () {
-                      Navigator.pop(context);
-                      // TODO: Navigate to settings screen
-                    },
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 0.95,
+                      children: [
+                        _profileMenuTile(context, Icons.person_outline,
+                            'My Profile', () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const ProfileScreen()),
+                          );
+                        }),
+                        _profileMenuTile(context, Icons.history,
+                            'Order History', () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const OrderHistoryScreen()),
+                          );
+                        }),
+                        _profileMenuTile(context, Icons.track_changes,
+                            'Track Order', () {
+                          Navigator.pop(context);
+                          _navigateToCurrentOrder();
+                        }),
+                        _profileMenuTile(
+                            context, Icons.notifications_outlined,
+                            'Notifications', () {
+                          Navigator.pop(context);
+                          _navigateToNotifications();
+                        }),
+                        _profileMenuTile(context, Icons.settings_outlined,
+                            'Settings', () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const SettingsScreen()),
+                          );
+                        }),
+                        _profileMenuTile(context, Icons.favorite_outline,
+                            'Favorites', () {
+                          Navigator.pop(context);
+                          Navigator.pushNamed(context, '/favoritesScreen');
+                        }),
+                      ],
+                    ),
                   ),
                   if (user != null)
                     ListTile(
-                      leading: const Icon(Icons.logout),
-                      title: const Text('Logout'),
+                      leading: const Icon(Icons.logout, color: Colors.red),
+                      title: const Text('Logout', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
                       onTap: () async {
                         Navigator.pop(context);
                         await _logout();
@@ -1073,6 +1055,29 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           },
         );
       },
+    );
+  }
+
+  Widget _profileMenuTile(
+      BuildContext context, IconData icon, String label, VoidCallback onTap) {
+    return Material(
+      color: const Color(0xFFFFF3EE),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: const Color(0xFFFF4F1A), size: 26),
+            const SizedBox(height: 8),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w800)),
+          ],
+        ),
+      ),
     );
   }
 
