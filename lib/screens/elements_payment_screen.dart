@@ -16,12 +16,14 @@ class ElementsPaymentScreen extends StatefulWidget {
     this.promoCode = '',
     this.promoDiscount = 0,
     this.memberMoneyDiscount = 0,
+    this.giftDiscount = 0,
   });
 
   final double discount;
   final String promoCode;
   final double promoDiscount;
   final double memberMoneyDiscount;
+  final double giftDiscount;
 
   @override
   State<ElementsPaymentScreen> createState() => _ElementsPaymentScreenState();
@@ -692,9 +694,14 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
                     -widget.memberMoneyDiscount,
                   ),
                 ],
+                if (widget.giftDiscount > 0) ...[
+                  const SizedBox(height: 8),
+                  _billRow('Discount (Gift card)', -widget.giftDiscount),
+                ],
                 if (widget.discount > 0 &&
                     widget.promoDiscount == 0 &&
-                    widget.memberMoneyDiscount == 0) ...[
+                    widget.memberMoneyDiscount == 0 &&
+                    widget.giftDiscount == 0) ...[
                   const SizedBox(height: 8),
                   _billRow('Discount', -widget.discount),
                 ],

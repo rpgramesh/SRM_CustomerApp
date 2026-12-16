@@ -31,6 +31,20 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   String _promoMessage = '';
   int _rewardPoints = 0;
   bool _useMemberMoney = false;
+  double _giftBalance = 0;
+  bool _useGiftCard = false;
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> _giftDocs = [];
+
+  double _giftDiscountFor(double subtotal, double deliveryFee) {
+    if (!_useGiftCard || _giftBalance <= 0) return 0;
+    final beforeGift = subtotal +
+        deliveryFee +
+        subtotal * 0.18 -
+        _promoDiscountFor(subtotal, deliveryFee) -
+        _memberMoneyDiscount;
+    if (beforeGift <= 0) return 0;
+    return _giftBalance < beforeGift ? _giftBalance : beforeGift;
+  }
 
   double get _memberMoneyDiscount =>
       _useMemberMoney && _rewardPoints >= LoyaltyService.pointsPerReward
@@ -71,6 +85,20 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       try {
         final data = await LoyaltyService().getUserLoyaltyData(user.uid);
         if (mounted) setState(() => _rewardPoints = data.availablePoints);
+        final gifts = await FirebaseFirestore.instance
+            .collection('gift_cards')
+            .where('ownerId', isEqualTo: user.uid)
+            .get();
+        if (mounted) {
+          setState(() {
+            _giftDocs = gifts.docs;
+            _giftBalance = gifts.docs.fold<double>(
+              0,
+              (sum, d) =>
+                  sum + ((d.data()['balance'] as num?)?.toDouble() ?? 0),
+            );
+          });
+        }
       } catch (_) {}
     });
   }
@@ -422,6 +450,17 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
+            if (_giftBalance > 0)
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                      'Use gift card balance A\$${_giftBalance.toStringAsFixed(2)}'),
+                  value: _useGiftCard,
+                  onChanged: (v) => setState(() => _useGiftCard = v),
+                ),
+              ),
             const SizedBox(height: 8),
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
@@ -580,6 +619,14 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             isDiscount: true,
           ),
         ],
+        if (_giftDiscountFor(subtotal, deliveryFee) > 0) ...[
+          const SizedBox(height: DesignTokens.space8),
+          _buildSummaryRow(
+            'Discount (Gift card)',
+            '-A\$${_giftDiscountFor(subtotal, deliveryFee).toStringAsFixed(2)}',
+            isDiscount: true,
+          ),
+        ],
         const Divider(height: DesignTokens.space20),
         _buildSummaryRow(
           'Total',
@@ -687,7 +734,9 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       discount = _promoValue;
     }
     discount += _memberMoneyDiscount;
-    if (discount > subtotal + deliveryFee) discount = subtotal + deliveryFee;
+    discount += _giftDiscountFor(subtotal, deliveryFee);
+    final cap = subtotal + deliveryFee + subtotal * 0.18;
+    if (discount > cap) discount = cap;
     return discount < 0 ? 0 : discount;
   }
 
@@ -959,6 +1008,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         'rewardPointsUsed':
             _memberMoneyDiscount > 0 ? LoyaltyService.pointsPerReward : 0,
         'memberMoneyDiscount': _memberMoneyDiscount,
+        'giftCardDiscount': _giftDiscountFor(subtotal, deliveryFee),
         'rewardPointsEarned': subtotal.floor(),
         'currency': 'AUD',
         'status': 'draft',
@@ -980,6 +1030,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             promoCode: _appliedPromoCode,
             promoDiscount: _promoDiscountFor(subtotal, deliveryFee),
             memberMoneyDiscount: _memberMoneyDiscount,
+            giftDiscount: _giftDiscountFor(subtotal, deliveryFee),
           ),
         ),
       );
@@ -1020,6 +1071,25 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             orderId: orderRef.id,
             dedupeKey: '${orderRef.id}_reward_redeemed',
           );
+        }
+        try {
+          var giftRemaining = _giftDiscountFor(subtotal, deliveryFee);
+          for (final giftDoc in _giftDocs) {
+            if (giftRemaining <= 0) break;
+            final balance =
+                (giftDoc.data()['balance'] as num?)?.toDouble() ?? 0;
+            if (balance <= 0) continue;
+            final deduct =
+                balance < giftRemaining ? balance : giftRemaining;
+            await giftDoc.reference.update({
+              'balance': balance - deduct,
+              'lastOrderId': orderRef.id,
+              'updatedAt': FieldValue.serverTimestamp(),
+            });
+            giftRemaining -= deduct;
+          }
+        } catch (error) {
+          debugPrint('Gift card deduction skipped: $error');
         }
         try {
           if (_memberMoneyDiscount > 0) {
