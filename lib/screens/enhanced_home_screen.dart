@@ -571,7 +571,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             child: GestureDetector(
               onTap: () => setState(() => _selectedCategory = category),
               child: Container(
-                width: 72,
+                width: 76,
                 decoration: BoxDecoration(
                   color: selected
                       ? const Color(0xFFFFEFE8)
@@ -588,12 +588,15 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(categoryImages[category] ?? '🍽️',
-                        style: const TextStyle(fontSize: 24, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+                        style: const TextStyle(fontSize: 28, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
                     const SizedBox(height: 4),
-                    Text(
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
                       category,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight:
@@ -601,6 +604,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                         color: selected
                             ? const Color(0xFFFF4F1A)
                             : const Color(0xFF5B463E),
+                      ),
+                        ),
                       ),
                     ),
                   ],
