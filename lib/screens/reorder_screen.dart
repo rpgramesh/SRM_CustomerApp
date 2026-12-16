@@ -60,20 +60,36 @@ class ReorderScreen extends StatelessWidget {
                         for (final raw in items)
                           if (raw is Map)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.only(bottom: 10),
                               child: Row(children: [
                                 ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(12),
                                   child: (raw['imageUrl']?.toString() ?? '').startsWith('http')
-                                      ? Image.network(raw['imageUrl'].toString(), width: 44, height: 44, fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, size: 36))
+                                      ? Image.network(raw['imageUrl'].toString(), width: 64, height: 64, fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, size: 44))
                                       : (raw['imageUrl']?.toString() ?? '').isNotEmpty
-                                          ? Image.asset(raw['imageUrl'].toString(), width: 44, height: 44, fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, size: 36))
-                                          : const Icon(Icons.restaurant, size: 36),
+                                          ? Image.asset(raw['imageUrl'].toString(), width: 64, height: 64, fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => const Icon(Icons.restaurant, size: 44))
+                                          : const Icon(Icons.restaurant, size: 44),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(child: Text('${raw['name'] ?? 'Item'} x${raw['quantity'] ?? 1}')),
+                                const SizedBox(width: 12),
+                                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(raw['name']?.toString() ?? 'Item',
+                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                                  Text('Food \u00b7 A\$${((raw['price'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} each',
+                                      style: const TextStyle(color: Color(0xFF8A7A72))),
+                                ])),
+                                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                                  Text('A\$${(((raw['price'] as num?)?.toDouble() ?? 0) * ((raw['quantity'] as num?)?.toInt() ?? 1)).toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                    decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE7C7BE)),
+                                        borderRadius: BorderRadius.circular(10)),
+                                    child: Text('-  ${raw['quantity'] ?? 1}  +'),
+                                  ),
+                                ]),
                               ]),
                             ),
                         const SizedBox(height: 8),
