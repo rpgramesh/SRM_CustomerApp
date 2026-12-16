@@ -118,8 +118,8 @@ class _EnhancedCategoryChipState extends State<EnhancedCategoryChip>
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: DesignTokens.space4),
               padding: const EdgeInsets.symmetric(
-                horizontal: DesignTokens.space20,
-                vertical: DesignTokens.space12,
+                horizontal: 16,
+                vertical: 8,
               ),
               decoration: BoxDecoration(
                 color: _getBackgroundColor(),
@@ -153,10 +153,10 @@ class _EnhancedCategoryChipState extends State<EnhancedCategoryChip>
                   Text(
                     widget.label,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13.5,
                       fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.w500,
                       color: _getTextColor(),
-                      letterSpacing: 0.5,
+                      letterSpacing: 0.2,
                     ),
                   ),
                 ],

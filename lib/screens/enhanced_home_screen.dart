@@ -292,15 +292,15 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 104,
-        maxHeight: 104,
+        minHeight: 76,
+        maxHeight: 76,
         child: Container(
           color: DesignTokens.neutralWhite,
           padding: const EdgeInsets.fromLTRB(
             DesignTokens.space16,
             DesignTokens.space8,
             DesignTokens.space16,
-            DesignTokens.space12,
+            DesignTokens.space8,
           ),
           child: Row(
             children: [
@@ -344,8 +344,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 60,
-        maxHeight: 60,
+        minHeight: 46,
+        maxHeight: 46,
         child: Container(
           color: DesignTokens.neutralWhite,
           child: _buildCategoryChips(),
@@ -501,9 +501,9 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         onTap: () => _tabController.animateTo(tabIndex),
         child: AnimatedContainer(
           duration: DesignTokens.durationFast,
-          height: 88,
+          height: 60,
           padding: const EdgeInsets.symmetric(
-            vertical: DesignTokens.space8,
+            vertical: 6,
             horizontal: DesignTokens.space4,
           ),
           decoration: BoxDecoration(
@@ -533,14 +533,14 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 color: isSelected
                     ? DesignTokens.neutralWhite
                     : DesignTokens.primaryOrange,
-                size: 26,
+                size: 21,
               ),
               const SizedBox(height: DesignTokens.space4),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
                   color: isSelected
                       ? DesignTokens.neutralWhite
                       : DesignTokens.neutralGrey900,
@@ -567,8 +567,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
 
   Widget _buildCategoryChips() {
     return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(vertical: DesignTokens.space8),
+      height: 46,
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: DesignTokens.space16),
