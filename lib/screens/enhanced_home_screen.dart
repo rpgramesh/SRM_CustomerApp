@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:provider/provider.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:restaurant_app/models/menu_item.dart';
 import 'package:restaurant_app/widgets/enhanced_menu_item_card.dart';
 import 'package:restaurant_app/widgets/enhanced_category_chip.dart';
@@ -43,6 +44,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   // One shared service, so the offer stream is not recreated on rebuild.
   final OfferService _offerService = OfferService();
 
+  int? _scannedTable;
   final List<String> _categories = [
     'All',
     'Starters',
@@ -103,7 +105,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             physics: const NeverScrollableScrollPhysics(),
             children: [
               _buildMenuTab(),
-              ReserveTableScreen(onBrowseMenu: () => _tabController.animateTo(0)),
+              ReserveTableScreen(initialTable: _scannedTable, onBrowseMenu: () => _tabController.animateTo(0)),
               const OrderOnlineScreen(),
               _buildOffersTab(),
             ],
@@ -195,7 +197,13 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
               ),
             ),
           ),
-          const SizedBox(width: DesignTokens.space8),
+          IconButton(
+            icon: const Icon(Icons.qr_code_scanner, size: 26, color: Color(0xFFB63D12)),
+            tooltip: 'Scan table QR code',
+            onPressed: _scanTableQr,
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          ),
           Stack(
             children: [
               IconButton(
@@ -956,6 +964,35 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => const EnhancedCartScreen()),
     );
+  }
+
+
+  Future<void> _scanTableQr() async {
+    final code = await Navigator.push<String>(context, MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: const Text('Scan Table QR Code')),
+        body: MobileScanner(onDetect: (capture) {
+          for (final barcode in capture.barcodes) {
+            final raw = barcode.rawValue;
+            if (raw != null && raw.isNotEmpty) {
+              Navigator.pop(context, raw);
+              return;
+            }
+          }
+        }),
+      )));
+    if (code == null || !mounted) return;
+    final match = RegExp(r'(?:DELHINIGHTS_TABLE:|table=)(\d+)').firstMatch(code);
+    final table = match == null ? null : int.tryParse(match.group(1)!);
+    if (table == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('This is not a Delhi Nights table QR code.')));
+      return;
+    }
+    setState(() => _scannedTable = table);
+    _tabController.animateTo(1);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Table $table selected. Complete your reservation.')));
   }
 
   void _showProfileMenu() {

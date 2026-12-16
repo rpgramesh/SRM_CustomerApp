@@ -10,7 +10,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 class ReserveTableScreen extends StatefulWidget {
   final VoidCallback? onBrowseMenu;
-  const ReserveTableScreen({super.key, this.onBrowseMenu});
+  final int? initialTable;
+  const ReserveTableScreen({super.key, this.onBrowseMenu, this.initialTable});
   @override
   State<ReserveTableScreen> createState() => _ReserveTableScreenState();
 }
@@ -34,7 +35,20 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialTable != null) _selectedTable = widget.initialTable;
     WidgetsBinding.instance.addPostFrameCallback((_) => _prefillContact());
+  }
+
+  @override
+  void didUpdateWidget(ReserveTableScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTable != null && widget.initialTable != oldWidget.initialTable) {
+      setState(() {
+        _selectedTable = widget.initialTable;
+        _selectedDate = DateTime.now();
+        _selectedTime = TimeOfDay.now();
+      });
+    }
   }
 
   Future<void> _prefillContact() async {
