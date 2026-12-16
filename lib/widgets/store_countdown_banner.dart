@@ -16,8 +16,7 @@ bool storeWithinOpeningHours(Map<String, dynamic> store) {
 }
 
 bool storeEffectivelyClosed(Map<String, dynamic> store) =>
-    store['holidayClosed'] == true ||
-    (store['isOpen'] == false && !storeWithinOpeningHours(store));
+    store['holidayClosed'] == true || !storeWithinOpeningHours(store);
 
 class StoreCountdownBanner extends StatefulWidget {
   const StoreCountdownBanner({super.key});
