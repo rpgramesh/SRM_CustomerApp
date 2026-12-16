@@ -7,6 +7,7 @@ import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/services/notification_service.dart';
 import 'elements_payment_screen.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:restaurant_app/services/loyalty_service.dart';
 
 class ReserveTableScreen extends StatefulWidget {
   final VoidCallback? onBrowseMenu;
@@ -29,6 +30,27 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
   int _durationMinutes = 90;
   int _selectedTableCapacity = 0;
   String _paymentMethod = 'counter';
+  final _promoController = TextEditingController();
+  String _appliedPromoCode = ''; String _promoType = ''; double _promoValue = 0; String _promoMessage = '';
+  int _rewardPoints = 0; bool _useMemberMoney = false;
+  double _giftBalance = 0; bool _useGiftCard = false;
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> _giftDocs = [];
+  double _promoDiscount(double subtotal) {
+    if (_appliedPromoCode.isEmpty) return 0;
+    final d = _promoType == 'percentage' ? subtotal * _promoValue / 100 : _promoType == 'free_delivery' ? 0.0 : _promoValue;
+    return d < 0 ? 0 : (d > subtotal ? subtotal : d);
+  }
+  double get _memberDiscount => _useMemberMoney && _rewardPoints >= LoyaltyService.pointsPerReward ? LoyaltyService.rewardValue : 0;
+  double _giftDiscount(double subtotal) {
+    if (!_useGiftCard) return 0;
+    final before = subtotal - _promoDiscount(subtotal) - _memberDiscount;
+    if (before <= 0) return 0;
+    return _giftBalance < before ? _giftBalance : before;
+  }
+  double _payable(double subtotal) {
+    final v = subtotal - _promoDiscount(subtotal) - _memberDiscount - _giftDiscount(subtotal);
+    return v < 0 ? 0 : v;
+  }
   static const _tables = <int, int>{1:2, 2:2, 3:2, 4:2, 5:4, 6:4, 7:4, 8:4, 9:6, 10:8};
   bool _signingIn = false;
 
@@ -57,6 +79,16 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
     if (_emailController.text.isEmpty) _emailController.text = user.email ?? '';
     if (_nameController.text.isEmpty) _nameController.text = user.displayName ?? '';
     if (_phoneController.text.isEmpty) _phoneController.text = user.phoneNumber ?? '';
+    try {
+      final data = await LoyaltyService().getUserLoyaltyData(user.uid);
+      final gifts = await FirebaseFirestore.instance.collection('gift_cards')
+          .where('ownerId', isEqualTo: user.uid).get();
+      if (mounted) setState(() {
+        _rewardPoints = data.availablePoints;
+        _giftDocs = gifts.docs;
+        _giftBalance = gifts.docs.fold<double>(0, (sum, d) => sum + ((d.data()['balance'] as num?)?.toDouble() ?? 0));
+      });
+    } catch (_) {}
     try {
       final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
       final data = doc.data() ?? const <String, dynamic>{};
@@ -155,6 +187,37 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
     if (picked != null) setState(() { _selectedTime = picked; _selectedTable = null; });
   }
 
+  Future<void> _applyPromo() async {
+    final code = _promoController.text.trim().toUpperCase();
+    if (code.isEmpty) return;
+    try {
+      final query = await FirebaseFirestore.instance.collection('promo_codes')
+          .where('code', isEqualTo: code).get();
+      final active = query.docs.where((d) => d.data()['isActive'] == true).toList();
+      if (active.isEmpty) { setState(() { _appliedPromoCode=''; _promoMessage='Invalid or inactive promo code'; }); return; }
+      final data = active.first.data();
+      final validUntil = data['validUntil'];
+      if (validUntil is num && DateTime.fromMillisecondsSinceEpoch(validUntil.toInt()).isBefore(DateTime.now())) {
+        setState(() { _appliedPromoCode=''; _promoMessage='Promo code expired'; }); return;
+      }
+      final usageLimit = (data['usageLimit'] as num?)?.toInt() ?? 1;
+      final uid = context.read<AuthProvider>().user?.uid;
+      if (uid != null && usageLimit > 0) {
+        final orders = await FirebaseFirestore.instance.collection('orders').where('userId', isEqualTo: uid).get();
+        final reservations = await FirebaseFirestore.instance.collection('reservations').where('userId', isEqualTo: uid).get();
+        final used = orders.docs.where((d) => d.data()['promoCode'] == code && d.data()['paymentStatus'] == 'succeeded').length +
+            reservations.docs.where((d) => d.data()['promoCode'] == code && d.data()['status'] != 'cancelled').length;
+        if (used >= usageLimit) { setState(() { _appliedPromoCode=''; _promoMessage='You have already used $code ($used/$usageLimit)'; }); return; }
+      }
+      setState(() {
+        _appliedPromoCode = code;
+        _promoType = data['type']?.toString() ?? 'fixed_amount';
+        _promoValue = (data['value'] as num?)?.toDouble() ?? 0;
+        _promoMessage = 'Promo applied: $code';
+      });
+    } catch (e) { setState(() => _promoMessage = 'Could not check promo code: $e'); }
+  }
+
   Future<void> _submitReservation() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedTable == null) {
@@ -186,14 +249,16 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         'time': _selectedTime.format(context), 'createdAt': FieldValue.serverTimestamp()});
       String paymentIntentId = '';
       if (_paymentMethod == 'pay_now') {
-        if (cart.totalAmount <= 0) {
+        if (_payable(cart.totalAmount) <= 0 && cart.totalAmount > 0) {
+          paymentIntentId = 'discount_covered';
+        } else if (cart.totalAmount <= 0) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
               content: Text('Add pre-order items first, or choose Pay by Cash / Pay at Counter.')));
           return;
         }
         final result = await Navigator.push<Object?>(context, MaterialPageRoute(
           builder: (_) => ElementsPaymentScreen(
-            fixedAmount: cart.totalAmount,
+            fixedAmount: _payable(cart.totalAmount),
             fixedTitle: 'Table $_selectedTable Reservation',
           )));
         final ok = result == true || (result is Map && result['success'] == true);
@@ -217,10 +282,28 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         'time': _selectedTime.format(context),
         'specialRequests': _specialRequestsController.text.trim(),
         'items': items,
-        'itemsTotal': cart.totalAmount, 'paymentMethod': _paymentMethod, 'paymentStatus': _paymentMethod == 'pay_now' ? 'paid' : 'unpaid', 'paymentIntentId': paymentIntentId,
+        'itemsTotal': cart.totalAmount, 'promoCode': _appliedPromoCode, 'promoDiscount': _promoDiscount(cart.totalAmount), 'memberMoneyDiscount': _memberDiscount, 'giftCardDiscount': _giftDiscount(cart.totalAmount), 'payableTotal': _payable(cart.totalAmount), 'paymentMethod': _paymentMethod, 'paymentStatus': _paymentMethod == 'pay_now' ? 'paid' : 'unpaid', 'paymentIntentId': paymentIntentId,
         'status': 'pending',
         'createdAt': FieldValue.serverTimestamp(),
       });
+      try {
+        var giftRemaining = _giftDiscount(cart.totalAmount);
+        for (final giftDoc in _giftDocs) {
+          if (giftRemaining <= 0) break;
+          final balance = (giftDoc.data()['balance'] as num?)?.toDouble() ?? 0;
+          if (balance <= 0) continue;
+          final deduct = balance < giftRemaining ? balance : giftRemaining;
+          await giftDoc.reference.update({'balance': balance - deduct, 'lastOrderId': doc.id,
+              'updatedAt': FieldValue.serverTimestamp()});
+          giftRemaining -= deduct;
+        }
+        if (user != null && _memberDiscount > 0) {
+          await LoyaltyService().redeemForOrder(userId: user.uid, orderId: doc.id);
+        }
+        if (user != null && _paymentMethod == 'pay_now') {
+          await LoyaltyService().awardForOrder(userId: user.uid, orderId: doc.id, subtotal: cart.totalAmount);
+        }
+      } catch (e) { debugPrint('Reservation discounts update skipped: $e'); }
       await NotificationService().notifyAdmin(
         type: 'reservation',
         title: 'New table reservation',
@@ -448,6 +531,72 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
           validator: (v) => v == null || !v.contains('@') ? 'Please enter a valid email' : null),
         const SizedBox(height: 10),
         TextFormField(controller: _specialRequestsController, decoration: _dec('Special Requests (Optional)', '📝'), maxLines: 2),
+
+        const SizedBox(height: 12),
+        Consumer<CartProvider>(builder: (context, cart, _) {
+          final subtotal = cart.totalAmount;
+          return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('🎁 Rewards, Gift Card & Promo', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
+              const SizedBox(height: 6),
+              if (_rewardPoints >= LoyaltyService.pointsPerReward)
+                Material(color: Colors.transparent, child: SwitchListTile(contentPadding: EdgeInsets.zero,
+                  title: const Text('Use \$10 member money'),
+                  subtitle: Text('200 of your $_rewardPoints reward points'),
+                  value: _useMemberMoney, onChanged: (v) => setState(() => _useMemberMoney = v)))
+              else
+                Text('Rewards: $_rewardPoints points. ${LoyaltyService.pointsToNextReward(_rewardPoints)} more for \$10 member money.',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (_giftBalance > 0)
+                Material(color: Colors.transparent, child: SwitchListTile(contentPadding: EdgeInsets.zero,
+                  title: Text('Use gift card balance A\$${_giftBalance.toStringAsFixed(2)}'),
+                  value: _useGiftCard, onChanged: (v) => setState(() => _useGiftCard = v))),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('promo_codes').where('isActive', isEqualTo: true).snapshots(),
+                builder: (context, snap) {
+                  final docs = (snap.data?.docs ?? []).where((d) {
+                    final until = d.data()['validUntil'];
+                    return until is! num || DateTime.fromMillisecondsSinceEpoch(until.toInt()).isAfter(DateTime.now());
+                  }).toList();
+                  if (docs.isEmpty) return const SizedBox.shrink();
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Available promo codes', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 8, runSpacing: 8, children: docs.map((doc) => ActionChip(
+                      avatar: const Icon(Icons.local_offer, size: 16),
+                      label: Text('${doc.data()['code']} - ${doc.data()['title'] ?? ''} (${((doc.data()['usageLimit'] as num?)?.toInt() ?? 1)}x per customer)'),
+                      onPressed: () { _promoController.text = doc.data()['code']?.toString() ?? ''; _applyPromo(); },
+                    )).toList()),
+                    const SizedBox(height: 8),
+                  ]);
+                }),
+              Row(children: [
+                Expanded(child: TextField(controller: _promoController, textCapitalization: TextCapitalization.characters,
+                  decoration: InputDecoration(labelText: 'Promo code', border: const OutlineInputBorder(), isDense: true,
+                    suffixIcon: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() {
+                      _promoController.clear(); _appliedPromoCode=''; _promoType=''; _promoValue=0; _promoMessage='';
+                    }))))),
+                const SizedBox(width: 8),
+                ElevatedButton(onPressed: _applyPromo, child: const Text('Apply')),
+              ]),
+              if (_promoMessage.isNotEmpty)
+                Padding(padding: const EdgeInsets.only(top: 6), child: Text(_promoMessage,
+                    style: TextStyle(color: _appliedPromoCode.isEmpty ? Colors.red : Colors.green, fontWeight: FontWeight.w600))),
+              const Divider(),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Items subtotal'), Text('A\$${subtotal.toStringAsFixed(2)}')]),
+              if (_promoDiscount(subtotal) > 0)
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount ($_appliedPromoCode)'), Text('-A\$${_promoDiscount(subtotal).toStringAsFixed(2)}')]),
+              if (_memberDiscount > 0)
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount (Member money)'), Text('-A\$${_memberDiscount.toStringAsFixed(2)}')]),
+              if (_giftDiscount(subtotal) > 0)
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount (Gift card)'), Text('-A\$${_giftDiscount(subtotal).toStringAsFixed(2)}')]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Payable total', style: TextStyle(fontWeight: FontWeight.w900)),
+                Text('A\$${_payable(subtotal).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+              ]),
+            ]));
+        }),
         const SizedBox(height: 12),
         Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
