@@ -246,7 +246,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 17,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
             color: DesignTokens.primaryOrange,
           ),
@@ -305,7 +305,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   Widget _buildQuantityControls(CartProvider cart, int quantity) {
     return Container(
       key: const ValueKey('stepper'),
-      width: 84,
+      width: 76,
       height: 40,
       decoration: BoxDecoration(
         color: DesignTokens.primaryOrange,
@@ -349,7 +349,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
         onTap: onPressed,
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
         child: Container(
-          width: 32,
+          width: 28,
           height: 40,
           alignment: Alignment.center,
           child: Icon(
