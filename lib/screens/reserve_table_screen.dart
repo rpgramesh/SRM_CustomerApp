@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:restaurant_app/providers/auth_provider.dart';
+import 'package:restaurant_app/providers/cart_provider.dart';
+import 'package:restaurant_app/services/notification_service.dart';
 
 class ReserveTableScreen extends StatefulWidget {
   final VoidCallback? onBrowseMenu;
@@ -92,13 +94,55 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
     if (picked != null) setState(() => _selectedTime = picked);
   }
 
-  void _submitReservation() {
+  Future<void> _submitReservation() async {
     if (!_formKey.currentState!.validate()) return;
-    showDialog(context: context, builder: (context) => AlertDialog(
-      title: const Text('Reservation Confirmed'),
-      content: Text('Thank you ${_nameController.text}! Your table for $_partySize has been reserved for ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year} at ${_selectedTime.format(context)}.\n\nWe will send a confirmation to ${_emailController.text}.'),
-      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
-    ));
+    final cart = context.read<CartProvider>();
+    final user = context.read<AuthProvider>().user;
+    final items = cart.items.values.map((i) => {
+          'id': i.id, 'name': i.name, 'price': i.price,
+          'quantity': i.quantity, 'total': i.price * i.quantity,
+        }).toList();
+    final when = DateTime(_selectedDate.year, _selectedDate.month,
+        _selectedDate.day, _selectedTime.hour, _selectedTime.minute);
+    try {
+      final doc = await FirebaseFirestore.instance.collection('reservations').add({
+        'userId': user?.uid,
+        'customerName': _nameController.text.trim(),
+        'customerPhone': _phoneController.text.trim(),
+        'customerEmail': _emailController.text.trim(),
+        'partySize': _partySize,
+        'reservationAt': Timestamp.fromDate(when),
+        'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
+        'time': _selectedTime.format(context),
+        'specialRequests': _specialRequestsController.text.trim(),
+        'items': items,
+        'itemsTotal': cart.totalAmount,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await NotificationService().notifyAdmin(
+        type: 'reservation',
+        title: 'New table reservation',
+        body: '${_nameController.text.trim()} - table for $_partySize, '
+            '${DateFormat('EEE, MMM d').format(_selectedDate)} ${_selectedTime.format(context)}'
+            '${items.isEmpty ? '' : ' - ${items.length} pre-order item(s) A\$${cart.totalAmount.toStringAsFixed(2)}'}',
+        orderId: doc.id,
+        dedupeKey: 'reservation_${doc.id}',
+      );
+      cart.clear();
+      if (!mounted) return;
+      showDialog(context: context, builder: (context) => AlertDialog(
+        title: const Text('Table Reserved'),
+        content: Text('Thank you ${_nameController.text.trim()}! Table for $_partySize on '
+            '${DateFormat('EEE, MMM d, yyyy').format(_selectedDate)} at ${_selectedTime.format(context)}.'
+            '${items.isEmpty ? '' : '\n\nYour pre-order items will be kept ready when you arrive. Pay at the restaurant.'}'),
+        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Could not save reservation: $e')));
+    }
   }
 
   static const _emojiStyle = TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji']);
@@ -159,6 +203,44 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                 labelStyle: TextStyle(color: sel ? Colors.white : const Color(0xFF2E211E), fontWeight: FontWeight.w700));
             }).toList()),
           ])),
+
+        const SizedBox(height: 12),
+        Consumer<CartProvider>(builder: (context, cart, _) {
+          final items = cart.items.values.toList();
+          return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Text('🍽️', style: _emojiStyle), const SizedBox(width: 8),
+                const Expanded(child: Text('Pre-order Items', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
+                TextButton(onPressed: () {
+                    if (widget.onBrowseMenu != null) { widget.onBrowseMenu!(); }
+                    else { Navigator.pushNamed(context, '/homeScreen'); }
+                  }, child: const Text('Browse Menu')),
+              ]),
+              const Text('Browse the menu and add items. We will keep them ready when you arrive. Pay at the restaurant.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF735A52))),
+              if (items.isEmpty)
+                const Padding(padding: EdgeInsets.only(top: 8),
+                  child: Text('No items selected yet.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)))
+              else ...[
+                const SizedBox(height: 6),
+                ...items.map((i) => Row(children: [
+                  Expanded(child: Text('${i.name} x${i.quantity}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+                  Text('A\$${(i.price * i.quantity).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  IconButton(icon: const Icon(Icons.remove_circle_outline, size: 20), visualDensity: VisualDensity.compact,
+                      onPressed: () => cart.decreaseQuantity(i.id)),
+                  IconButton(icon: const Icon(Icons.add_circle_outline, size: 20), visualDensity: VisualDensity.compact,
+                      onPressed: () => cart.updateQuantity(i.id, i.quantity + 1)),
+                ])),
+                const Divider(),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  const Text('Items total (pay at restaurant)', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+                ]),
+              ],
+            ]));
+        }),
         const SizedBox(height: 16),
         const Text('Contact Information', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
         const SizedBox(height: 10),
@@ -194,20 +276,6 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFB63D12), foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
           child: const Text('Reserve Table', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)))),
-        const SizedBox(height: 10),
-        SizedBox(width: double.infinity, height: 48, child: OutlinedButton.icon(
-          onPressed: () {
-            if (widget.onBrowseMenu != null) {
-              widget.onBrowseMenu!();
-            } else {
-              Navigator.pushNamed(context, '/homeScreen');
-            }
-          },
-          icon: const Text('🍽️', style: TextStyle(fontSize: 19, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
-          label: const Text('Browse Menu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFFB63D12))),
-          style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFB63D12), width: 1.5),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-        )),
       ]))));
   }
 }
