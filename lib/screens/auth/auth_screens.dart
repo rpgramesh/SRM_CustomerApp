@@ -175,8 +175,6 @@ class AuthWelcomeScreen extends StatelessWidget {
                                 ),
                               ),
                             ],
-                              ),
-                            ),
                             const SizedBox(height: 11),
                             _SocialAuthButton(
                               label: 'Continue with Google',
