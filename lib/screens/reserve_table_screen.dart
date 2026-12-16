@@ -495,7 +495,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
                 ])),
                 const Divider(),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Text('Items total (pay at restaurant)', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
                   Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
                 ]),
               ],
