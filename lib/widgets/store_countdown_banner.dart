@@ -26,18 +26,21 @@ class _StoreCountdownBannerState extends State<StoreCountdownBanner> {
     super.dispose();
   }
 
-  String _countdown(String openingTime) {
-    final parts = openingTime.split(':');
-    if (parts.length != 2) return '';
-    final hour = int.tryParse(parts[0]) ?? 11;
-    final minute = int.tryParse(parts[1]) ?? 0;
-    var open = DateTime(_now.year, _now.month, _now.day, hour, minute);
-    if (!open.isAfter(_now)) open = open.add(const Duration(days: 1));
+  String _countdown(String openingTime, String closingTime) {
+    DateTime at(String time, int addDays) {
+      final parts = time.split(':');
+      return DateTime(_now.year, _now.month, _now.day,
+          int.tryParse(parts[0]) ?? 11,
+          parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0).add(Duration(days: addDays));
+    }
+    final openToday = at(openingTime, 0);
+    final closeToday = at(closingTime, 0);
+    if (!_now.isBefore(openToday) && _now.isBefore(closeToday)) {
+      return 'Opening time $openingTime reached - store will open shortly';
+    }
+    final open = _now.isBefore(openToday) ? openToday : at(openingTime, 1);
     final diff = open.difference(_now);
-    final h = diff.inHours;
-    final m = diff.inMinutes % 60;
-    final sec = diff.inSeconds % 60;
-    return 'Opens at $openingTime - ${h}h ${m.toString().padLeft(2, '0')}m ${sec.toString().padLeft(2, '0')}s remaining';
+    return 'Opens at $openingTime - ${diff.inHours}h ${(diff.inMinutes % 60).toString().padLeft(2, '0')}m ${(diff.inSeconds % 60).toString().padLeft(2, '0')}s remaining';
   }
 
   @override
@@ -50,12 +53,14 @@ class _StoreCountdownBannerState extends State<StoreCountdownBanner> {
         final busy = store['busyMode'] == true;
         if (!closed && !busy) return const SizedBox();
         var openingTime = store['openingTime']?.toString() ?? '11:00';
+        var closingTime = '22:00';
         final hours = store['hours'];
         if (hours is Map) {
           const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
           final today = hours[days[_now.weekday - 1]]?.toString() ?? '';
-          final match = RegExp(r'(\d{1,2}:\d{2})').firstMatch(today);
-          if (match != null) openingTime = match.group(1)!;
+          final matches = RegExp(r'(\d{1,2}:\d{2})').allMatches(today).toList();
+          if (matches.isNotEmpty) openingTime = matches.first.group(1)!;
+          if (matches.length > 1) closingTime = matches[1].group(1)!;
         }
         return Container(
           width: double.infinity,
@@ -76,7 +81,7 @@ class _StoreCountdownBannerState extends State<StoreCountdownBanner> {
             if (closed)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('⏰ ${_countdown(openingTime)}',
+                child: Text('⏰ ${_countdown(openingTime, closingTime)}',
                     style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFB3261E))),
               ),
           ]),
