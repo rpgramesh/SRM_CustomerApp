@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,8 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   final TextEditingController _addressController = TextEditingController();
   String _selectedAddressType = 'Home';
   bool _storeClosed = false;
+  Map<String, dynamic> _store = const {};
+  Timer? _openTimer;
 
   @override
   void initState() {
@@ -35,8 +38,12 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
 
   Future<void> _loadStoreState() async {
     FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots().listen((snap) {
-      final store = snap.data() ?? const <String, dynamic>{};
-      final closed = store['isOpen'] == false || store['holidayClosed'] == true;
+      _store = snap.data() ?? const <String, dynamic>{};
+      final closed = storeEffectivelyClosed(_store);
+      if (mounted && closed != _storeClosed) setState(() => _storeClosed = closed);
+    });
+    _openTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final closed = storeEffectivelyClosed(_store);
       if (mounted && closed != _storeClosed) setState(() => _storeClosed = closed);
     });
   }

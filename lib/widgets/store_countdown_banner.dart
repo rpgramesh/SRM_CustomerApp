@@ -2,6 +2,23 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+bool storeWithinOpeningHours(Map<String, dynamic> store) {
+  final hours = store['hours'];
+  if (hours is! Map) return false;
+  const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  final now = DateTime.now();
+  final today = hours[days[now.weekday - 1]]?.toString() ?? '';
+  final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(today).toList();
+  if (m.length < 2) return false;
+  final open = DateTime(now.year, now.month, now.day, int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
+  final close = DateTime(now.year, now.month, now.day, int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
+  return !now.isBefore(open) && now.isBefore(close);
+}
+
+bool storeEffectivelyClosed(Map<String, dynamic> store) =>
+    store['holidayClosed'] == true ||
+    (store['isOpen'] == false && !storeWithinOpeningHours(store));
+
 class StoreCountdownBanner extends StatefulWidget {
   const StoreCountdownBanner({super.key});
   @override
@@ -49,7 +66,7 @@ class _StoreCountdownBannerState extends State<StoreCountdownBanner> {
       stream: FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots(),
       builder: (context, snap) {
         final store = snap.data?.data() ?? const <String, dynamic>{};
-        final closed = store['isOpen'] == false || store['holidayClosed'] == true;
+        final closed = storeEffectivelyClosed(store);
         final busy = store['busyMode'] == true;
         if (!closed && !busy) return const SizedBox();
         var openingTime = store['openingTime']?.toString() ?? '11:00';

@@ -158,8 +158,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
               .snapshots(),
           builder: (context, storeSnapshot) {
             final store = storeSnapshot.data?.data();
-            final storeClosed = store != null &&
-                (store['isOpen'] == false || store['holidayClosed'] == true);
+            final storeClosed = store != null && storeEffectivelyClosed(store);
             final holidayNote = store?['holidayNote']?.toString() ?? '';
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
