@@ -781,7 +781,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           ),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            childAspectRatio: 0.95,
+            childAspectRatio: 1.45,
             crossAxisSpacing: DesignTokens.space12,
             mainAxisSpacing: DesignTokens.space12,
           ),
@@ -957,7 +957,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
       backgroundColor: Colors.transparent,
       builder: (context) {
         return DraggableScrollableSheet(
-          initialChildSize: 0.52,
+          initialChildSize: 0.42,
           minChildSize: 0.3,
           maxChildSize: 0.8,
           builder: (context, scrollController) {
@@ -997,7 +997,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                       physics: const NeverScrollableScrollPhysics(),
                       crossAxisSpacing: 10,
                       mainAxisSpacing: 10,
-                      childAspectRatio: 0.95,
+                      childAspectRatio: 1.45,
                       children: [
                         _profileMenuTile(context, Icons.person_outline,
                             'My Profile', () {
@@ -1045,16 +1045,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                       ],
                     ),
                   ),
-                  if (user != null)
-                    ListTile(
-                      leading: const Icon(Icons.logout, color: Colors.red),
-                      title: const Text('Logout', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
-                      onTap: () async {
-                        Navigator.pop(context);
-                        await _logout();
-                      },
-                    )
-                  else
+                  if (user == null)
                     ListTile(
                       leading: const Icon(Icons.login),
                       title: const Text('Sign in'),
@@ -1084,8 +1075,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: const Color(0xFFFF4F1A), size: 26),
-            const SizedBox(height: 8),
+            Icon(icon, color: const Color(0xFFFF4F1A), size: 22),
+            const SizedBox(height: 5),
             Text(label,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -1210,6 +1201,23 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                         style: TextStyle(fontSize: 12),
                       ),
                   ],
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  Navigator.pop(context);
+                  await _logout();
+                },
+                icon: const Icon(Icons.logout, color: Colors.red, size: 19),
+                label: const Text('Logout',
+                    style: TextStyle(
+                        color: Colors.red,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800)),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ],
