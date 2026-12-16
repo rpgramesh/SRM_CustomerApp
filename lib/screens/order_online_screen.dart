@@ -389,24 +389,16 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
     return Consumer<CartProvider>(
       builder: (context, cart, child) {
 
-        return Card(
-          elevation: DesignTokens.elevationMedium,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
-          ),
+        return Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
           child: Padding(
-            padding: const EdgeInsets.all(DesignTokens.space16),
+            padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Order Summary',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: DesignTokens.neutralGrey800,
-                  ),
-                ),
+                const Text('🧾 Order Summary',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
                 const SizedBox(height: DesignTokens.space12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
