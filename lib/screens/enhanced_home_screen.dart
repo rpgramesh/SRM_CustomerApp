@@ -652,7 +652,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ),
             // Horizontal Offers List
             SizedBox(
-              height: 240,
+              height: 252,
               child: ScrollConfiguration(
                 behavior: const _NoOverscrollBehavior(),
                 child: ListView.builder(
@@ -669,7 +669,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                       child: Padding(
                         padding:
                             const EdgeInsets.only(right: DesignTokens.space12),
-                        child: _buildCompactOfferCard(offerItems[index]),
+                        child: EnhancedMenuItemCard(item: offerItems[index]),
                       ),
                     );
                   },

@@ -4,6 +4,7 @@ import '../models/menu_item.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/cart_provider.dart';
 import '../theme/design_tokens.dart';
+import '../widgets/enhanced_menu_item_card.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -110,111 +111,20 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget _buildFavoritesList(List<MenuItem> favoriteItems) {
-    return ListView.builder(
+    return GridView.builder(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       itemCount: favoriteItems.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        childAspectRatio: 0.72,
+      ),
       itemBuilder: (context, index) {
         final item = favoriteItems[index];
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => _showItemDetails(context, item),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: item.imageUrl.startsWith('http')
-                          ? Image.network(
-                              item.imageUrl,
-                              width: 92,
-                              height: 92,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _thumbFallback(),
-                            )
-                          : _thumbFallback(),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.circle_outlined,
-                                size: 14,
-                                color: item.isVegetarian
-                                    ? Colors.green
-                                    : Colors.red,
-                              ),
-                              const SizedBox(width: 5),
-                              Expanded(
-                                child: Text(item.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w900)),
-                              ),
-                              const Icon(Icons.favorite,
-                                  color: Colors.red, size: 20),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(item.description,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: Color(0xFF8A7A72), fontSize: 13)),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Text(
-                                  'A\$${item.price.toStringAsFixed(2)}',
-                                  style: const TextStyle(
-                                      color: Color(0xFFFF4F1A),
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w900)),
-                              const Spacer(),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF4F1A),
-                                  foregroundColor: Colors.white,
-                                  minimumSize: const Size(72, 38),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12)),
-                                ),
-                                onPressed: () {
-                                  Provider.of<CartProvider>(context,
-                                          listen: false)
-                                      .addItem(item);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                        content:
-                                            Text('${item.name} added to cart')),
-                                  );
-                                },
-                                child: const Text('Add'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        return EnhancedMenuItemCard(
+          item: item,
+          onTap: () => _showItemDetails(context, item),
         );
       },
     );
