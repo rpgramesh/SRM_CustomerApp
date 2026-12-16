@@ -421,7 +421,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                         ),
                       ),
                       Text(
-                        'A\$50.00',
+                        'A\$40.00',
                         style: TextStyle(
                           fontSize: 14,
                           color: DesignTokens.neutralGrey800,
@@ -444,7 +444,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                       ),
                     ),
                     Text(
-                      'A\$${(_selectedDeliveryType == 'delivery' ? cart.totalAmount + 50 : cart.totalAmount).toStringAsFixed(2)}',
+                      'A\$${(_selectedDeliveryType == 'delivery' ? cart.totalAmount + 40 + cart.totalAmount * 0.18 : cart.totalAmount).toStringAsFixed(2)}',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -499,7 +499,11 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   void _proceedToCheckout() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => const EnhancedCartScreen(),
+        builder: (context) => EnhancedCartScreen(
+          orderType: _selectedDeliveryType,
+          deliveryAddress: _deliveryAddress,
+          addressType: _selectedAddressType,
+        ),
       ),
     );
   }

@@ -978,6 +978,10 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   }
 
   void _navigateToCart() {
+    if (context.read<CartProvider>().mode == 'reserve') {
+      _tabController.animateTo(1);
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => const EnhancedCartScreen()),
     );

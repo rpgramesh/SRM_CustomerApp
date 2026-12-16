@@ -15,7 +15,10 @@ import '../services/loyalty_service.dart';
 import '../services/notification_service.dart';
 
 class EnhancedCartScreen extends StatefulWidget {
-  const EnhancedCartScreen({super.key});
+  const EnhancedCartScreen({super.key, this.orderType = 'delivery', this.deliveryAddress, this.addressType});
+  final String orderType;
+  final String? deliveryAddress;
+  final String? addressType;
 
   @override
   State<EnhancedCartScreen> createState() => _EnhancedCartScreenState();
@@ -587,7 +590,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
 
   Widget _buildOrderSummary(CartProvider cart) {
     final subtotal = cart.totalAmount;
-    final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
+    final deliveryFee = widget.orderType == 'pickup' ? 0.0 : (subtotal > 500 ? 0.0 : 40.0);
     final taxes = subtotal * 0.18; // 18% GST
     final discount = _discountFor(subtotal, deliveryFee);
     final total = subtotal + deliveryFee + taxes - discount;
@@ -986,7 +989,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       }
 
       final subtotal = cart.totalAmount;
-      final deliveryFee = subtotal > 500 ? 0.0 : 40.0;
+      final deliveryFee = widget.orderType == 'pickup' ? 0.0 : (subtotal > 500 ? 0.0 : 40.0);
       final tax = subtotal * 0.18;
       final discount = _discountFor(subtotal, deliveryFee);
       final totalAmount = subtotal + deliveryFee + tax - discount;
@@ -1016,7 +1019,9 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         'customerId': user.uid,
         'userEmail': user.email,
         'customerName': customerName,
-        'customerAddress': customerAddress,
+        'customerAddress': (widget.deliveryAddress != null && widget.deliveryAddress!.trim().isNotEmpty) ? widget.deliveryAddress!.trim() : customerAddress,
+        'orderType': widget.orderType,
+        'addressType': widget.addressType ?? '',
         'customerPhone': customerPhone,
         'items': cart.items.values.map((item) => item.toJson()).toList(),
         'subtotal': subtotal,

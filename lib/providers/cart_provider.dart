@@ -18,7 +18,7 @@ class CartProvider with ChangeNotifier {
     _mode = mode;
     notifyListeners();
   }
-  int countFor(String mode) => _carts[mode]?.length ?? 0;
+  int countFor(String mode) => (_carts[mode]?.values ?? const <CartItem>[]).fold(0, (sum, i) => sum + i.quantity);
   Future<void> _writeQueue = Future<void>.value();
   String? _userId;
   int _userChangeGeneration = 0;
@@ -27,7 +27,7 @@ class CartProvider with ChangeNotifier {
   Map<String, CartItem> get items => {..._items};
   bool get isRestoringSavedCart => _isLoadingUserCart;
 
-  int get itemCount => _items.length;
+  int get itemCount => _items.values.fold(0, (sum, i) => sum + i.quantity);
 
   int get totalItems {
     int total = 0;
@@ -48,14 +48,13 @@ class CartProvider with ChangeNotifier {
   void setUserId(String? userId) {
     if (_userId == userId) return;
 
-    final guestItems = _userId == null && userId != null
-        ? Map<String, CartItem>.from(_items)
-        : <String, CartItem>{};
+    final keepGuest = _userId == null && userId != null;
     _userId = userId;
     final generation = ++_userChangeGeneration;
-    _items
-      ..clear()
-      ..addAll(guestItems);
+    if (!keepGuest) {
+      _carts['delivery']!.clear();
+      _carts['reserve']!.clear();
+    }
 
     if (userId == null) {
       _isLoadingUserCart = false;
@@ -78,7 +77,7 @@ class CartProvider with ChangeNotifier {
 
       final savedItems = <String, CartItem>{};
       final data = snapshot.data();
-      final rawItems = data?['cartItems'];
+      final rawItems = data?['deliveryCartItems'] ?? data?['cartItems'];
       if (rawItems is List) {
         for (final rawItem in rawItems) {
           if (rawItem is! Map) continue;
@@ -109,9 +108,23 @@ class CartProvider with ChangeNotifier {
               );
       }
 
-      _items
+      _carts['delivery']!
         ..clear()
         ..addAll(savedItems);
+      final rawReserve = data?['reserveCartItems'];
+      if (rawReserve is List) {
+        final reserveItems = <String, CartItem>{};
+        for (final rawItem in rawReserve) {
+          if (rawItem is! Map) continue;
+          try {
+            final item = CartItem.fromJson(Map<String, dynamic>.from(rawItem));
+            if (item.id.isNotEmpty && item.quantity > 0) reserveItems[item.id] = item;
+          } catch (_) {}
+        }
+        _carts['reserve']!
+          ..clear()
+          ..addAll(reserveItems);
+      }
       _isLoadingUserCart = false;
       notifyListeners();
       _persistCart();
@@ -140,11 +153,14 @@ class CartProvider with ChangeNotifier {
     final userId = _userId;
     if (userId == null || _isLoadingUserCart) return;
 
-    final savedItems = _items.values.map((item) => item.toJson()).toList();
+    final deliveryItems = _carts['delivery']!.values.map((item) => item.toJson()).toList();
+    final reserveItems = _carts['reserve']!.values.map((item) => item.toJson()).toList();
     _writeQueue = _writeQueue.then((_) async {
       if (_userId != userId) return;
       await FirebaseFirestore.instance.collection('users').doc(userId).set({
-        'cartItems': savedItems,
+        'deliveryCartItems': deliveryItems,
+        'reserveCartItems': reserveItems,
+        'cartItems': deliveryItems,
         'cartUpdatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     }).catchError((Object error, StackTrace stackTrace) {
