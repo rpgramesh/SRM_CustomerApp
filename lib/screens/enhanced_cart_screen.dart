@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/store_countdown_banner.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
@@ -187,23 +188,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             return Column(
               children: [
                 _buildAppBar(cart),
-                if (storeClosed)
-                  Container(
-                    width: double.infinity,
-                    color: const Color(0xFFFFEBEE),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    child: Text(
-                      holidayNote.isNotEmpty
-                          ? 'Delhi Nights is closed: $holidayNote'
-                          : 'Delhi Nights is currently closed. '
-                              'Please order when we reopen.',
-                      style: const TextStyle(
-                        color: Color(0xFFB71C1C),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+                const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: StoreCountdownBanner()),
                 if (soldOutNames.isNotEmpty)
                   Container(
                     width: double.infinity,

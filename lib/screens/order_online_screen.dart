@@ -8,6 +8,7 @@ import '../models/menu_item.dart';
 import '../widgets/enhanced_menu_item_card.dart';
 import 'enhanced_cart_screen.dart';
 import '../services/current_location.dart';
+import '../widgets/store_countdown_banner.dart';
 
 class OrderOnlineScreen extends StatefulWidget {
   const OrderOnlineScreen({super.key, this.onBrowseMenu});
@@ -70,23 +71,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots(),
-              builder: (context, snap) {
-                final store = snap.data?.data() ?? const <String, dynamic>{};
-                final closed = store['isOpen'] == false || store['holidayClosed'] == true;
-                final busy = store['busyMode'] == true;
-                if (!closed && !busy) return const SizedBox();
-                return Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: closed ? const Color(0xFFFDE8E8) : const Color(0xFFFFF3E0),
-                      borderRadius: BorderRadius.circular(12)),
-                  child: Text(closed
-                      ? 'Delhi Nights is currently closed. Please order when we reopen.'
-                      : 'Busy mode: orders may take longer than usual.',
-                    style: TextStyle(fontWeight: FontWeight.w700,
-                        color: closed ? const Color(0xFFB3261E) : const Color(0xFF8A5A00))));
-              }),
+            const StoreCountdownBanner(),
             _buildDeliveryOptions(),
             const SizedBox(height: 12),
             _buildAddressSection(),
