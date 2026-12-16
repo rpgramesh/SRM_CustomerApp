@@ -14,10 +14,47 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  Map<String, bool> _prefs = {
+    'push': true,
+    'email': false,
+    'orderUpdates': true,
+    'promos': false,
+  };
+
   @override
   void initState() {
     super.initState();
-    NotificationService().registerPushToken();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final user = context.read<AuthProvider>().user;
+      if (user != null) {
+        try {
+          final doc = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .get();
+          final settings = doc.data()?['settings'];
+          if (settings is Map && mounted) {
+            setState(() {
+              for (final key in _prefs.keys) {
+                if (settings[key] is bool) {
+                  _prefs[key] = settings[key] as bool;
+                }
+              }
+            });
+          }
+        } catch (_) {}
+      }
+      // Push token only when Push Notifications enabled.
+      if (_prefs['push'] == true) {
+        NotificationService().registerPushToken();
+      }
+    });
+  }
+
+  bool _allowed(String type) {
+    if (type == 'promo') return _prefs['promos'] == true;
+    if (type == 'order_status') return _prefs['orderUpdates'] == true;
+    return true;
   }
 
   @override
@@ -41,7 +78,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final docs = snapshot.data!;
+                final docs = snapshot.data!
+                    .where((d) => _allowed(d.data()['type']?.toString() ?? ''))
+                    .toList();
                 if (docs.isEmpty) {
                   return const Center(
                     child: Text(
