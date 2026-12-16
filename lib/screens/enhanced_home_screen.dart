@@ -347,8 +347,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 86,
-        maxHeight: 86,
+        minHeight: 74,
+        maxHeight: 74,
         child: Container(
           color: DesignTokens.neutralWhite,
           child: _buildCategoryChips(),
@@ -470,7 +470,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   //   //     ),
   //   //     const SizedBox(width: DesignTokens.space12),
   //   //     Container(
-  //   //       width: 72,
+  //   //       width: 64,
   //   //       height: 72,
   //   //       decoration: const BoxDecoration(
   //   //         color: DesignTokens.neutralWhite,
@@ -553,7 +553,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
       'Desserts': '🍰',
     };
     return Container(
-      height: 86,
+      height: 74,
       color: DesignTokens.neutralWhite,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
@@ -584,7 +584,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(categoryImages[category] ?? '🍽️',
-                        style: const TextStyle(fontSize: 28)),
+                        style: const TextStyle(fontSize: 24)),
                     const SizedBox(height: 4),
                     Text(
                       category,
