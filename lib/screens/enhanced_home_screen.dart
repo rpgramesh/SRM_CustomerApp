@@ -78,7 +78,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DesignTokens.neutralGrey50,
+      backgroundColor: const Color(0xFFF7F3EF),
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           _buildAppBar(context),
@@ -106,18 +106,16 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverAppBar(
       toolbarHeight: 72,
       pinned: true,
-      backgroundColor: DesignTokens.neutralWhite,
+      backgroundColor: const Color(0xFF173D2A),
       elevation: 0,
       flexibleSpace: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              DesignTokens.primaryOrange.withAlpha((0.1 * 255).round()),
-              DesignTokens.neutralWhite,
-            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF102E20), Color(0xFF1E5631), Color(0xFF173D2A)],
           ),
+          border: Border(bottom: BorderSide(color: Color(0xFFC9A227), width: 2)),
         ),
       ),
       automaticallyImplyLeading: false,
@@ -142,7 +140,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             child: Container(
               height: 40,
               decoration: BoxDecoration(
-                color: DesignTokens.neutralGrey100,
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
               ),
               child: TextField(
@@ -184,7 +182,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.qr_code_scanner, size: 26, color: Color(0xFFB63D12)),
+            icon: const Icon(Icons.qr_code_scanner, size: 26, color: Color(0xFFE8C766)),
             tooltip: 'Scan table QR code',
             onPressed: _scanTableQr,
             padding: const EdgeInsets.all(6),
@@ -293,14 +291,14 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         minHeight: 64,
         maxHeight: 64,
         child: Container(
-          color: DesignTokens.neutralWhite,
+          color: const Color(0xFFF7F3EF),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF8F5),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: const Color(0xFFF0D9CF)),
+              border: Border.all(color: const Color(0xFFE4D5B7)),
             ),
             child: Row(
             children: [
@@ -353,7 +351,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         minHeight: 82,
         maxHeight: 82,
         child: Container(
-          color: DesignTokens.neutralWhite,
+          color: const Color(0xFFF7F3EF),
           child: _buildCategoryChips(),
         ),
       ),
@@ -511,7 +509,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           height: 40,
           decoration: BoxDecoration(
             color: isSelected
-                ? const Color(0xFF9A3412)
+                ? const Color(0xFF173D2A)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
@@ -589,13 +587,13 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 width: 76,
                 decoration: BoxDecoration(
                   color: selected
-                      ? const Color(0xFFFFEFE8)
-                      : const Color(0xFFFFFBF8),
+                      ? const Color(0xFF173D2A)
+                      : Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: selected
-                        ? const Color(0xFFFF4F1A)
-                        : const Color(0xFFF0E2DA),
+                        ? const Color(0xFFC9A227)
+                        : const Color(0xFFE4D5B7),
                     width: selected ? 1.5 : 1,
                   ),
                 ),

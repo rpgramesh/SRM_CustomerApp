@@ -75,13 +75,13 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
               margin: const EdgeInsets.all(2),
               decoration: BoxDecoration(
                 color: DesignTokens.neutralWhite,
-                borderRadius:
-                    BorderRadius.circular(DesignTokens.radiusXLarge),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE4D5B7)),
                 boxShadow: [
                   BoxShadow(
-                    color: DesignTokens.neutralGrey900.withValues(alpha: 0.08),
-                    blurRadius: DesignTokens.elevationMedium,
-                    offset: const Offset(0, 2),
+                    color: const Color(0xFF173D2A).withValues(alpha: 0.12),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
