@@ -131,22 +131,15 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   String _categoryImage(MenuItem item) {
     switch (item.category) {
       case 'Sweets':
-        return 'assets/images/real/dessert.jpg';
+        return 'assets/images/category_sweets.jpg';
       case 'Snacks':
-        return 'assets/images/samosa.svg';
+        return 'assets/images/category_snacks.jpg';
       case 'Jumbo Packs':
-        return item.isVegetarian
-            ? 'assets/images/veg_biryani.svg'
-            : 'assets/images/butter_chicken.svg';
       case 'Bulk Packs':
-        return item.isVegetarian
-            ? 'assets/images/paneer_tikka.svg'
-            : 'assets/images/lamb_madras.svg';
+        return 'assets/images/category_catering.jpg';
       case 'Tiffin Curries':
       case 'Tiffin Packs':
-        return item.isVegetarian
-            ? 'assets/images/paneer_tikka.svg'
-            : 'assets/images/butter_chicken.svg';
+        return 'assets/images/category_tiffin.jpg';
       default:
         return '';
     }

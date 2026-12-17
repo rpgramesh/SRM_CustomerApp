@@ -61,6 +61,10 @@ class DishImage extends StatelessWidget {
     'assets/images/delhinightslogo.png',
     'assets/images/delhinightslogo.svg',
     'assets/images/real/dessert.jpg',
+    'assets/images/category_sweets.jpg',
+    'assets/images/category_tiffin.jpg',
+    'assets/images/category_catering.jpg',
+    'assets/images/category_snacks.jpg',
   };
 
   /// Assets whose file name ends in .svg but which actually contain PNG or
