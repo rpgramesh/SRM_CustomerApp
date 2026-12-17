@@ -109,7 +109,9 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
           height: 120,
           width: double.infinity,
           child: DishImage(
-            imageUrl: widget.item.imageUrl,
+            imageUrl: widget.item.imageUrl.isNotEmpty
+                ? widget.item.imageUrl
+                : _categoryImage(widget.item),
             dishName: widget.item.name,
             width: double.infinity,
             height: 120,
@@ -122,6 +124,32 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
         ),
       ],
     );
+  }
+
+  // Most Truganina site items have no photo. Use a bundled category
+  // image so every card still shows food, never a blank placeholder.
+  String _categoryImage(MenuItem item) {
+    switch (item.category) {
+      case 'Sweets':
+        return 'assets/images/real/dessert.jpg';
+      case 'Snacks':
+        return 'assets/images/samosa.svg';
+      case 'Jumbo Packs':
+        return item.isVegetarian
+            ? 'assets/images/veg_biryani.svg'
+            : 'assets/images/butter_chicken.svg';
+      case 'Bulk Packs':
+        return item.isVegetarian
+            ? 'assets/images/paneer_tikka.svg'
+            : 'assets/images/lamb_madras.svg';
+      case 'Tiffin Curries':
+      case 'Tiffin Packs':
+        return item.isVegetarian
+            ? 'assets/images/paneer_tikka.svg'
+            : 'assets/images/butter_chicken.svg';
+      default:
+        return '';
+    }
   }
 
   Widget _buildFavoriteButton() {
