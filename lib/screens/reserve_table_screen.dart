@@ -202,6 +202,25 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         content: Text('Table $table selected. Choose duration, items and payment, then Reserve.')));
   }
 
+  bool _withinOpeningHours(Map<String, dynamic> store, DateTime start, DateTime end) {
+    if (store['holidayClosed'] == true) return false;
+    final hours = store['hours'];
+    if (hours is! Map) return false;
+    const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    for (final offset in [0, -1]) {
+      final day = DateTime(start.year, start.month, start.day).add(Duration(days: offset));
+      final text = hours[days[day.weekday - 1]]?.toString() ?? '';
+      if (text.toLowerCase().contains('closed')) continue;
+      final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+      if (m.length < 2) continue;
+      final open = DateTime(day.year, day.month, day.day, int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
+      var close = DateTime(day.year, day.month, day.day, int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
+      if (!close.isAfter(open)) close = close.add(const Duration(days: 1));
+      if (!start.isBefore(open) && !end.isAfter(close)) return true;
+    }
+    return false;
+  }
+
   Future<void> _selectDate() async {
     final picked = await showDatePicker(context: context, initialDate: _selectedDate,
         firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 30)));
@@ -259,7 +278,22 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         }).toList();
     final when = DateTime(_selectedDate.year, _selectedDate.month,
         _selectedDate.day, _selectedTime.hour, _selectedTime.minute);
+    final endWhen = when.add(Duration(minutes: _durationMinutes));
+    if (when.isBefore(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Please choose a future date and time.')));
+      return;
+    }
     try {
+      final storeSnap = await FirebaseFirestore.instance.collection('storeSettings').doc('main').get();
+      final store = storeSnap.data() ?? const <String, dynamic>{};
+      if (!_withinOpeningHours(store, when, endWhen)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Table can be booked only during opening hours, and booking must finish before closing time.')));
+        }
+        return;
+      }
       final lockId = '${DateFormat('yyyy-MM-dd').format(_selectedDate)}_table${_selectedTable}_${when.hour.toString().padLeft(2, '0')}${when.minute.toString().padLeft(2, '0')}';
       final lockRef = FirebaseFirestore.instance.collection('tableLocks').doc(lockId);
       final existingLock = await lockRef.get();
