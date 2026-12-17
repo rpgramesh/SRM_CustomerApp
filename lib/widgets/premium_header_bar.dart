@@ -9,7 +9,7 @@ class PremiumHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBack;
   const PremiumHeaderBar({super.key, required this.title, this.onSearch, this.showBack = false});
   @override
-  Size get preferredSize => const Size.fromHeight(92);
+  Size get preferredSize => const Size.fromHeight(100);
   @override
   Widget build(BuildContext context) {
     return Container(
