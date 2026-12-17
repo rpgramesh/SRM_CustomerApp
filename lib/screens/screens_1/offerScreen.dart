@@ -5,51 +5,23 @@ import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/services/offer_service.dart';
 import 'package:restaurant_app/widgets/enhanced_menu_item_card.dart';
 import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
+import 'package:restaurant_app/widgets/premium_header_bar.dart';
 
-class OfferScreen extends StatelessWidget {
+class OfferScreen extends StatefulWidget {
   static const routeName = "/offerScreen";
 
   const OfferScreen({super.key});
 
   @override
+  State<OfferScreen> createState() => _OfferScreenState();
+}
+class _OfferScreenState extends State<OfferScreen> {
+  String _query = '';
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: const Color(0xFF30221E),
-        centerTitle: true,
-        title: const Text('Special Offers',
-            style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [
-          Consumer<CartProvider>(
-            builder: (context, cart, _) => Stack(
-              children: [
-                IconButton(
-                  onPressed: () => Navigator.pushNamed(context, '/cart'),
-                  icon: const Icon(Icons.shopping_cart_outlined),
-                ),
-                if (cart.itemCount > 0)
-                  Positioned(
-                    right: 4,
-                    top: 4,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF4F1A),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text('${cart.itemCount}',
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 10)),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      appBar: PremiumHeaderBar(title: 'Special Offers', onSearch: (v) => setState(() => _query = v.trim().toLowerCase())),
       body: StreamBuilder<List<MenuItem>>(
         stream: OfferService().getOfferItems(),
         builder: (context, snapshot) {
@@ -59,7 +31,7 @@ class OfferScreen extends StatelessWidget {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
-          final items = snapshot.data ?? [];
+          final items = (snapshot.data ?? []).where((i) => _query.isEmpty || i.name.toLowerCase().contains(_query)).toList();
           if (items.isEmpty) {
             return const Center(
                 child: Text('No special offers available right now!'));

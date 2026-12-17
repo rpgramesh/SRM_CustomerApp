@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/menu_item.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/widgets_1/customNavBar.dart';
+import '../widgets/premium_header_bar.dart';
 
 class ReorderScreen extends StatefulWidget {
   const ReorderScreen({super.key});
@@ -15,6 +16,7 @@ class ReorderScreen extends StatefulWidget {
 
 class _ReorderScreenState extends State<ReorderScreen> {
   final Map<String, int> _qty = {};
+  String _query = '';
   int _quantity(String key, int original) => _qty[key] ?? original;
 
   @override
@@ -22,10 +24,7 @@ class _ReorderScreenState extends State<ReorderScreen> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0,
-          foregroundColor: const Color(0xFF30221E),
-          title: const Text('Reorder', style: TextStyle(fontWeight: FontWeight.w800)),
-          centerTitle: true),
+      appBar: PremiumHeaderBar(title: 'Reorder', onSearch: (v) => setState(() => _query = v.trim().toLowerCase())),
       bottomNavigationBar: const CustomNavBar(
           home: false, menu: false, offer: false, profile: true, more: false),
       body: uid == null
@@ -43,14 +42,19 @@ class _ReorderScreenState extends State<ReorderScreen> {
                     final bt = (b.data()['createdAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
                     return bt.compareTo(at);
                   });
-                if (docs.isEmpty) {
+                final visibleDocs = docs.where((d) {
+                  if (_query.isEmpty) return true;
+                  final items = (d.data()['items'] as List?) ?? const [];
+                  return items.any((it) => it is Map && (it['name']?.toString().toLowerCase().contains(_query) ?? false));
+                }).toList();
+                if (visibleDocs.isEmpty) {
                   return const Center(child: Text('No previous orders yet'));
                 }
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: docs.length,
+                  itemCount: visibleDocs.length,
                   itemBuilder: (context, i) {
-                    final data = docs[i].data();
+                    final data = visibleDocs[i].data();
                     final items = (data['items'] as List?) ?? const [];
                     final total = (data['total'] as num?)?.toDouble() ??
                         (data['totalAmount'] as num?)?.toDouble() ?? 0;
