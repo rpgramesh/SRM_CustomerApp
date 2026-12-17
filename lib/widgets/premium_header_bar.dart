@@ -8,7 +8,7 @@ class PremiumHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final ValueChanged<String>? onSearch;
   const PremiumHeaderBar({super.key, required this.title, this.onSearch});
   @override
-  Size get preferredSize => const Size.fromHeight(112);
+  Size get preferredSize => const Size.fromHeight(92);
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -19,7 +19,7 @@ class PremiumHeaderBar extends StatelessWidget implements PreferredSizeWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 12, 10),
+          padding: const EdgeInsets.fromLTRB(16, 2, 12, 4),
           child: Column(children: [
             Row(children: [
               SizedBox(height: 36, width: 54, child: Image.asset('assets/images/delhinightslogo.png', fit: BoxFit.contain,
@@ -63,7 +63,7 @@ class PremiumHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                 fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
                 onPressed: () => Navigator.pushNamed(context, '/profileScreen')),
             ]),
-            const SizedBox(height: 4),
+            const SizedBox(height: 0),
             Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
           ]),
         ),
