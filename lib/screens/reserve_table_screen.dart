@@ -294,6 +294,20 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
         }
         return;
       }
+      final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+        title: const Text('Confirm table booking'),
+        content: Text('Table $_selectedTable for $_partySize guest(s)\n'
+            '${DateFormat('EEE, MMM d, yyyy').format(_selectedDate)} at ${_selectedTime.format(context)}\n'
+            'Duration: ${_durationMinutes ~/ 60}${_durationMinutes % 60 == 30 ? '.5' : ''} hour(s), ends ${TimeOfDay.fromDateTime(endWhen).format(context)}\n'
+            'Pre-order items: ${items.length}\n'
+            'Payable: A\$${_payable(cart.totalAmount).toStringAsFixed(2)}\n'
+            'Payment: ${_paymentMethod == 'pay_now' ? 'Pay Now' : _paymentMethod == 'cash' ? 'Pay by Cash' : 'Pay at Counter'}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm booking')),
+        ],
+      ));
+      if (confirmed != true) return;
       final lockId = '${DateFormat('yyyy-MM-dd').format(_selectedDate)}_table${_selectedTable}_${when.hour.toString().padLeft(2, '0')}${when.minute.toString().padLeft(2, '0')}';
       final lockRef = FirebaseFirestore.instance.collection('tableLocks').doc(lockId);
       final existingLock = await lockRef.get();
