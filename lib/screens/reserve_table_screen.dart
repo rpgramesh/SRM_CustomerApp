@@ -171,7 +171,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
   Future<void> _scanTableQr() async {
     final code = await Navigator.push<String>(context, MaterialPageRoute(
       builder: (_) => Scaffold(
-        appBar: AppBar(title: const Text('Scan Table QR Code')),
+        appBar: AppBar(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, title: const Text('Scan Table QR Code')),
         body: MobileScanner(onDetect: (capture) {
           for (final barcode in capture.barcodes) {
             final raw = barcode.rawValue;
@@ -300,16 +300,19 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         return;
       }
       final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirm table booking'),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFE3D5B8))),
+        title: const Text('Confirm table booking', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
         content: Text('Table $_selectedTable for $_partySize guest(s)\n'
             '${DateFormat('EEE, MMM d, yyyy').format(_selectedDate)} at ${_selectedTime.format(context)}\n'
             'Duration: ${_durationMinutes ~/ 60}${_durationMinutes % 60 == 30 ? '.5' : ''} hour(s), ends ${TimeOfDay.fromDateTime(endWhen).format(context)}\n'
             'Pre-order items: ${items.length}\n'
             'Payable: A\$${_payable(cart.totalAmount).toStringAsFixed(2)}\n'
-            'Payment: ${_paymentMethod == 'pay_now' ? 'Pay Now' : 'Pay at Counter'}'),
+            'Payment: ${_paymentMethod == 'pay_now' ? 'Pay Now' : 'Pay at Counter'}',
+            style: const TextStyle(height: 1.5, color: Color(0xFF33413A))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm booking')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), style: TextButton.styleFrom(foregroundColor: const Color(0xFF6B7A70), textStyle: const TextStyle(fontWeight: FontWeight.w700)), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFC9A227)))), child: const Text('Confirm booking')),
         ],
       ));
       if (confirmed != true) return;
@@ -409,7 +412,9 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       _prefillContact();
       if (!mounted) return;
       showDialog(context: context, builder: (context) => AlertDialog(
-        title: const Text('🧾 Table Reservation Receipt'),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFE3D5B8))),
+        title: const Text('🧾 Table Reservation Receipt', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
         content: SingleChildScrollView(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
           children: [
@@ -421,7 +426,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
             Text('Duration: $_durationMinutes min, ends ${TimeOfDay.fromDateTime(endTime).format(context)}'),
             if (_phoneController.text.isNotEmpty) Text('Phone: ${_phoneController.text.trim()}'),
             if (_emailController.text.isNotEmpty) Text('Email: ${_emailController.text.trim()}'),
-            const Divider(),
+            const Divider(color: Color(0xFFE3D5B8)),
             if (receiptItems.isEmpty) const Text('No pre-order items.')
             else ...[
               const Text('Pre-order items - kept ready on arrival',
@@ -442,10 +447,10 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 const Text('Payable total', style: TextStyle(fontWeight: FontWeight.w900)),
                 Text('A\$${payable.toStringAsFixed(2)}',
-                    style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+                    style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
               ]),
             ],
-            const Divider(),
+            const Divider(color: Color(0xFFE3D5B8)),
             Text(_paymentMethod == 'pay_now'
                 ? 'Payment: Paid online - PAID'
                 : _paymentMethod == 'cash'
@@ -454,7 +459,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                 style: const TextStyle(fontWeight: FontWeight.w800)),
             const Text('Status: Pending restaurant confirmation'),
           ])),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
+        actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFC9A227)))), child: const Text('OK'))],
       ));
     } catch (e) {
       if (!mounted) return;
@@ -466,39 +471,43 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
   static const _emojiStyle = TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji']);
 
   Widget _dateTimeBox(String emoji, String label, String value, VoidCallback onTap) {
-    return Expanded(child: Material(color: Colors.white, borderRadius: BorderRadius.circular(16),
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16),
-        child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+    return Expanded(child: Material(color: Colors.white, elevation: 2, shadowColor: const Color(0x1F173D2A), borderRadius: BorderRadius.circular(18),
+      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18),
+        child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(18)),
           child: Row(children: [
             Text(emoji, style: _emojiStyle),
             const SizedBox(width: 8),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF735A52))),
+              Text(label.toUpperCase(), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: Color(0xFF9A7B1A))),
               FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-                child: Text(value, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
+                child: Text(value, maxLines: 1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF173D2A)))),
             ])),
-            const Icon(Icons.chevron_right, size: 20, color: Color(0xFF57433D)),
+            const Icon(Icons.chevron_right, size: 20, color: Color(0xFFC9A227)),
           ])))));
   }
 
   InputDecoration _dec(String label, String emoji) {
     final border = OutlineInputBorder(borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE7C7BE), width: 1.5));
+        borderSide: const BorderSide(color: Color(0xFFE3D5B8)));
     return InputDecoration(labelText: label, filled: true, fillColor: Colors.white,
       prefixIcon: Padding(padding: const EdgeInsets.all(12), child: Text(emoji, style: const TextStyle(fontSize: 18, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji']))),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      labelStyle: const TextStyle(color: Color(0xFF735A52)),
+      labelStyle: const TextStyle(color: Color(0xFF6B7A70)),
       border: border, enabledBorder: border,
-      focusedBorder: border.copyWith(borderSide: const BorderSide(color: Color(0xFFB63D12), width: 2)));
+      focusedBorder: border.copyWith(borderSide: const BorderSide(color: Color(0xFF173D2A), width: 1.5)));
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final user = context.watch<AuthProvider>().user;
-    return Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(16),
+    return Scaffold(backgroundColor: const Color(0xFFF7F3EF), body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Reserve a Table', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 0.2, color: Color(0xFF173D2A))),
+        const SizedBox(height: 2),
+        const Text('Choose your date, time and table. Add pre-order items and we keep them ready on arrival.', style: TextStyle(fontSize: 12.5, height: 1.35, color: Color(0xFF6B7A70))),
+        const SizedBox(height: 14),
         Row(children: [
           _dateTimeBox('📅', 'Date', DateFormat('EEE, MMM d, yyyy').format(_selectedDate), _selectDate),
           const SizedBox(width: 10),
@@ -506,44 +515,47 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         ]),
         const SizedBox(height: 12),
         Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [Text('👥', style: _emojiStyle), SizedBox(width: 8),
-              Text('Party Size', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))]),
+              Text('Party Size', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A)))]),
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [1,2,3,4,5,6,7,8].map((size) {
               final sel = _partySize == size;
               return ChoiceChip(label: Text('$size'), selected: sel,
                 onSelected: (_) => setState(() { _partySize = size; _selectedTable = null; }),
                 visualDensity: VisualDensity.compact,
-                backgroundColor: Colors.white, selectedColor: const Color(0xFFB63D12), checkmarkColor: Colors.white,
+                backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(color: sel ? const Color(0xFFB63D12) : const Color(0xFFE7C7BE))),
-                labelStyle: TextStyle(color: sel ? Colors.white : const Color(0xFF2E211E), fontWeight: FontWeight.w700));
+                  side: BorderSide(color: sel ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8))),
+                labelStyle: TextStyle(color: sel ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700));
             }).toList()),
           ])),
 
 
         const SizedBox(height: 12),
         Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [const Text('🪑', style: _emojiStyle), const SizedBox(width: 8),
-              const Expanded(child: Text('Select Table', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
-              FilledButton.icon(onPressed: _scanTableQr, icon: const Icon(Icons.qr_code_scanner, size: 18),
+              const Expanded(child: Text('Select Table', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A)))),
+              FilledButton.icon(onPressed: _scanTableQr, style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), icon: const Icon(Icons.qr_code_scanner, size: 18),
                   label: const Text('Scan QR'))]),
             const Text('Booked tables and tables too small for your party cannot be selected.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF735A52))),
+                style: TextStyle(fontSize: 12, color: Color(0xFF6B7A70))),
             const SizedBox(height: 8),
             Row(children: [
               const Text('Duration: ', style: TextStyle(fontWeight: FontWeight.w800)),
               ...[60, 90, 120].map((m) => Padding(padding: const EdgeInsets.only(right: 6),
                 child: ChoiceChip(label: Text(m == 60 ? '1 hour' : m == 90 ? '1.5 hours' : '2 hours'),
                   selected: _durationMinutes == m, visualDensity: VisualDensity.compact,
+                  backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _durationMinutes == m ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8))),
+                  labelStyle: TextStyle(color: _durationMinutes == m ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
                   onSelected: (_) => setState(() { _durationMinutes = m; _selectedTable = null; })))),
             ]),
             Text('End time: ${TimeOfDay.fromDateTime(DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, _selectedTime.hour, _selectedTime.minute).add(Duration(minutes: _durationMinutes))).format(context)}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB63D12))),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF173D2A))),
             const SizedBox(height: 8),
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: _reservationsFor(DateFormat('yyyy-MM-dd').format(_selectedDate)),
@@ -589,8 +601,8 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                       if (bookedByMe.isNotEmpty)
                         Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          decoration: BoxDecoration(color: const Color(0xFFE8F5E9),
-                              borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: const Color(0xFFE8F5E9), border: Border.all(color: const Color(0xFFB9D8BE)),
+                              borderRadius: BorderRadius.circular(12)),
                           child: Text(
                             bookedByMe.entries.map((e) =>
                               '✅ Your booking: Table ${e.key} - ${e.value.toUpperCase()}').join('\n'),
@@ -605,8 +617,10 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                     label: Text(mine ? 'Table ${e.key} - Booked by you (${bookedByMe[e.key]})' : isBooked ? 'Table ${e.key} - Booked' : 'Table ${e.key} (${e.value})'),
                     selected: selected,
                     onSelected: disabled ? null : (_) => setState(() { _selectedTable = e.key; _selectedTableCapacity = e.value; }),
-                    selectedColor: const Color(0xFFB63D12),
-                    labelStyle: TextStyle(color: selected ? Colors.white : mine ? const Color(0xFF2E7D32) : disabled ? Colors.grey : const Color(0xFF2E211E),
+                    backgroundColor: Colors.white, disabledColor: const Color(0xFFF1EDE4),
+                    selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? const Color(0xFF173D2A) : mine ? const Color(0xFF2E7D32) : disabled ? const Color(0xFFD8D2C4) : const Color(0xFFE3D5B8))),
+                    labelStyle: TextStyle(color: selected ? Colors.white : mine ? const Color(0xFF2E7D32) : disabled ? Colors.grey : const Color(0xFF173D2A),
                         fontWeight: FontWeight.w700, fontSize: 12),
                     visualDensity: VisualDensity.compact,
                   );
@@ -619,18 +633,18 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         Consumer<CartProvider>(builder: (context, cart, _) {
           final items = cart.items.values.toList();
           return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 const Text('🍽️', style: _emojiStyle), const SizedBox(width: 8),
-                Expanded(child: Text('Pre-order Items${cart.itemCount > 0 ? ' (${cart.itemCount})' : ''}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
+                Expanded(child: Text('Pre-order Items${cart.itemCount > 0 ? ' (${cart.itemCount})' : ''}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A)))),
                 TextButton(onPressed: () {
                     if (widget.onBrowseMenu != null) { widget.onBrowseMenu!(); }
                     else { Navigator.pushNamed(context, '/homeScreen'); }
-                  }, child: const Text('Browse Menu')),
+                  }, style: TextButton.styleFrom(foregroundColor: const Color(0xFF9A7B1A), textStyle: const TextStyle(fontWeight: FontWeight.w800)), child: const Text('Browse Menu')),
               ]),
               const Text('Add items, we keep them ready when you arrive.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF735A52))),
+                  style: TextStyle(fontSize: 12, color: Color(0xFF6B7A70))),
               if (items.isEmpty)
                 const Padding(padding: EdgeInsets.only(top: 8),
                   child: Text('No items selected yet.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)))
@@ -644,10 +658,10 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   IconButton(icon: const Icon(Icons.add_circle_outline, size: 20), visualDensity: VisualDensity.compact,
                       onPressed: () => cart.updateQuantity(i.id, i.quantity + 1)),
                 ])),
-                const Divider(),
+                const Divider(color: Color(0xFFE3D5B8)),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
-                  Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+                  Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
                 ]),
               ],
             ]));
@@ -655,7 +669,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         // Contact: hidden when logged in with complete details.
         if (user == null || _nameController.text.isEmpty || _phoneController.text.isEmpty || !_emailController.text.contains('@')) ...[
           const SizedBox(height: 12),
-          const Text('Contact Information', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
+          const Text('Contact Information', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A))),
           const SizedBox(height: 8),
           if (user == null) ...[
             Row(children: [
@@ -694,9 +708,9 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         Consumer<CartProvider>(builder: (context, cart, _) {
           final subtotal = cart.totalAmount;
           return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('🎁 Rewards, Gift Card & Promo', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
+              const Text('🎁 Rewards, Gift Card & Promo', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A))),
               const SizedBox(height: 6),
               if (_rewardPoints >= LoyaltyService.pointsPerReward)
                 Material(color: Colors.transparent, child: SwitchListTile(contentPadding: EdgeInsets.zero,
@@ -722,7 +736,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                     const Text('Available promo codes', style: TextStyle(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
                     Wrap(spacing: 8, runSpacing: 8, children: docs.map((doc) => ActionChip(
-                      avatar: const Icon(Icons.local_offer, size: 16),
+                      avatar: const Icon(Icons.local_offer, size: 16, color: Color(0xFF9A7B1A)), backgroundColor: const Color(0xFFFBF6E9), side: const BorderSide(color: Color(0xFFE3D5B8)),
                       label: Text('${doc.data()['code']} - ${doc.data()['title'] ?? ''} (${((doc.data()['usageLimit'] as num?)?.toInt() ?? 1)}x per customer)'),
                       onPressed: () { _promoController.text = doc.data()['code']?.toString() ?? ''; _applyPromo(); },
                     )).toList()),
@@ -731,17 +745,17 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                 }),
               Row(children: [
                 Expanded(child: TextField(controller: _promoController, textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(labelText: 'Promo code', border: const OutlineInputBorder(), isDense: true,
+                  decoration: InputDecoration(labelText: 'Promo code', filled: true, fillColor: const Color(0xFFFBF8F1), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE3D5B8))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE3D5B8))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF173D2A), width: 1.5)), isDense: true,
                     suffixIcon: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() {
                       _promoController.clear(); _appliedPromoCode=''; _promoType=''; _promoValue=0; _promoMessage='';
                     }))))),
                 const SizedBox(width: 8),
-                ElevatedButton(onPressed: _applyPromo, child: const Text('Apply')),
+                ElevatedButton(onPressed: _applyPromo, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('Apply')),
               ]),
               if (_promoMessage.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 6), child: Text(_promoMessage,
                     style: TextStyle(color: _appliedPromoCode.isEmpty ? Colors.red : Colors.green, fontWeight: FontWeight.w600))),
-              const Divider(),
+              const Divider(color: Color(0xFFE3D5B8)),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Items subtotal'), Text('A\$${subtotal.toStringAsFixed(2)}')]),
               if (_promoDiscount(subtotal) > 0)
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Discount ($_appliedPromoCode)'), Text('-A\$${_promoDiscount(subtotal).toStringAsFixed(2)}')]),
@@ -751,26 +765,32 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Discount (Gift card)'), Text('-A\$${_giftDiscount(subtotal).toStringAsFixed(2)}')]),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 const Text('Payable total', style: TextStyle(fontWeight: FontWeight.w900)),
-                Text('A\$${_payable(subtotal).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+                Text('A\$${_payable(subtotal).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
               ]),
             ]));
         }),
         const SizedBox(height: 12),
         Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('💳 Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
+            const Text('💳 Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A))),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               ChoiceChip(label: const Text('Pay Now'), selected: _paymentMethod == 'pay_now',
+                  backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _paymentMethod == 'pay_now' ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8))),
+                  labelStyle: TextStyle(color: _paymentMethod == 'pay_now' ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
                   onSelected: (_) => setState(() => _paymentMethod = 'pay_now')),
               ChoiceChip(label: const Text('Pay at Counter'), selected: _paymentMethod == 'counter',
+                  backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _paymentMethod == 'counter' ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8))),
+                  labelStyle: TextStyle(color: _paymentMethod == 'counter' ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
                   onSelected: (_) => setState(() => _paymentMethod = 'counter')),
             ]),
             Text(_paymentMethod == 'pay_now'
                 ? 'Pay pre-order items online by card now.'
                 : 'No payment now. Pay at the restaurant when you arrive.',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF735A52))),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF6B7A70))),
           ])),
         const SizedBox(height: 16),
         Consumer<CartProvider>(builder: (context, cart, _) {
@@ -780,11 +800,12 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
               const Padding(padding: EdgeInsets.only(bottom: 8),
                 child: Text('Select at least one item to reserve a table.',
                     style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red))),
-            SizedBox(width: double.infinity, height: 50, child: ElevatedButton(
+            SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
               onPressed: hasItems ? _submitReservation : null,
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFB63D12), foregroundColor: Colors.white,
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white,
                 disabledBackgroundColor: Colors.grey.shade300, disabledForegroundColor: Colors.grey.shade600,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                elevation: 3, shadowColor: const Color(0x40173D2A),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFC9A227), width: 1.2))),
               child: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'Reserve Table',
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)))),
           ]);
