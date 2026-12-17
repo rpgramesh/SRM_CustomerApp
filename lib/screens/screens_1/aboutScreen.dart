@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:restaurant_app/widgets/premium_header_bar.dart';
+import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
 
 class AboutScreen extends StatelessWidget {
   static const routeName = '/aboutScreen';
@@ -8,6 +9,7 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8F7),
+      bottomNavigationBar: const CustomNavBar(more: true),
       appBar: const PremiumHeaderBar(title: 'About Us'),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(padding: const EdgeInsets.all(22),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/services/order_service.dart';
 import '../widgets/premium_header_bar.dart';
+import '../widgets/widgets_1/customNavBar.dart';
 
 class OrderHistoryScreen extends StatelessWidget {
   const OrderHistoryScreen({super.key});
@@ -19,6 +20,7 @@ class OrderHistoryScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: _canvas,
+      bottomNavigationBar: const CustomNavBar(more: true),
       appBar: const PremiumHeaderBar(title: 'My Orders'),
       body: userId == null
           ? _buildSignInPrompt(context)
