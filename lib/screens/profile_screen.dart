@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../widgets/premium_header_bar.dart';
+import '../widgets/widgets_1/customNavBar.dart';
 import 'auth/auth_screens.dart';
 import 'current_order_tracking_screen.dart';
 import 'gift_cards_screen.dart';
@@ -25,24 +27,8 @@ class ProfileScreen extends StatelessWidget {
     final user = context.watch<AuthProvider>().user;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: const Color(0xFF30221E),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              Navigator.of(context).pushReplacementNamed('/homeScreen');
-            }
-          },
-        ),
-        title: const Text('Your profile',
-            style: TextStyle(fontWeight: FontWeight.w800)),
-        centerTitle: true,
-      ),
+      bottomNavigationBar: const CustomNavBar(),
+      appBar: const PremiumHeaderBar(showBack: true, title: 'Your profile'),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
