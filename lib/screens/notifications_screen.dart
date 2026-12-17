@@ -65,7 +65,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
       bottomNavigationBar: const CustomNavBar(more: true),
-      appBar: const PremiumHeaderBar(title: 'Notifications'),
+      appBar: const PremiumHeaderBar(showBack: true, title: 'Notifications'),
       body: user == null
           ? const Center(child: Text('Sign in to view notifications.'))
           : StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(

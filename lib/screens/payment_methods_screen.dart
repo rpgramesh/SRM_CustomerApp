@@ -23,7 +23,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
       bottomNavigationBar: const CustomNavBar(more: true),
-      appBar: const PremiumHeaderBar(title: 'Payment Methods'),
+      appBar: const PremiumHeaderBar(showBack: true, title: 'Payment Methods'),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

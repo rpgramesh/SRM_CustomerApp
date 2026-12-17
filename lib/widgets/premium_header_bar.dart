@@ -6,7 +6,8 @@ import '../providers/favorites_provider.dart';
 class PremiumHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final ValueChanged<String>? onSearch;
-  const PremiumHeaderBar({super.key, required this.title, this.onSearch});
+  final bool showBack;
+  const PremiumHeaderBar({super.key, required this.title, this.onSearch, this.showBack = false});
   @override
   Size get preferredSize => const Size.fromHeight(92);
   @override
@@ -22,6 +23,9 @@ class PremiumHeaderBar extends StatelessWidget implements PreferredSizeWidget {
           padding: const EdgeInsets.fromLTRB(16, 2, 12, 4),
           child: Column(children: [
             Row(children: [
+              if (showBack)
+                IconButton(icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  tooltip: 'Back', onPressed: () => Navigator.maybePop(context)),
               SizedBox(height: 36, width: 54, child: Image.asset('assets/images/delhinightslogo.png', fit: BoxFit.contain,
                 errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_menu, color: Color(0xFFE8C766), size: 30))),
               const SizedBox(width: 10),

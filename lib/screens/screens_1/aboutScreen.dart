@@ -10,7 +10,7 @@ class AboutScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8F7),
       bottomNavigationBar: const CustomNavBar(more: true),
-      appBar: const PremiumHeaderBar(title: 'About Us'),
+      appBar: const PremiumHeaderBar(showBack: true, title: 'About Us'),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),

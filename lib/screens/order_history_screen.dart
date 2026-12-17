@@ -21,7 +21,7 @@ class OrderHistoryScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: _canvas,
       bottomNavigationBar: const CustomNavBar(more: true),
-      appBar: const PremiumHeaderBar(title: 'My Orders'),
+      appBar: const PremiumHeaderBar(showBack: true, title: 'My Orders'),
       body: userId == null
           ? _buildSignInPrompt(context)
           : StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(

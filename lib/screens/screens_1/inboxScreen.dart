@@ -10,7 +10,7 @@ class InboxScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8F7),
       bottomNavigationBar: const CustomNavBar(more: true),
-      appBar: const PremiumHeaderBar(title: 'Inbox'),
+      appBar: const PremiumHeaderBar(showBack: true, title: 'Inbox'),
       body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('✉️', style: TextStyle(fontSize: 64, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
         const SizedBox(height: 16),
