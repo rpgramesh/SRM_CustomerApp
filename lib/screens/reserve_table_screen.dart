@@ -19,7 +19,12 @@ class ReserveTableScreen extends StatefulWidget {
   State<ReserveTableScreen> createState() => _ReserveTableScreenState();
 }
 
-class _ReserveTableScreenState extends State<ReserveTableScreen> {
+class _ReserveTableScreenState extends State<ReserveTableScreen>
+    with AutomaticKeepAliveClientMixin {
+  // Keep date, time, party size, duration and selected table when the
+  // customer goes to Browse Menu and comes back to Reserve.
+  @override
+  bool get wantKeepAlive => true;
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -490,6 +495,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final user = context.watch<AuthProvider>().user;
     return Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(16),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
