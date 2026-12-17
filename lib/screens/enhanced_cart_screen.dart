@@ -7,6 +7,7 @@ import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/cart_item.dart';
 import '../theme/design_tokens.dart';
+import '../theme/premium_tokens.dart';
 import '../widgets/enhanced_cart_item_card.dart';
 // import '../services/stripe_service.dart'; // Removed for web compatibility
 
@@ -133,7 +134,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DesignTokens.neutralGrey50,
+      backgroundColor: PremiumTokens.cream,
       body: AnimatedBuilder(
         animation: _animationController,
         builder: (context, child) {
@@ -155,7 +156,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         if (cart.isRestoringSavedCart) {
           return const Center(
             child: CircularProgressIndicator(
-              color: DesignTokens.primaryOrange,
+              color: PremiumTokens.darkGreen,
             ),
           );
         }
@@ -243,13 +244,13 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           Container(
             padding: const EdgeInsets.all(DesignTokens.space32),
             decoration: BoxDecoration(
-              color: DesignTokens.primaryOrange.withValues(alpha: 0.1),
+              color: PremiumTokens.darkGreen.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.shopping_cart_outlined,
               size: 80,
-              color: DesignTokens.primaryOrange,
+              color: PremiumTokens.darkGreen,
             ),
           ),
           const SizedBox(height: DesignTokens.space24),
@@ -258,7 +259,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w600,
-              color: DesignTokens.neutralGrey900,
+              color: PremiumTokens.ink,
             ),
           ),
           const SizedBox(height: DesignTokens.space12),
@@ -266,7 +267,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             'Add some delicious items to get started',
             style: TextStyle(
               fontSize: 16,
-              color: DesignTokens.neutralGrey600,
+              color: PremiumTokens.muted,
             ),
             textAlign: TextAlign.center,
           ),
@@ -274,8 +275,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: DesignTokens.primaryOrange,
-              foregroundColor: DesignTokens.neutralWhite,
+              backgroundColor: PremiumTokens.darkGreen,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(
                 horizontal: DesignTokens.space32,
                 vertical: DesignTokens.space16,
@@ -307,11 +308,11 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         bottom: DesignTokens.space16,
       ),
       decoration: const BoxDecoration(
-        color: DesignTokens.neutralWhite,
+        color: PremiumTokens.darkGreen,
         border: Border(
           bottom: BorderSide(
-            color: DesignTokens.neutralGrey200,
-            width: 1,
+            color: PremiumTokens.gold,
+            width: 2,
           ),
         ),
       ),
@@ -321,7 +322,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             onPressed: () => Navigator.pop(context),
             icon: const Icon(
               Icons.arrow_back_ios,
-              color: DesignTokens.neutralGrey900,
+              color: Colors.white,
             ),
           ),
           const Expanded(
@@ -330,7 +331,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
-                color: DesignTokens.neutralGrey900,
+                color: Colors.white,
               ),
               textAlign: TextAlign.center,
             ),
@@ -341,15 +342,15 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
               vertical: DesignTokens.space8,
             ),
             decoration: BoxDecoration(
-              color: DesignTokens.primaryOrange.withValues(alpha: 0.1),
+              color: PremiumTokens.gold.withValues(alpha: 0.22),
               borderRadius: BorderRadius.circular(DesignTokens.radiusXLarge),
             ),
             child: Text(
               '${cart.itemCount} items',
               style: const TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: DesignTokens.primaryOrange,
+                fontWeight: FontWeight.w700,
+                color: PremiumTokens.goldTint,
               ),
             ),
           ),
@@ -416,10 +417,10 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     return Container(
       padding: const EdgeInsets.all(DesignTokens.space20),
       decoration: const BoxDecoration(
-        color: DesignTokens.neutralWhite,
+        color: Colors.white,
         border: Border(
           top: BorderSide(
-            color: DesignTokens.neutralGrey200,
+            color: PremiumTokens.goldCreamBorder,
             width: 1,
           ),
         ),
@@ -558,7 +559,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                         style: TextStyle(
                           color: _appliedPromoCode.isEmpty
                               ? Colors.red
-                              : Colors.green,
+                              : PremiumTokens.success,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -652,7 +653,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           style: TextStyle(
             fontSize: isTotal ? 18 : 16,
             fontWeight: isTotal ? FontWeight.w700 : FontWeight.w500,
-            color: DesignTokens.neutralGrey900,
+            color: PremiumTokens.ink,
           ),
         ),
         Text(
@@ -661,10 +662,10 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             fontSize: isTotal ? 18 : 16,
             fontWeight: isTotal ? FontWeight.w700 : FontWeight.w600,
             color: isDiscount
-                ? DesignTokens.successGreen
+                ? PremiumTokens.success
                 : isTotal
-                    ? DesignTokens.primaryOrange
-                    : DesignTokens.neutralGrey900,
+                    ? PremiumTokens.darkGreen
+                    : PremiumTokens.ink,
           ),
         ),
       ],
@@ -683,11 +684,12 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             ? null
             : _navigateToPayment,
         style: ElevatedButton.styleFrom(
-          backgroundColor: DesignTokens.primaryOrange,
-          foregroundColor: DesignTokens.neutralWhite,
+          backgroundColor: PremiumTokens.darkGreen,
+          foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: DesignTokens.space16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DesignTokens.radiusXLarge),
+            borderRadius: BorderRadius.circular(PremiumTokens.buttonRadius),
+            side: const BorderSide(color: PremiumTokens.gold),
           ),
           elevation: DesignTokens.elevationMedium,
         ),
@@ -1208,13 +1210,13 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           'Remove Item',
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: DesignTokens.neutralGrey900,
+            color: PremiumTokens.ink,
           ),
         ),
         content: Text(
           'Are you sure you want to remove ${cartItem.title} from your cart?',
           style: const TextStyle(
-            color: DesignTokens.neutralGrey600,
+            color: PremiumTokens.muted,
           ),
         ),
         actions: [
@@ -1223,7 +1225,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             child: const Text(
               'Cancel',
               style: TextStyle(
-                color: DesignTokens.neutralGrey600,
+                color: PremiumTokens.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1246,7 +1248,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: DesignTokens.errorRed,
-              foregroundColor: DesignTokens.neutralWhite,
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
               ),

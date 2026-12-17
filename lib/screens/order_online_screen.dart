@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/design_tokens.dart';
+import '../theme/premium_tokens.dart';
 import '../providers/cart_provider.dart';
 import '../models/menu_item.dart';
 import '../widgets/enhanced_menu_item_card.dart';
@@ -80,7 +81,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const StoreCountdownBanner(),
-            const Text('🏪 Pickup - 15-20 mins', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const Text('🏪 Pickup - 15-20 mins', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: PremiumTokens.darkGreen)),
             const SizedBox(height: 12),
             const SizedBox(height: 12),
             if (_selectedDeliveryType == 'delivery')
@@ -132,17 +133,17 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             Column(mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800,
-                    color: selected ? Colors.white : const Color(0xFF5B463E))),
+                    color: selected ? Colors.white : const Color(0xFF2F4238))),
                 Text(sub, style: TextStyle(fontSize: 11,
-                    color: selected ? Colors.white70 : const Color(0xFF8A7A72))),
+                    color: selected ? Colors.white70 : const Color(0xFF7A8A80))),
               ]),
           ]))));
     }
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: const Color(0xFFFFF8F5),
+      decoration: BoxDecoration(color: const Color(0xFFFFFFFF),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0xFFF0D9CF))),
+          border: Border.all(color: const Color(0xFFE3D5B8))),
       child: Row(children: [
         pill('🛵', 'Delivery', '30-45 mins', 'delivery'),
         const SizedBox(width: 8),
@@ -156,7 +157,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
     
     return Container(
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFE8DDD5))),
+          border: Border.all(color: const Color(0xFFE3D5B8))),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -166,7 +167,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
               children: [
                 const Icon(
                   Icons.location_on,
-                  color: DesignTokens.primaryOrange,
+                  color: PremiumTokens.darkGreen,
                   size: 20,
                 ),
                 const SizedBox(width: DesignTokens.space8),
@@ -175,7 +176,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: DesignTokens.neutralGrey800,
+                    color: PremiumTokens.ink,
                   ),
                 ),
                 const Spacer(),
@@ -208,7 +209,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             Row(
               children: [
                 const Text('Address Type',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF5B463E))),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF2F4238))),
                 const SizedBox(width: 12),
                 _AddressTypeChip(
                   label: 'Home',
@@ -248,12 +249,12 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             Container(
               padding: const EdgeInsets.all(DesignTokens.space8),
               decoration: BoxDecoration(
-                color: DesignTokens.primaryOrange.withValues(alpha: 0.1),
+                color: PremiumTokens.darkGreen.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(DesignTokens.radiusSmall),
               ),
               child: const Icon(
                 Icons.schedule,
-                color: DesignTokens.primaryOrange,
+                color: PremiumTokens.darkGreen,
                 size: 20,
               ),
             ),
@@ -265,7 +266,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                   'Estimated Time',
                   style: TextStyle(
                     fontSize: 14,
-                    color: DesignTokens.neutralGrey600,
+                    color: PremiumTokens.muted,
                   ),
                 ),
                 const SizedBox(height: DesignTokens.space4),
@@ -274,7 +275,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: DesignTokens.neutralGrey800,
+                    color: PremiumTokens.ink,
                   ),
                 ),
               ],
@@ -289,19 +290,19 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
     return Consumer<CartProvider>(builder: (context, cart, _) {
       final items = cart.items.values.toList();
       return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+        decoration: PremiumTokens.cardDecoration(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Text('🍽️', style: TextStyle(fontSize: 18)), const SizedBox(width: 8),
             Expanded(child: Text('Order Items${cart.itemCount > 0 ? ' (${cart.itemCount})' : ''}',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E)))),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A)))),
             TextButton(onPressed: () {
                 if (widget.onBrowseMenu != null) { widget.onBrowseMenu!(); }
                 else { Navigator.pushNamed(context, '/homeScreen'); }
               }, child: const Text('Browse Menu')),
           ]),
           const Text('Browse the menu and add items. They will show here.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF735A52))),
+              style: TextStyle(fontSize: 12, color: Color(0xFF5F6F66))),
           if (items.isEmpty)
             const Padding(padding: EdgeInsets.only(top: 8),
               child: Text('No items selected yet.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)))
@@ -318,7 +319,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             const Divider(),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
-              Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB63D12))),
+              Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
             ]),
           ],
         ]));
@@ -329,14 +330,14 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   Widget _buildRewardsSection() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+      decoration: PremiumTokens.cardDecoration(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('🎁 Rewards, Gift Card & Promo',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
         const SizedBox(height: 6),
         if (uid == null)
           const Text('Sign in to see rewards, gift card and promo codes.',
-              style: TextStyle(fontSize: 13, color: Color(0xFF735A52)))
+              style: TextStyle(fontSize: 13, color: Color(0xFF5F6F66)))
         else ...[
           StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance.collection('user_loyalty_data').doc(uid).snapshots(),
@@ -365,7 +366,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             builder: (context, snap) {
               final docs = snap.data?.docs ?? const [];
               if (docs.isEmpty) return const Text('No promo codes available.',
-                  style: TextStyle(fontSize: 13, color: Color(0xFF735A52)));
+                  style: TextStyle(fontSize: 13, color: Color(0xFF5F6F66)));
               return Wrap(spacing: 8, runSpacing: 8, children: docs.map((d) {
                 final data = d.data();
                 final code = data['code']?.toString() ?? '';
@@ -380,7 +381,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             }),
           const Padding(padding: EdgeInsets.only(top: 6),
             child: Text('Apply rewards, gift card and promo at checkout.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF735A52)))),
+                style: TextStyle(fontSize: 12, color: Color(0xFF5F6F66)))),
         ],
       ]));
   }
@@ -391,14 +392,14 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
 
         return Container(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE7C7BE), width: 1.5), borderRadius: BorderRadius.circular(16)),
+          decoration: PremiumTokens.cardDecoration(),
           child: Padding(
             padding: EdgeInsets.zero,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('🧾 Order Summary',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF2E211E))),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
                 const SizedBox(height: DesignTokens.space12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -407,14 +408,14 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                       '${cart.totalItems} items',
                       style: const TextStyle(
                         fontSize: 14,
-                        color: DesignTokens.neutralGrey600,
+                        color: PremiumTokens.muted,
                       ),
                     ),
                     Text(
                       'A\$${cart.totalAmount.toStringAsFixed(2)}',
                       style: const TextStyle(
                         fontSize: 14,
-                        color: DesignTokens.neutralGrey800,
+                        color: PremiumTokens.ink,
                       ),
                     ),
                   ],
@@ -428,14 +429,14 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                         'Delivery Fee:',
                         style: TextStyle(
                           fontSize: 14,
-                          color: DesignTokens.neutralGrey600,
+                          color: PremiumTokens.muted,
                         ),
                       ),
                       Text(
                         'A\$40.00',
                         style: TextStyle(
                           fontSize: 14,
-                          color: DesignTokens.neutralGrey800,
+                          color: PremiumTokens.ink,
                         ),
                       ),
                     ],
@@ -451,7 +452,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: DesignTokens.neutralGrey800,
+                        color: PremiumTokens.ink,
                       ),
                     ),
                     Text(
@@ -459,7 +460,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: DesignTokens.primaryOrange,
+                        color: PremiumTokens.darkGreen,
                       ),
                     ),
                   ],
@@ -470,8 +471,8 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                   child: ElevatedButton(
                     onPressed: _canProceedToCheckout() ? _proceedToCheckout : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: DesignTokens.primaryOrange,
-                      foregroundColor: DesignTokens.neutralWhite,
+                      backgroundColor: PremiumTokens.darkGreen,
+                      foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         vertical: DesignTokens.space16,
                       ),
@@ -558,8 +559,8 @@ class _DeliveryOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foregroundColor = isSelected
-        ? DesignTokens.primaryOrange
-        : DesignTokens.neutralGrey800;
+        ? PremiumTokens.darkGreen
+        : PremiumTokens.ink;
 
     return GestureDetector(
       onTap: onTap,
@@ -572,13 +573,13 @@ class _DeliveryOptionCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: isSelected
-              ? DesignTokens.primaryOrange.withValues(alpha: 0.1)
-              : DesignTokens.neutralWhite,
+              ? PremiumTokens.darkGreen.withValues(alpha: 0.1)
+              : Colors.white,
           borderRadius: BorderRadius.circular(DesignTokens.radiusXLarge),
           border: Border.all(
             color: isSelected
-                ? DesignTokens.primaryOrange
-                : DesignTokens.neutralGrey300,
+                ? PremiumTokens.darkGreen
+                : PremiumTokens.goldCreamBorder,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -588,8 +589,8 @@ class _DeliveryOptionCard extends StatelessWidget {
             Icon(
               icon,
               color: isSelected
-                  ? DesignTokens.primaryOrange
-                  : DesignTokens.neutralGrey600,
+                  ? PremiumTokens.darkGreen
+                  : PremiumTokens.muted,
               size: 30,
             ),
             const SizedBox(width: DesignTokens.space12),
@@ -615,7 +616,7 @@ class _DeliveryOptionCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: DesignTokens.neutralGrey600,
+                      color: PremiumTokens.muted,
                     ),
                   ),
                 ],
@@ -649,10 +650,10 @@ class _AddressTypeChip extends StatelessWidget {
           vertical: DesignTokens.space8,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF173D2A) : const Color(0xFFF1E9E2),
+          color: isSelected ? const Color(0xFF173D2A) : const Color(0xFFF3EAD3),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: isSelected ? const Color(0xFF173D2A) : const Color(0xFFE0D2C6),
+            color: isSelected ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8),
           ),
         ),
         child: Text(
@@ -660,7 +661,7 @@ class _AddressTypeChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? Colors.white : const Color(0xFF5B463E),
+            color: isSelected ? Colors.white : const Color(0xFF2F4238),
           ),
         ),
       ),
