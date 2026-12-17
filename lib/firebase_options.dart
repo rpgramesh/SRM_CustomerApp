@@ -44,8 +44,8 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAHAsf51D0A407EklG1bs-5wA7EbyfNFg0',
-    appId: '1:679661724443:web:b10c36dc4bc0a290dfe9be',
+    apiKey: 'AIzaSyD8Se5b8XWI1yeh4IS2fUfvI-1NpJCISZY',
+    appId: '1:679661724443:web:cbc0c7fcab0e226bdfe9be',
     messagingSenderId: '679661724443',
     projectId: 'delhinightsapps',
     authDomain: 'delhinightsapps.firebaseapp.com',
