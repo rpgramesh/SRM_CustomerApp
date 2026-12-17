@@ -1,5 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+class MenuVariant {
+  final String label;
+  final double price;
+  const MenuVariant({required this.label, required this.price});
+}
+
 class MenuItem {
   final String id;
   final String name;
@@ -12,6 +18,7 @@ class MenuItem {
   final bool inStock;
   final bool isRecommended;
   final bool hasOffer;
+  final List<MenuVariant> variants;
 
   MenuItem({
     required this.id,
@@ -25,7 +32,27 @@ class MenuItem {
     this.inStock = true,
     this.isRecommended = false,
     this.hasOffer = false,
+    this.variants = const [],
   });
+
+  bool get hasVariants => variants.isNotEmpty;
+
+  /// A cart-ready copy for one chosen variant, e.g. Roasted Kalakand (500g).
+  MenuItem withVariant(MenuVariant variant) {
+    return MenuItem(
+      id: '${id}_${variant.label}',
+      name: '$name (${variant.label})',
+      description: description,
+      price: variant.price,
+      imageUrl: imageUrl,
+      category: category,
+      isSpicy: isSpicy,
+      isVegetarian: isVegetarian,
+      inStock: inStock,
+      isRecommended: isRecommended,
+      hasOffer: hasOffer,
+    );
+  }
 
   factory MenuItem.fromJson(Map<String, dynamic> json) {
     return MenuItem(

@@ -246,7 +246,9 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-          'A\$${widget.item.price.toStringAsFixed(2)}',
+          widget.item.hasVariants
+              ? 'A\$${widget.item.variants.first.price.toStringAsFixed(2)} - A\$${widget.item.variants.last.price.toStringAsFixed(2)}'
+              : 'A\$${widget.item.price.toStringAsFixed(2)}',
           maxLines: 1,
           style: const TextStyle(
             fontSize: 13,
@@ -262,10 +264,62 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     );
   }
 
+  int _variantQuantity(CartProvider cart) {
+    var total = cart.items[widget.item.id]?.quantity ?? 0;
+    for (final variant in widget.item.variants) {
+      total += cart.items['${widget.item.id}_${variant.label}']?.quantity ?? 0;
+    }
+    return total;
+  }
+
+  void _showVariantPicker(BuildContext context, CartProvider cart) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.item.name,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                const Text('Choose size',
+                    style: TextStyle(color: Color(0xFF8A7A72))),
+                const SizedBox(height: 12),
+                for (final variant in widget.item.variants)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(variant.label,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    trailing: Text(
+                        'A\$${variant.price.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFFF4F1A))),
+                    onTap: () {
+                      cart.addItem(widget.item.withVariant(variant));
+                      Navigator.pop(sheetContext);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildAddToCartButton(BuildContext context) {
     return Consumer<CartProvider>(
       builder: (context, cart, child) {
-        final quantity = cart.items[widget.item.id]?.quantity ?? 0;
+        final quantity = _variantQuantity(cart);
 
         return AnimatedSwitcher(
           duration: DesignTokens.durationFast,
@@ -274,7 +328,9 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                   key: const ValueKey('add'),
                   height: 36,
                   child: ElevatedButton(
-                    onPressed: () => cart.addItem(widget.item),
+                    onPressed: () => widget.item.hasVariants
+                        ? _showVariantPicker(context, cart)
+                        : cart.addItem(widget.item),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: DesignTokens.primaryOrange,
                       foregroundColor: DesignTokens.neutralWhite,
@@ -308,7 +364,19 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
         children: [
           _buildQuantityButton(
             icon: Icons.remove,
-            onPressed: () => cart.decreaseQuantity(widget.item.id),
+            onPressed: () {
+              if (widget.item.hasVariants) {
+                for (final variant in widget.item.variants.reversed) {
+                  final variantId = '${widget.item.id}_${variant.label}';
+                  if ((cart.items[variantId]?.quantity ?? 0) > 0) {
+                    cart.decreaseQuantity(variantId);
+                    break;
+                  }
+                }
+              } else {
+                cart.decreaseQuantity(widget.item.id);
+              }
+            },
           ),
           Container(
             constraints: const BoxConstraints(minWidth: 20),
@@ -324,7 +392,9 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
           ),
           _buildQuantityButton(
             icon: Icons.add,
-            onPressed: () => cart.addItem(widget.item),
+            onPressed: () => widget.item.hasVariants
+                ? _showVariantPicker(context, cart)
+                : cart.addItem(widget.item),
           ),
         ],
       ),

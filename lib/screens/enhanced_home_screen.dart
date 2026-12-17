@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/truganina_menu.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:provider/provider.dart';
@@ -45,14 +46,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   final OfferService _offerService = OfferService();
 
   int? _scannedTable;
-  final List<String> _categories = [
-    'All',
-    'Starters',
-    'Main Course',
-    'Rice',
-    'Breads',
-    'Desserts',
-  ];
+  final List<String> _categories = TruganinaMenu.categories;
 
   @override
   void initState() {
@@ -77,17 +71,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   }
 
   Future<List<MenuItem>> _getMenuItems() async {
-    // Real menu data from MenuItem.dummyItems, with the prices as listed
-    // there (Butter Chicken A$19, Samosa A$9, and so on - nothing invented).
-    // DishImage resolves every item to a bundled SVG, a mapped fallback
-    // (Goat Vindaloo -> lamb_madras.svg, Palak Paneer -> paneer_tikka.svg,
-    // Gulab Jamun -> real/dessert.jpg) or a warm gradient, so no dish
-    // ever shows a broken-image icon. Items with no usable image at all
-    // are left out.
-    return MenuItem.dummyItems
-        .where((item) =>
-            DishImage.resolveLocalAsset(item.imageUrl, item.name) != null)
-        .toList();
+    // Real Truganina menu extracted from delhinights.au (180 items).
+    return TruganinaMenu.items;
   }
 
   @override
@@ -579,11 +564,12 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   Widget _buildCategoryChips() {
     const categoryImages = {
       'All': '🍽️',
-      'Starters': '🥟',
-      'Main Course': '🍛',
-      'Rice': '🍚',
-      'Breads': '🫓',
-      'Desserts': '🍰',
+      'Sweets': '🍰',
+      'Tiffin Curries': '🍛',
+      'Tiffin Packs': '🍱',
+      'Jumbo Packs': '🍲',
+      'Bulk Packs': '📦',
+      'Snacks': '🥨',
     };
     return Container(
       height: 82,
