@@ -1,223 +1,58 @@
 import 'package:flutter/material.dart';
-import 'package:restaurant_app/const/colors.dart';
+import 'package:restaurant_app/screens/notifications_screen.dart';
+import 'package:restaurant_app/screens/order_history_screen.dart';
+import 'package:restaurant_app/screens/payment_methods_screen.dart';
 import 'package:restaurant_app/screens/screens_1/aboutScreen.dart';
 import 'package:restaurant_app/screens/screens_1/inboxScreen.dart';
-import 'package:restaurant_app/screens/screens_1/myOrderScreen.dart';
-import 'package:restaurant_app/screens/screens_1/notificationScreen.dart';
-import 'package:restaurant_app/screens/screens_1/paymentScreen.dart';
-import 'package:restaurant_app/utils/helper.dart';
+import 'package:restaurant_app/widgets/premium_header_bar.dart';
 import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
 
 class MoreScreen extends StatelessWidget {
-  static const routeName = "/moreScreen";
-
+  static const routeName = '/moreScreen';
   const MoreScreen({super.key});
   @override
   Widget build(BuildContext context) {
+    final items = <(String, String, String, Widget)>[
+      ('💳', 'Payment Details', 'Cards, gift cards and payment options', const PaymentMethodsScreen()),
+      ('🛍️', 'My Orders', 'Pickup orders and table reservations', const OrderHistoryScreen()),
+      ('🔔', 'Notifications', 'Order updates, offers and rewards', const NotificationsScreen()),
+      ('✉️', 'Inbox', 'Messages from Delhi Nights', const InboxScreen()),
+      ('ℹ️', 'About Us', 'Delhi Nights story and store details', const AboutScreen()),
+    ];
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Container(
-              height: Helper.getScreenHeight(context),
-              width: Helper.getScreenWidth(context),
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: SingleChildScrollView(
-                child: Column(children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        "More",
-                        style: Helper.getTheme(context).headlineMedium,
-                      ),
-                      Image.asset(
-                        Helper.getAssetName("cart.png", "virtual"),
-                      ),
-                    ],
-                  ),
-                  SizedBox(
-                    height: 20,
-                  ),
-                  MoreCard(
-                    image: Image.asset(
-                      Helper.getAssetName("income.png", "virtual"),
-                    ),
-                    name: "Payment Details",
-                    handler: () {
-                      Navigator.of(context).pushNamed(PaymentScreen.routeName);
-                    },
-                  ),
-                  SizedBox(
-                    height: 10,
-                  ),
-                  MoreCard(
-                    image: Image.asset(
-                      Helper.getAssetName("shopping_bag.png", "virtual"),
-                    ),
-                    name: "My Orders",
-                    handler: () {
-                      Navigator.of(context).pushNamed(MyOrderScreen.routeName);
-                    },
-                  ),
-                  SizedBox(
-                    height: 10,
-                  ),
-                  MoreCard(
-                    image: Image.asset(
-                      Helper.getAssetName("noti.png", "virtual"),
-                    ),
-                    name: "Notifications",
-                    isNoti: true,
-                    handler: () {
-                      Navigator.of(context)
-                          .pushNamed(NotificationScreen.routeName);
-                    },
-                  ),
-                  SizedBox(
-                    height: 10,
-                  ),
-                  MoreCard(
-                    image: Image.asset(
-                      Helper.getAssetName("mail.png", "virtual"),
-                    ),
-                    name: "Inbox",
-                    handler: () {
-                      Navigator.of(context).pushNamed(InboxScreen.routeName);
-                    },
-                  ),
-                  SizedBox(
-                    height: 10,
-                  ),
-                  MoreCard(
-                    image: Image.asset(
-                      Helper.getAssetName("info.png", "virtual"),
-                    ),
-                    name: "About Us",
-                    handler: () {
-                      Navigator.of(context).pushNamed(AboutScreen.routeName);
-                    },
-                  ),
-                  SizedBox(
-                    height: 10,
-                  ),
-                ]),
-              ),
+      backgroundColor: const Color(0xFFFFF8F7),
+      appBar: const PremiumHeaderBar(title: 'More'),
+      bottomNavigationBar: const CustomNavBar(more: true),
+      body: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, i) {
+          final (emoji, title, subtitle, page) = items[i];
+          return Material(
+            color: Colors.white, borderRadius: BorderRadius.circular(20),
+            elevation: 2, shadowColor: const Color(0x22000000),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+              child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
+                Container(width: 56, height: 56,
+                  decoration: const BoxDecoration(shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: [Color(0xFF173D2A), Color(0xFF1E5631)])),
+                  alignment: Alignment.center,
+                  child: Text(emoji, style: const TextStyle(fontSize: 26,
+                    fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji']))),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF211B18))),
+                  const SizedBox(height: 3),
+                  Text(subtitle, style: const TextStyle(color: Color(0xFF817772))),
+                ])),
+                const Icon(Icons.chevron_right, color: Color(0xFFFF4B0A)),
+              ])),
             ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            child: CustomNavBar(
-              more: true,
-            ),
-          )
-        ],
-      ),
-    );
-  }
-}
-
-class MoreCard extends StatelessWidget {
-  const MoreCard({
-    super.key,
-    required String name,
-    required Image image,
-    bool isNoti = false,
-    required Function handler,
-  })  : _name = name,
-        _image = image,
-        _isNoti = isNoti,
-        _handler = handler;
-
-  final String _name;
-  final Image _image;
-  final bool _isNoti;
-  final Function _handler;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _handler(),
-      child: SizedBox(
-        height: 70,
-        width: double.infinity,
-        child: Stack(
-          children: [
-            Container(
-              height: double.infinity,
-              width: double.infinity,
-              margin: const EdgeInsets.only(
-                right: 20,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              decoration: ShapeDecoration(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                color: AppColor.placeholderBg,
-              ),
-              child: Row(
-                children: [
-                  Container(
-                      width: 50,
-                      height: 50,
-                      decoration: ShapeDecoration(
-                        shape: CircleBorder(),
-                        color: AppColor.placeholder,
-                      ),
-                      child: _image),
-                  SizedBox(
-                    width: 10,
-                  ),
-                  Text(
-                    _name,
-                    style: TextStyle(
-                      color: AppColor.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                height: 30,
-                width: 30,
-                decoration: ShapeDecoration(
-                  shape: CircleBorder(),
-                  color: AppColor.placeholderBg,
-                ),
-                child: Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: AppColor.secondary,
-                  size: 17,
-                ),
-              ),
-            ),
-            if (_isNoti)
-              Align(
-                alignment: Alignment.centerRight,
-                child: Container(
-                  height: 20,
-                  width: 20,
-                  margin: const EdgeInsets.only(
-                    right: 50,
-                  ),
-                  decoration: ShapeDecoration(
-                    shape: CircleBorder(),
-                    color: Colors.red,
-                  ),
-                  child: Center(
-                    child: Text(
-                      "15",
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ),
-              )
-          ],
-        ),
+          );
+        },
       ),
     );
   }

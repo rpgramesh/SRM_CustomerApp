@@ -1,170 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:restaurant_app/const/colors.dart';
-import 'package:restaurant_app/utils/helper.dart';
-import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
-
+import 'package:restaurant_app/screens/notifications_screen.dart';
+import 'package:restaurant_app/widgets/premium_header_bar.dart';
 class InboxScreen extends StatelessWidget {
-  static const routeName = "/inboxScreen";
-
+  static const routeName = '/inboxScreen';
   const InboxScreen({super.key});
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                        },
-                        icon: Icon(Icons.arrow_back_ios_rounded),
-                      ),
-                      Expanded(
-                        child: Text(
-                          "Inbox",
-                          style: Helper.getTheme(context).headlineMedium,
-                        ),
-                      ),
-                      Image.asset(
-                        Helper.getAssetName("cart.png", "virtual"),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  height: 30,
-                ),
-                MailCard(
-                  title: "MealMonkey Promotions",
-                  description:
-                      "Lorem Ipsum dolor sit amet,consectetur adipiscing elit, sed do eiusmod tempor ",
-                  time: "6th July",
-                ),
-                MailCard(
-                  title: "MealMonkey Promotions",
-                  description:
-                      "Lorem Ipsum dolor sit amet,consectetur adipiscing elit, sed do eiusmod tempor ",
-                  time: "6th July",
-                  color: AppColor.placeholderBg,
-                ),
-                MailCard(
-                  title: "MealMonkey Promotions",
-                  description:
-                      "Lorem Ipsum dolor sit amet,consectetur adipiscing elit, sed do eiusmod tempor ",
-                  time: "6th July",
-                ),
-                MailCard(
-                  title: "MealMonkey Promotions",
-                  description:
-                      "Lorem Ipsum dolor sit amet,consectetur adipiscing elit, sed do eiusmod tempor ",
-                  time: "6th July",
-                  color: AppColor.placeholderBg,
-                ),
-                MailCard(
-                  title: "MealMonkey Promotions",
-                  description:
-                      "Lorem Ipsum dolor sit amet,consectetur adipiscing elit, sed do eiusmod tempor ",
-                  time: "6th July",
-                ),
-                MailCard(
-                  title: "MealMonkey Promotions",
-                  description:
-                      "Lorem Ipsum dolor sit amet,consectetur adipiscing elit, sed do eiusmod tempor ",
-                  time: "6th July",
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            child: CustomNavBar(
-              menu: true,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class MailCard extends StatelessWidget {
-  const MailCard({
-    super.key,
-    required String time,
-    required String title,
-    required String description,
-    Color color = Colors.white,
-  })  : _time = time,
-        _title = title,
-        _description = description,
-        _color = color;
-
-  final String _time;
-  final String _title;
-  final String _description;
-  final Color _color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 80,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: _color,
-        border: Border(
-          bottom: BorderSide(
-            color: AppColor.placeholder,
-            width: 0.5,
-          ),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            backgroundColor: AppColor.orange,
-            radius: 5,
-          ),
-          SizedBox(
-            width: 20,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _title,
-                  style: TextStyle(
-                    color: AppColor.primary,
-                  ),
-                ),
-                SizedBox(height: 5),
-                Text(_description),
-              ],
-            ),
-          ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                _time,
-                style: TextStyle(
-                  fontSize: 10,
-                ),
-              ),
-              Image.asset(Helper.getAssetName("star.png", "virtual"))
-            ],
-          ),
-        ],
-      ),
+      backgroundColor: const Color(0xFFFFF8F7),
+      appBar: const PremiumHeaderBar(title: 'Inbox'),
+      body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('✉️', style: TextStyle(fontSize: 64, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+        const SizedBox(height: 16),
+        const Text('No messages yet', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        const Text('Order updates and offers appear in Notifications.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF817772))),
+        const SizedBox(height: 20),
+        FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF4B0A)), child: const Text('Open Notifications')),
+      ]))),
     );
   }
 }

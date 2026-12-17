@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../widgets/premium_header_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
@@ -62,7 +63,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final user = context.watch<AuthProvider>().user;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, foregroundColor: const Color(0xFF30221E), centerTitle: true, title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: const PremiumHeaderBar(title: 'Notifications'),
       body: user == null
           ? const Center(child: Text('Sign in to view notifications.'))
           : StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(

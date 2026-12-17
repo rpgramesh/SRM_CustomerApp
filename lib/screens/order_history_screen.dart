@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/services/order_service.dart';
+import '../widgets/premium_header_bar.dart';
 
 class OrderHistoryScreen extends StatelessWidget {
   const OrderHistoryScreen({super.key});
@@ -18,13 +19,7 @@ class OrderHistoryScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: _canvas,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: _ink,
-        elevation: 0,
-        title: const Text('Order History', style: TextStyle(fontWeight: FontWeight.w800)),
-        centerTitle: true,
-      ),
+      appBar: const PremiumHeaderBar(title: 'My Orders'),
       body: userId == null
           ? _buildSignInPrompt(context)
           : StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
