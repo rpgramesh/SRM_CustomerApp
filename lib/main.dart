@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_performance/firebase_performance.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:restaurant_app/firebase_options.dart';
 import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/providers/auth_provider.dart';
@@ -45,6 +48,10 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     print('Firebase initialized successfully');
+    if (!kIsWeb) {
+      FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+      await FirebasePerformance.instance.setPerformanceCollectionEnabled(true);
+    }
   } catch (e) {
     print('Error during initialization: $e');
     return;
