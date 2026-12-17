@@ -5,6 +5,8 @@ import '../providers/favorites_provider.dart';
 import '../providers/cart_provider.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/enhanced_menu_item_card.dart';
+import '../widgets/premium_header_bar.dart';
+import '../widgets/widgets_1/customNavBar.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -27,36 +29,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
-      appBar: AppBar(
-        title: const Text(
-          'My Favorites',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: DesignTokens.neutralGrey900,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(
-          color: DesignTokens.neutralGrey900,
-        ),
-        actions: [
-          Consumer<FavoritesProvider>(
-            builder: (context, favoritesProvider, child) {
-              if (favoritesProvider.favoriteCount > 0) {
-                return IconButton(
-                  icon: const Icon(Icons.clear_all),
-                  onPressed: () =>
-                      _showClearFavoritesDialog(context, favoritesProvider),
-                  tooltip: 'Clear all favorites',
-                );
-              }
-              return const SizedBox.shrink();
-            },
-          ),
-        ],
-      ),
+      bottomNavigationBar: const CustomNavBar(),
+      appBar: const PremiumHeaderBar(showBack: true, title: 'My Favorites'),
       body: Consumer<FavoritesProvider>(
         builder: (context, favoritesProvider, child) {
           if (favoritesProvider.isRestoringSavedFavorites) {
