@@ -306,7 +306,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
             'Duration: ${_durationMinutes ~/ 60}${_durationMinutes % 60 == 30 ? '.5' : ''} hour(s), ends ${TimeOfDay.fromDateTime(endWhen).format(context)}\n'
             'Pre-order items: ${items.length}\n'
             'Payable: A\$${_payable(cart.totalAmount).toStringAsFixed(2)}\n'
-            'Payment: ${_paymentMethod == 'pay_now' ? 'Pay Now' : _paymentMethod == 'cash' ? 'Pay by Cash' : 'Pay at Counter'}'),
+            'Payment: ${_paymentMethod == 'pay_now' ? 'Pay Now' : 'Pay at Counter'}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm booking')),
@@ -332,7 +332,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
           paymentIntentId = 'discount_covered';
         } else if (cart.totalAmount <= 0) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Add pre-order items first, or choose Pay by Cash / Pay at Counter.')));
+              content: Text('Add pre-order items first, or choose Pay at Counter.')));
           return;
         }
         final result = await Navigator.push<Object?>(context, MaterialPageRoute(
@@ -764,8 +764,6 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
             Wrap(spacing: 8, runSpacing: 8, children: [
               ChoiceChip(label: const Text('Pay Now'), selected: _paymentMethod == 'pay_now',
                   onSelected: (_) => setState(() => _paymentMethod = 'pay_now')),
-              ChoiceChip(label: const Text('Pay by Cash'), selected: _paymentMethod == 'cash',
-                  onSelected: (_) => setState(() => _paymentMethod = 'cash')),
               ChoiceChip(label: const Text('Pay at Counter'), selected: _paymentMethod == 'counter',
                   onSelected: (_) => setState(() => _paymentMethod = 'counter')),
             ]),
