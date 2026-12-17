@@ -24,7 +24,7 @@ class AboutScreen extends StatelessWidget {
           ])),
         const SizedBox(height: 16),
         const _AboutCard('🍛', 'Our Food', 'Fresh curries, biryani, snacks, sweets and party packs made for pickup and table reservations.'),
-        const _AboutCard('🎁', 'Rewards', 'Earn 1 point for every A$1 spent. 200 points gives A$10 member money.'),
+        const _AboutCard('🎁', 'Rewards', 'Earn 1 point for every A\$1 spent. 200 points gives A\$10 member money.'),
         const _AboutCard('📍', 'Visit Us', 'Store address, opening hours and holiday status are shown live on the Home page.'),
       ]),
     );
