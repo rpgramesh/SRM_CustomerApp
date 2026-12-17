@@ -957,8 +957,12 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   }
 
   Widget _buildCustomNavBar() {
-    return const CustomNavBar(
-        home: true, menu: false, offer: false, profile: false, more: false);
+    return CustomNavBar(
+        home: true,
+        menu: _tabController.index == 0,
+        offer: _tabController.index == 3,
+        profile: false,
+        more: false);
   }
 
   void _navigateToCart() {

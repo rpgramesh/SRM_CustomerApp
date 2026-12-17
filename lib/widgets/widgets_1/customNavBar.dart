@@ -62,14 +62,8 @@ class CustomNavBar extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          menu
-                              ? Image.asset(
-                                  Helper.getAssetName(
-                                      "more_filled.png", "virtual"),
-                                )
-                              : Image.asset(
-                                  Helper.getAssetName("more.png", "virtual"),
-                                ),
+                          Icon(Icons.grid_view_rounded,
+                              color: menu ? AppColor.orange : Colors.grey, size: 24),
                           menu
                               ? Text("Menu",
                                   style: TextStyle(color: AppColor.orange))
@@ -87,14 +81,8 @@ class CustomNavBar extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          offer
-                              ? Image.asset(
-                                  Helper.getAssetName(
-                                      "bag_filled.png", "virtual"),
-                                )
-                              : Image.asset(
-                                  Helper.getAssetName("bag.png", "virtual"),
-                                ),
+                          Icon(Icons.local_offer_rounded,
+                              color: offer ? AppColor.orange : Colors.grey, size: 24),
                           offer
                               ? Text("Offers",
                                   style: TextStyle(color: AppColor.orange))
@@ -115,14 +103,8 @@ class CustomNavBar extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          profile
-                              ? Image.asset(
-                                  Helper.getAssetName(
-                                      "user_filled.png", "virtual"),
-                                )
-                              : Image.asset(
-                                  Helper.getAssetName("user.png", "virtual"),
-                                ),
+                          Icon(Icons.replay_rounded,
+                              color: profile ? AppColor.orange : Colors.grey, size: 24),
                           profile
                               ? Text("Reorder",
                                   style: TextStyle(color: AppColor.orange))
@@ -140,16 +122,10 @@ class CustomNavBar extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          Icon(Icons.more_horiz_rounded,
+                              color: more ? AppColor.orange : Colors.grey, size: 24),
                           more
-                              ? Image.asset(
-                                  Helper.getAssetName(
-                                      "menu_filled.png", "virtual"),
-                                )
-                              : Image.asset(
-                                  Helper.getAssetName("menu.png", "virtual"),
-                                ),
-                          more
-                              ? Text("Reorder",
+                              ? Text("More",
                                   style: TextStyle(color: AppColor.orange))
                               : Text("More"),
                         ],
