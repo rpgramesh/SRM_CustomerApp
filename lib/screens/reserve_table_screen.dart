@@ -42,6 +42,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
   int _rewardPoints = 0; bool _useMemberMoney = false;
   // Rewards/gift/promo live in cart checkout; hidden here for now.
   static const bool _showRewardsSection = false;
+  static const bool _showOrderSummary = false;
   double _giftBalance = 0; bool _useGiftCard = false;
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _giftDocs = [];
   double _promoDiscount(double subtotal) {
@@ -923,6 +924,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         TextFormField(controller: _specialRequestsController, decoration: _dec('Special Requests (Optional)', '📝'), maxLines: 2),
 
         const SizedBox(height: 12),
+        if (_showOrderSummary) ...[
         Consumer<CartProvider>(builder: (context, cart, _) {
           final subtotal = cart.totalAmount;
           return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
@@ -989,6 +991,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
               ]),
             ]));
         }),
+        ],
         const SizedBox(height: 12),
         Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))]),
