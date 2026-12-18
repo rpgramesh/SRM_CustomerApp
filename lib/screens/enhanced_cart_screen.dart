@@ -450,37 +450,74 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         ],
       ),
       child: SafeArea(
-        child: Column(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.58),
+          child: SingleChildScrollView(
+            child: Column(
           children: [
-            if (_rewardPoints >= LoyaltyService.pointsPerReward)
-              Material(
-                color: Colors.transparent,
-                child: SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Use \$10 member money'),
-                subtitle: Text(
-                    '200 of your $_rewardPoints reward points'),
-                value: _useMemberMoney,
-                onChanged: (v) => setState(() => _useMemberMoney = v),
+            const Row(children: [
+              Icon(Icons.card_giftcard, size: 20, color: Color(0xFF173D2A)),
+              SizedBox(width: 8),
+              Text('Rewards, Gift Card & Promo',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
+            ]),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: const Color(0xFFF7F3EF),
+                  borderRadius: BorderRadius.circular(14)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text('Rewards: $_rewardPoints points',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF22312A))),
+                  Text('${_rewardPoints > 200 ? 200 : _rewardPoints} / 200',
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF22312A))),
+                ]),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: (_rewardPoints / 200).clamp(0.0, 1.0),
+                    minHeight: 8,
+                    backgroundColor: const Color(0xFFE7DFD2),
+                    valueColor: const AlwaysStoppedAnimation(Color(0xFF173D2A)),
+                  ),
                 ),
-              )
-            else
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Rewards: $_rewardPoints points. '
-                  '${LoyaltyService.pointsToNextReward(_rewardPoints)} more for \$10 member money.',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
+                const SizedBox(height: 6),
+                Text(_rewardPoints >= LoyaltyService.pointsPerReward
+                        ? 'A\$10 member money ready.'
+                        : '${LoyaltyService.pointsToNextReward(_rewardPoints)} more for A\$10 member money.',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF5F6F66))),
+                if (_rewardPoints >= LoyaltyService.pointsPerReward)
+                  Material(
+                    color: Colors.transparent,
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Use \$10 member money'),
+                      subtitle: Text('200 of your $_rewardPoints reward points'),
+                      value: _useMemberMoney,
+                      activeThumbColor: const Color(0xFF173D2A),
+                      onChanged: (v) => setState(() => _useMemberMoney = v),
+                    ),
+                  ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Gift card balance', style: TextStyle(fontSize: 13, color: Color(0xFF33413A))),
+                Text('A\$${_giftBalance.toStringAsFixed(2)}',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF22312A))),
+              ]),
+            ),
             if (_giftBalance > 0)
               Material(
                 color: Colors.transparent,
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(
-                      'Use gift card balance A\$${_giftBalance.toStringAsFixed(2)}'),
+                  title: const Text('Use gift card balance'),
                   value: _useGiftCard,
+                  activeThumbColor: const Color(0xFF173D2A),
                   onChanged: (v) => setState(() => _useGiftCard = v),
                 ),
               ),
@@ -508,22 +545,35 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                       const Text('Available promo codes',
                           style: TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      Column(
                         children: [
                           for (final doc in docs)
-                            ActionChip(
-                              avatar: const Icon(Icons.local_offer, size: 16),
-                              label: Text(
-                                '${doc.data()['code']} - ${doc.data()['title'] ?? ''} '
-                                '(${((doc.data()['usageLimit'] as num?)?.toInt() ?? 1)}x per customer)',
-                              ),
-                              onPressed: () {
-                                _promoController.text =
-                                    doc.data()['code']?.toString() ?? '';
-                                _applyPromo(cart);
-                              },
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                  color: const Color(0xFFF3EAD3),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: const Color(0xFFE3D5B8))),
+                              child: Row(children: [
+                                const Icon(Icons.local_offer_outlined, size: 18, color: Color(0xFF173D2A)),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(
+                                  '${doc.data()['code']} — ${(doc.data()['title'] ?? '').toString().toUpperCase()}',
+                                  style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A)),
+                                )),
+                                TextButton(
+                                  onPressed: () {
+                                    _promoController.text =
+                                        doc.data()['code']?.toString() ?? '';
+                                    _applyPromo(cart);
+                                  },
+                                  style: TextButton.styleFrom(foregroundColor: const Color(0xFF173D2A),
+                                      textStyle: const TextStyle(fontWeight: FontWeight.w900)),
+                                  child: const Text('Apply'),
+                                ),
+                              ]),
                             ),
                         ],
                       ),
@@ -540,7 +590,14 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
                       labelText: 'Promo code',
-                      border: const OutlineInputBorder(),
+                      filled: true,
+                      fillColor: const Color(0xFFFBF8F1),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: Color(0xFFE3D5B8))),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: Color(0xFFE3D5B8))),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: Color(0xFF173D2A), width: 1.5)),
                       isDense: true,
                       suffixIcon: IconButton(
                         icon: const Icon(Icons.close),
@@ -561,6 +618,9 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: () => _applyPromo(cart),
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF173D2A),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   child: const Text('Apply'),
                 ),
               ],
@@ -603,6 +663,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
             const SizedBox(height: DesignTokens.space20),
             _buildCheckoutButton(cart, soldOutNames, storeClosed),
           ],
+            ),
+          ),
         ),
       ),
     );

@@ -546,7 +546,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
       decoration: PremiumTokens.cardDecoration(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Row(children: [
-          Icon(Icons.card_giftcard, size: 20, color: Color(0xFFB45309)),
+          Icon(Icons.card_giftcard, size: 20, color: Color(0xFF173D2A)),
           SizedBox(width: 8),
           Text('Rewards, Gift Card & Promo',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
