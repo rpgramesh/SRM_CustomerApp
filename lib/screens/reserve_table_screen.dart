@@ -982,7 +982,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         }),
         ],
         const SizedBox(height: 12),
-        Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        Container(width: double.infinity, padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(18), boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))]),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('💳 Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A))),
