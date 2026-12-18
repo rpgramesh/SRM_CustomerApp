@@ -857,10 +857,10 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
               Row(children: [
                 const Text('🍽️', style: _emojiStyle), const SizedBox(width: 8),
                 Expanded(child: Text('Pre-order Items${cart.itemCount > 0 ? ' (${cart.itemCount})' : ''}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A)))),
-                TextButton(onPressed: () {
+                ElevatedButton(onPressed: () {
                     if (widget.onBrowseMenu != null) { widget.onBrowseMenu!(); }
                     else { Navigator.pushNamed(context, '/homeScreen'); }
-                  }, style: TextButton.styleFrom(foregroundColor: const Color(0xFF9A7B1A), textStyle: const TextStyle(fontWeight: FontWeight.w800)), child: const Text('Browse Menu')),
+                  }, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, elevation: 0, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)), textStyle: const TextStyle(fontWeight: FontWeight.w800)), child: const Text('Browse Menu')),
               ]),
               const Text('Add items, we keep them ready when you arrive.',
                   style: TextStyle(fontSize: 12, color: Color(0xFF6B7A70))),
