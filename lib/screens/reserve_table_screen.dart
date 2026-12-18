@@ -308,7 +308,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         helpText: 'Select date - booking only during opening hours',
         builder: (context, child) =>
             Theme(data: _pickerTheme(context), child: child!));
-    if (picked != null) setState(() { _selectedDate = picked; _selectedTable = null; });
+    if (picked != null) setState(() { _selectedDate = picked; }); // keep selected table
   }
 
   Future<void> _selectTime() async {
@@ -401,7 +401,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     } catch (_) {
       // If store settings cannot be read here, submit still validates.
     }
-    if (mounted) setState(() { _selectedTime = picked; _selectedTable = null; });
+    if (mounted) setState(() { _selectedTime = picked; }); // keep selected table
   }
 
   Future<void> _applyPromo() async {
