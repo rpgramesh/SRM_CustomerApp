@@ -390,5 +390,12 @@ app.get('/payment-methods', async (req, res) => {
   }
 });
 
+app.use((req, res) => {
+  res.status(404).json({ error: 'Payment server route not found. Restart the payment server to load the latest version.' });
+});
+app.use((err, req, res, next) => {
+  res.status(500).json({ error: 'Payment server error.' });
+});
+
 const port = process.env.PORT || 4242;
 app.listen(port, () => {});
