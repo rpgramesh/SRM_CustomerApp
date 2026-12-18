@@ -20,6 +20,10 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _leafController;
   late final Animation<double> _leafSwing;
   late final Animation<double> _leafPulse;
+  late final Animation<double> _dFade;
+  late final Animation<double> _leafDraw;
+  late final Animation<double> _nFade;
+  late final Animation<double> _finalLogoFade;
 
   @override
   void initState() {
@@ -55,6 +59,18 @@ class _SplashScreenState extends State<SplashScreen>
     _leafPulse = Tween<double>(begin: 0.92, end: 1.10).animate(
       CurvedAnimation(parent: _leafController, curve: Curves.easeInOut),
     );
+    _dFade = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.05, 0.35, curve: Curves.easeOut)));
+    _leafDraw = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.32, 0.62, curve: Curves.easeOutBack)));
+    _nFade = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.58, 0.85, curve: Curves.easeOut)));
+    _finalLogoFade = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.82, 1.0, curve: Curves.easeInOut)));
     _controller.forward();
     Future<void>.delayed(const Duration(milliseconds: 2600), () {
       if (!mounted) return;
@@ -121,13 +137,65 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ],
                     ),
-                    child: Image.asset(
-                      'assets/images/delhinightslogo.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.restaurant,
-                        size: 76,
-                        color: Color(0xFF173D2A),
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (_, __) => Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Opacity(
+                            opacity: 1 - _finalLogoFade.value,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Opacity(
+                                  opacity: _dFade.value,
+                                  child: Transform.translate(
+                                    offset: Offset(-18 * (1 - _dFade.value), 0),
+                                    child: const Text('D',
+                                        style: TextStyle(
+                                            fontSize: 72,
+                                            fontWeight: FontWeight.w900,
+                                            color: Color(0xFFC8A86B))),
+                                  ),
+                                ),
+                                Transform.scale(
+                                  scale: _leafDraw.value.clamp(0.0, 1.0),
+                                  child: Opacity(
+                                    opacity: _leafDraw.value.clamp(0.0, 1.0),
+                                    child: CustomPaint(
+                                      size: const Size(34, 86),
+                                      painter: _ChilliLeafPainter(),
+                                    ),
+                                  ),
+                                ),
+                                Opacity(
+                                  opacity: _nFade.value,
+                                  child: Transform.translate(
+                                    offset: Offset(18 * (1 - _nFade.value), 0),
+                                    child: const Text('N',
+                                        style: TextStyle(
+                                            fontSize: 72,
+                                            fontWeight: FontWeight.w900,
+                                            color: Color(0xFFC8A86B))),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Opacity(
+                            opacity: _finalLogoFade.value,
+                            child: Image.asset(
+                              'assets/images/delhinightslogo.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.restaurant,
+                                size: 76,
+                                color: Color(0xFF173D2A),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     ),
@@ -185,3 +253,43 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
+
+class _ChilliLeafPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final leaf = Path()
+      ..moveTo(w * 0.58, h * 0.04)
+      ..cubicTo(w * 0.95, h * 0.28, w * 0.88, h * 0.72, w * 0.28, h * 0.98)
+      ..cubicTo(w * 0.52, h * 0.70, w * 0.58, h * 0.34, w * 0.58, h * 0.04)
+      ..close();
+    canvas.drawPath(leaf, Paint()..color = const Color(0xFF1E6B3A));
+    final chilli = Path()
+      ..moveTo(w * 0.52, h * 0.06)
+      ..cubicTo(w * 0.80, h * 0.30, w * 0.66, h * 0.74, w * 0.14, h * 0.98)
+      ..cubicTo(w * 0.40, h * 0.68, w * 0.46, h * 0.32, w * 0.52, h * 0.06)
+      ..close();
+    canvas.drawPath(
+        chilli,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFF8A3D), Color(0xFFE64A19)],
+          ).createShader(Rect.fromLTWH(0, 0, w, h)));
+    final stem = Paint()
+      ..color = const Color(0xFF2E7D32)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.55, h * 0.08)
+          ..quadraticBezierTo(w * 0.62, 0, w * 0.80, h * 0.02),
+        stem);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
