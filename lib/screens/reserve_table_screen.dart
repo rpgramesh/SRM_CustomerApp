@@ -226,14 +226,77 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     return false;
   }
 
+  ThemeData _pickerTheme(BuildContext context) {
+    final base = Theme.of(context);
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: const Color(0xFF173D2A),
+        onPrimary: Colors.white,
+        secondary: const Color(0xFFC9A227),
+        surface: const Color(0xFFFFFBF2),
+        onSurface: const Color(0xFF173D2A),
+      ),
+    );
+  }
+
+  String _openingHoursHelp(Map<String, dynamic> store) {
+    const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    final dayName = days[_selectedDate.weekday - 1];
+    if (store['holidayClosed'] == true) {
+      return 'Restaurant is closed for holiday. Please choose another date.';
+    }
+    final hours = store['hours'];
+    if (hours is Map) {
+      final text = hours[dayName]?.toString() ?? '';
+      if (text.toLowerCase().contains('closed')) {
+        return 'Closed on $dayName. Please choose another date.';
+      }
+      final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+      if (m.length >= 2) {
+        String fmt(RegExpMatch x) => TimeOfDay(
+            hour: int.parse(x.group(1)!),
+            minute: int.parse(x.group(2)!)).format(context);
+        final open = DateTime(_selectedDate.year, _selectedDate.month,
+            _selectedDate.day, int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
+        var close = DateTime(_selectedDate.year, _selectedDate.month,
+            _selectedDate.day, int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
+        if (!close.isAfter(open)) close = close.add(const Duration(days: 1));
+        final lastStart = close.subtract(Duration(minutes: _durationMinutes));
+        return 'Select time within opening hours\n'
+            '$dayName: ${fmt(m[0])} - ${fmt(m[1])}. '
+            'Last booking start ${TimeOfDay.fromDateTime(lastStart).format(context)} '
+            'for ${_durationMinutes ~/ 60}${_durationMinutes % 60 == 30 ? '.5' : ''} hour(s).';
+      }
+    }
+    return 'Select time within opening hours. Booking must finish before closing time.';
+  }
+
   Future<void> _selectDate() async {
-    final picked = await showDatePicker(context: context, initialDate: _selectedDate,
-        firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 30)));
+    final picked = await showDatePicker(
+        context: context,
+        initialDate: _selectedDate,
+        firstDate: DateTime.now(),
+        lastDate: DateTime.now().add(const Duration(days: 30)),
+        helpText: 'Select date - booking only during opening hours',
+        builder: (context, child) =>
+            Theme(data: _pickerTheme(context), child: child!));
     if (picked != null) setState(() { _selectedDate = picked; _selectedTable = null; });
   }
 
   Future<void> _selectTime() async {
-    final picked = await showTimePicker(context: context, initialTime: _selectedTime);
+    Map<String, dynamic> store = const <String, dynamic>{};
+    try {
+      final storeSnap = await FirebaseFirestore.instance
+          .collection('storeSettings').doc('main').get();
+      store = storeSnap.data() ?? const <String, dynamic>{};
+    } catch (_) {}
+    if (!mounted) return;
+    final picked = await showTimePicker(
+        context: context,
+        initialTime: _selectedTime,
+        helpText: _openingHoursHelp(store),
+        builder: (context, child) =>
+            Theme(data: _pickerTheme(context), child: child!));
     if (picked == null) return;
     final when = DateTime(_selectedDate.year, _selectedDate.month,
         _selectedDate.day, picked.hour, picked.minute);
@@ -246,10 +309,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       return;
     }
     try {
-      final storeSnap = await FirebaseFirestore.instance
-          .collection('storeSettings').doc('main').get();
-      final store = storeSnap.data() ?? const <String, dynamic>{};
-      if (!_withinOpeningHours(store, when, endWhen)) {
+      if (store.isNotEmpty && !_withinOpeningHours(store, when, endWhen)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
