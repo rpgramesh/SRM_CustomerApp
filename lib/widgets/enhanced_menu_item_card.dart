@@ -41,6 +41,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   late Animation<double> _scaleAnimation;
   final GlobalKey _favoriteButtonKey = GlobalKey();
   final GlobalKey _addButtonKey = GlobalKey();
+  final GlobalKey _stepperKey = GlobalKey();
   bool _favoriteFlying = false;
   bool _cartFlying = false;
 
@@ -95,7 +96,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     controller.forward().whenComplete(() {
       entry.remove();
       controller.dispose();
-      onArrive();
+      if (mounted) onArrive();
     });
   }
 
@@ -479,7 +480,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   // card does not move or reflow when the user taps Add.
   Widget _buildQuantityControls(CartProvider cart, int quantity) {
     return Container(
-      key: _addButtonKey,
+      key: _stepperKey,
       width: 68,
       height: 36,
       decoration: BoxDecoration(
@@ -525,7 +526,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
               } else if (!_cartFlying) {
                 _cartFlying = true;
                 _flyTo(
-                  sourceKey: _addButtonKey,
+                  sourceKey: _stepperKey,
                   targetKey: FlyTargets.cartKey,
                   icon: Icons.add,
                   color: DesignTokens.primaryOrange,
