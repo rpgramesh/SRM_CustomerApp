@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:restaurant_app/models/menu_item.dart';
 import 'package:restaurant_app/theme/design_tokens.dart';
@@ -5,6 +6,20 @@ import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/providers/favorites_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:restaurant_app/widgets/dish_image.dart';
+
+
+/// Targets in the Home header that favourite / add animations fly to.
+/// Home assigns these keys to its top heart and cart icons.
+class FlyTargets {
+  static final GlobalKey favoriteKey = GlobalKey();
+  static final GlobalKey cartKey = GlobalKey();
+}
+
+Offset? _centerOf(GlobalKey key) {
+  final box = key.currentContext?.findRenderObject() as RenderBox?;
+  if (box == null || !box.hasSize) return null;
+  return box.localToGlobal(box.size.center(Offset.zero));
+}
 
 class EnhancedMenuItemCard extends StatefulWidget {
   final MenuItem item;
@@ -24,6 +39,65 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     with TickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
+  final GlobalKey _favoriteButtonKey = GlobalKey();
+  final GlobalKey _addButtonKey = GlobalKey();
+  bool _favoriteFlying = false;
+  bool _cartFlying = false;
+
+  /// Fly [icon] from [sourceKey] to the header [targetKey], then run
+  /// [onArrive] so the count increases when the icon lands.
+  void _flyTo({
+    required GlobalKey sourceKey,
+    required GlobalKey targetKey,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onArrive,
+  }) {
+    final source = _centerOf(sourceKey);
+    final target = _centerOf(targetKey);
+    if (source == null || target == null) {
+      onArrive();
+      return;
+    }
+    final overlay = Overlay.of(context);
+    final controller = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 650));
+    late OverlayEntry entry;
+    entry = OverlayEntry(builder: (context) {
+      return AnimatedBuilder(
+        animation: controller,
+        builder: (context, child) {
+          final t = Curves.easeInOut.transform(controller.value);
+          final pos = Offset.lerp(source, target, t)! +
+              Offset(0, -70 * math.sin(math.pi * t));
+          final scale = 1.25 - 0.65 * t;
+          return Positioned(
+            left: pos.dx - 14,
+            top: pos.dy - 14,
+            child: IgnorePointer(
+              child: Transform.scale(
+                scale: scale,
+                child: Container(
+                  width: 28, height: 28,
+                  decoration: BoxDecoration(
+                    color: color, shape: BoxShape.circle,
+                    boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))],
+                  ),
+                  child: Icon(icon, size: 16, color: Colors.white),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    });
+    overlay.insert(entry);
+    controller.forward().whenComplete(() {
+      entry.remove();
+      controller.dispose();
+      onArrive();
+    });
+  }
 
   @override
   void initState() {
@@ -151,7 +225,24 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
         final isFavorite = favoritesProvider.isFavorite(widget.item.id);
 
         return GestureDetector(
-          onTap: () => favoritesProvider.toggleFavorite(widget.item),
+          key: _favoriteButtonKey,
+          onTap: () {
+            if (isFavorite) {
+              favoritesProvider.toggleFavorite(widget.item);
+            } else if (!_favoriteFlying) {
+              _favoriteFlying = true;
+              _flyTo(
+                sourceKey: _favoriteButtonKey,
+                targetKey: FlyTargets.favoriteKey,
+                icon: Icons.favorite,
+                color: DesignTokens.primaryRed,
+                onArrive: () {
+                  _favoriteFlying = false;
+                  favoritesProvider.toggleFavorite(widget.item);
+                },
+              );
+            }
+          },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.all(DesignTokens.space6),
@@ -349,9 +440,24 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                   key: const ValueKey('add'),
                   height: 36,
                   child: ElevatedButton(
-                    onPressed: () => widget.item.hasVariants
-                        ? _showVariantPicker(context, cart)
-                        : cart.addItem(widget.item),
+                    key: _addButtonKey,
+                    onPressed: () {
+                      if (widget.item.hasVariants) {
+                        _showVariantPicker(context, cart);
+                      } else if (!_cartFlying) {
+                        _cartFlying = true;
+                        _flyTo(
+                          sourceKey: _addButtonKey,
+                          targetKey: FlyTargets.cartKey,
+                          icon: Icons.add,
+                          color: DesignTokens.primaryOrange,
+                          onArrive: () {
+                            _cartFlying = false;
+                            cart.addItem(widget.item);
+                          },
+                        );
+                      }
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: DesignTokens.primaryOrange,
                       foregroundColor: DesignTokens.neutralWhite,
@@ -373,7 +479,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
   // card does not move or reflow when the user taps Add.
   Widget _buildQuantityControls(CartProvider cart, int quantity) {
     return Container(
-      key: const ValueKey('stepper'),
+      key: _addButtonKey,
       width: 68,
       height: 36,
       decoration: BoxDecoration(
@@ -413,9 +519,23 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
           ),
           _buildQuantityButton(
             icon: Icons.add,
-            onPressed: () => widget.item.hasVariants
-                ? _showVariantPicker(context, cart)
-                : cart.addItem(widget.item),
+            onPressed: () {
+              if (widget.item.hasVariants) {
+                _showVariantPicker(context, cart);
+              } else if (!_cartFlying) {
+                _cartFlying = true;
+                _flyTo(
+                  sourceKey: _addButtonKey,
+                  targetKey: FlyTargets.cartKey,
+                  icon: Icons.add,
+                  color: DesignTokens.primaryOrange,
+                  onArrive: () {
+                    _cartFlying = false;
+                    cart.addItem(widget.item);
+                  },
+                );
+              }
+            },
           ),
         ],
       ),
