@@ -29,6 +29,8 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   Map<String, dynamic> _store = const {};
   Timer? _openTimer;
   DateTime? _pickupAt;
+  // Rewards/gift/promo live in cart checkout; hidden here for now.
+  static const bool _showRewardsSection = false;
 
   @override
   void initState() {
@@ -293,8 +295,10 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             const SizedBox(height: 12),
             _buildPopularItems(),
             const SizedBox(height: 12),
-            _buildRewardsSection(),
-            const SizedBox(height: 12),
+            if (_showRewardsSection) ...[
+              _buildRewardsSection(),
+              const SizedBox(height: 12),
+            ],
             _buildCartSummary(),
           ],
         ),
