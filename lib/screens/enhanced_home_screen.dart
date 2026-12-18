@@ -962,12 +962,63 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   }
 
   void _navigateToCart() {
-    if (context.read<CartProvider>().mode == 'reserve') {
+    final cart = context.read<CartProvider>();
+    if (cart.mode == 'reserve') {
+      // Reserve pre-order items live in the Reserve tab, not Pickup cart.
+      // Show them clearly instead of appearing unclickable.
       _tabController.animateTo(1);
+      final items = cart.items.values.toList();
+      showModalBottomSheet<void>(
+        context: context,
+        shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        builder: (sheetContext) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Reserve pre-order items',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+              const SizedBox(height: 4),
+              const Text('These items will be ready on arrival with your table.',
+                  style: TextStyle(color: Color(0xFF817772))),
+              const SizedBox(height: 12),
+              if (items.isEmpty)
+                const Text('No pre-order items yet. Browse Menu and tap plus to add.')
+              else
+                ...items.map((item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(children: [
+                        ClipRRect(borderRadius: BorderRadius.circular(8),
+                          child: DishImage(imageUrl: item.imageUrl, dishName: item.name, width: 36, height: 36)),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text('${item.quantity} × ${item.name}')),
+                        Text('A\$${(item.price * item.quantity).toStringAsFixed(2)}',
+                            style: const TextStyle(color: Color(0xFF817772))),
+                      ]),
+                    )),
+              const Divider(),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                const Text('Total', style: TextStyle(fontWeight: FontWeight.w800)),
+                Text('A\$${cart.totalAmount.toStringAsFixed(2)}',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+              ]),
+              const SizedBox(height: 14),
+              SizedBox(width: double.infinity, child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
+                onPressed: () => Navigator.pop(sheetContext),
+                child: const Text('Continue Reserve Table'),
+              )),
+            ]),
+          ),
+        ),
+      );
       return;
     }
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => const EnhancedCartScreen()),
+      MaterialPageRoute(builder: (context) => const EnhancedCartScreen(orderType: 'pickup')),
     );
   }
 
