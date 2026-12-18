@@ -70,8 +70,8 @@ class _SplashScreenState extends State<SplashScreen>
             final chilliT = ((t - 0.45) / 0.45).clamp(0.0, 1.0);
             final chilliY = -70 * (1 - Curves.bounceOut.transform(chilliT));
             return SizedBox(
-              width: 340,
-              height: 340,
+              width: 520,
+              height: 380,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -97,20 +97,20 @@ class _SplashScreenState extends State<SplashScreen>
                           offset: Offset(-24 * (1 - dOpacity), 0),
                           child: const Text('D',
                               style: TextStyle(
-                                  fontSize: 190,
+                                  fontSize: 230,
                                   height: 1,
                                   fontWeight: FontWeight.w900,
                                   color: Color(0xFFC8A86B))),
                         ),
                       ),
-                      const SizedBox(width: 54),
+                      const SizedBox(width: 92),
                       Opacity(
                         opacity: nOpacity,
                         child: Transform.translate(
                           offset: Offset(24 * (1 - nOpacity), 0),
                           child: const Text('N',
                               style: TextStyle(
-                                  fontSize: 190,
+                                  fontSize: 230,
                                   height: 1,
                                   fontWeight: FontWeight.w900,
                                   color: Color(0xFFC8A86B))),
@@ -123,7 +123,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Transform.translate(
                       offset: Offset(0, chilliY),
                       child: CustomPaint(
-                        size: const Size(150, 300),
+                        size: const Size(190, 300),
                         painter: _VideoChilliPainter(),
                       ),
                     ),
