@@ -24,7 +24,7 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1800),
     );
     _float = AnimationController(
       vsync: this,
@@ -36,7 +36,7 @@ class _SplashScreenState extends State<SplashScreen>
     _entrance.forward().whenComplete(() {
       if (mounted) _float.repeat(reverse: true);
     });
-    Future<void>.delayed(const Duration(milliseconds: 3000), () {
+    Future<void>.delayed(const Duration(milliseconds: 5500), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
@@ -94,11 +94,11 @@ class _AnimatedDnLogoState extends State<AnimatedDnLogo>
     super.initState();
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1800),
     );
     _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 2200),
     );
     _opacityAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
