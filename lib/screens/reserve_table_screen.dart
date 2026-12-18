@@ -789,7 +789,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   final disabled = isBooked || tooSmall;
                   final selected = _selectedTable == e.key;
                   return ChoiceChip(
-                    label: Text(mine ? 'Table ${e.key} - Booked by you (${bookedByMe[e.key]})' : isBooked ? 'Table ${e.key} - Booked' : 'Table ${e.key} (${e.value})'),
+                    label: Text(mine ? 'Table ${e.key} - Booked by you (${bookedByMe[e.key]})' : isBooked ? 'Table ${e.key} - Booked' : tooSmall ? 'Table ${e.key} (${e.value}) - Too small for $_partySize' : 'Table ${e.key} (${e.value})'),
                     selected: selected,
                     onSelected: disabled ? null : (_) => setState(() { _selectedTable = e.key; _selectedTableCapacity = e.value; }),
                     backgroundColor: Colors.white, disabledColor: const Color(0xFFF1EDE4),
