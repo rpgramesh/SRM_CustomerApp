@@ -16,7 +16,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.asset('assets/videos/dn_splash.mov')
+    _controller = VideoPlayerController.asset('assets/videos/dn_splash_green.mp4')
       ..setLooping(false)
       ..setVolume(0)
       ..initialize().then((_) {
