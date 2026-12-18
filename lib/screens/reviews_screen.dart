@@ -133,6 +133,25 @@ class _ReviewsScreenState extends State<ReviewsScreen>
             ]),
           ),
           const SizedBox(height: 14),
+          if (((data['photos'] as List?) ?? []).isNotEmpty) ...[
+            const Text('Photos from Google', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+            const SizedBox(height: 8),
+            SizedBox(height: 120, child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: ((data['photos'] as List).length),
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.network(
+                  '${StripeConfigService.baseUrl}/google-photo?name=${Uri.encodeQueryComponent((data['photos'] as List)[i].toString())}',
+                  width: 160, height: 120, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(width: 160, height: 120, color: const Color(0xFFF3EAD3),
+                      child: const Icon(Icons.image_not_supported, color: Color(0xFF173D2A))),
+                ),
+              ),
+            )),
+            const SizedBox(height: 14),
+          ],
           if (reviews.isEmpty) const Text('No Google reviews yet.'),
           for (final r in reviews)
             Card(
