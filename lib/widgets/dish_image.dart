@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../theme/design_tokens.dart';
 
 /// Smart dish image that never shows a broken-image icon.
 ///
@@ -88,7 +87,6 @@ class DishImage extends StatelessWidget {
   static const Map<String, String> _dishAssetMap = {
     'butter chicken': 'assets/images/butter_chicken.svg',
     'paneer tikka': 'assets/images/paneer_tikka.svg',
-    'palak paneer': 'assets/images/paneer_tikka.svg',
     'samosa': 'assets/images/samosa.svg',
     'veg samosa': 'assets/images/samosa.svg',
     'veg manchurian': 'assets/images/manchurian.svg',
@@ -196,15 +194,15 @@ class DishImage extends StatelessWidget {
         fit: fit,
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
-          return _buildGradientFallback();
+          return _buildLogoFallback();
         },
         errorBuilder: (context, error, stackTrace) =>
-            _buildGradientFallback(),
+            _buildLogoFallback(),
       );
     }
 
     // 4. Final fallback for anything else (empty / unknown local path).
-    return _buildGradientFallback();
+    return _buildLogoFallback();
   }
 
   Widget _buildAssetWidget(String asset) {
@@ -219,7 +217,7 @@ class DishImage extends StatelessWidget {
           // Safety net: if an SVG ever fails to parse, show the warm
           // gradient instead of a blank area.
           errorBuilder: (context, error, stackTrace) =>
-              _buildGradientFallback(),
+              _buildLogoFallback(),
         ),
       );
     }
@@ -229,29 +227,23 @@ class DishImage extends StatelessWidget {
       height: height,
       fit: fit,
       errorBuilder: (context, error, stackTrace) =>
-          _buildGradientFallback(),
+          _buildLogoFallback(),
     );
   }
 
-  Widget _buildGradientFallback() {
+  Widget _buildLogoFallback() {
+    // No dish image available: show the Delhi Nights company logo
+    // on cream instead of a placeholder or broken-image icon.
     return Container(
       width: width,
       height: height,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            DesignTokens.primaryOrange,
-            DesignTokens.primaryRed,
-          ],
-        ),
-      ),
-      child: const Center(
-        child: Icon(
-          Icons.restaurant_menu,
-          size: 40,
-          color: DesignTokens.neutralWhite,
+      color: const Color(0xFFF7F3EF),
+      padding: const EdgeInsets.all(18),
+      child: Image.asset(
+        'assets/images/delhinightslogo.png',
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => const Center(
+          child: Icon(Icons.restaurant_menu, size: 40, color: Color(0xFF173D2A)),
         ),
       ),
     );
