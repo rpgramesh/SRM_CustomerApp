@@ -309,63 +309,103 @@ class _ReviewsScreenState extends State<ReviewsScreen>
 
   Widget _statisticsTab(
       List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) {
-    if (docs.isEmpty) {
-      return const Center(child: Text('No reviews yet.'));
-    }
-    final ratings =
-        docs.map((d) => (d.data()['rating'] as num?)?.toDouble() ?? 0).toList();
-    final average = ratings.reduce((a, b) => a + b) / ratings.length;
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Text(
-                  average.toStringAsFixed(1),
-                  style: const TextStyle(
-                      fontSize: 44, fontWeight: FontWeight.bold),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+    return FutureBuilder<Map<String, dynamic>>(
+      future: () async {
+        final res = await http
+            .get(Uri.parse('${StripeConfigService.baseUrl}/google-reviews'))
+            .timeout(const Duration(seconds: 15));
+        return json.decode(res.body) as Map<String, dynamic>;
+      }(),
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Center(
+              child: CircularProgressIndicator(color: Color(0xFF173D2A)));
+        }
+        final data = snap.data;
+        if (snap.hasError || data == null || data['configured'] != true) {
+          return const Center(
+              child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text('Google statistics unavailable yet.',
+                      textAlign: TextAlign.center)));
+        }
+        final rating = (data['rating'] as num?)?.toDouble() ?? 0;
+        final total = data['total'] ?? 0;
+        final reviews = ((data['reviews'] as List?) ?? []).cast<Map>();
+        final latestRatings = reviews
+            .map((r) => (r['rating'] as num?)?.toInt() ?? 0)
+            .toList();
+        return ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE3D5B8))),
+              child: Column(
+                children: [
+                  Text(rating.toStringAsFixed(1),
+                      style: const TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF173D2A))),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 1; i <= 5; i++)
+                        Icon(
+                          i <= rating.round()
+                              ? Icons.star
+                              : Icons.star_border,
+                          color: const Color(0xFFF59E0B),
+                          size: 30,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text('$total Google reviews \u00b7 Cobblebank',
+                      style: const TextStyle(
+                          color: Color(0xFF5F6F66),
+                          fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text('Latest 5 Google reviews breakdown',
+                style: TextStyle(
+                    fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+            const SizedBox(height: 6),
+            const Text(
+                'Google API gives overall rating and total reviews, but not full star distribution for all reviews. Breakdown below is only latest 5 shown in app.',
+                style: TextStyle(color: Color(0xFF5F6F66), fontSize: 12)),
+            const SizedBox(height: 12),
+            for (var stars = 5; stars >= 1; stars--)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
                   children: [
-                    for (var i = 1; i <= 5; i++)
-                      Icon(
-                        i <= average.round() ? Icons.star : Icons.star_border,
-                        color: Colors.orange,
+                    SizedBox(width: 70, child: Text('$stars Stars')),
+                    Expanded(
+                      child: LinearProgressIndicator(
+                        value: latestRatings.isEmpty
+                            ? 0
+                            : latestRatings.where((r) => r == stars).length /
+                                latestRatings.length,
+                        minHeight: 14,
+                        color: const Color(0xFFF59E0B),
+                        backgroundColor: Colors.grey.shade300,
                       ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text('${latestRatings.where((r) => r == stars).length}'),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text('${docs.length} reviews'),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        for (var stars = 5; stars >= 1; stars--)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                SizedBox(width: 70, child: Text('$stars Stars')),
-                Expanded(
-                  child: LinearProgressIndicator(
-                    value: ratings.where((r) => r.toInt() == stars).length /
-                        ratings.length,
-                    minHeight: 14,
-                    color: Colors.orange,
-                    backgroundColor: Colors.grey.shade300,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text('${ratings.where((r) => r.toInt() == stars).length}'),
-              ],
-            ),
-          ),
-      ],
+              ),
+          ],
+        );
+      },
     );
   }
 
