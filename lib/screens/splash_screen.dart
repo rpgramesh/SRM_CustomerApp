@@ -61,12 +61,12 @@ class _SplashScreenState extends State<SplashScreen> {
           children: [
             if (_controller.value.isInitialized)
               SizedBox(
-                width: 360,
+                width: 560,
                 height: 360,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
                   child: FittedBox(
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                     child: SizedBox(
                       width: _controller.value.size.width,
                       height: _controller.value.size.height,
@@ -76,7 +76,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
               )
             else
-              const SizedBox(width: 360, height: 360),
+              const SizedBox(width: 560, height: 360),
             const SizedBox(height: 28),
             const Text(
               'DELHI NIGHTS',
