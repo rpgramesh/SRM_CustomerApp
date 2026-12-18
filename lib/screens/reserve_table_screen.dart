@@ -271,6 +271,42 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     return 'Select time within opening hours. Booking must finish before closing time.';
   }
 
+  // Only bookable start times for the selected date: inside opening hours,
+  // booking finishes before closing, and in the future. Invalid times are
+  // never shown in the picker, so the customer cannot select them.
+  List<DateTime> _availableSlots(Map<String, dynamic> store) {
+    if (store['holidayClosed'] == true) return const [];
+    final hours = store['hours'];
+    if (hours is! Map) return const [];
+    const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    final now = DateTime.now();
+    final slots = <DateTime>{};
+    for (final offset in [-1, 0]) {
+      final day = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day)
+          .add(Duration(days: offset));
+      final text = hours[days[day.weekday - 1]]?.toString() ?? '';
+      if (text.toLowerCase().contains('closed')) continue;
+      final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+      if (m.length < 2) continue;
+      final open = DateTime(day.year, day.month, day.day,
+          int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
+      var close = DateTime(day.year, day.month, day.day,
+          int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
+      if (!close.isAfter(open)) close = close.add(const Duration(days: 1));
+      final lastStart = close.subtract(Duration(minutes: _durationMinutes));
+      var slot = open;
+      final rem = slot.minute % 15;
+      if (rem != 0) slot = slot.add(Duration(minutes: 15 - rem));
+      while (!slot.isAfter(lastStart)) {
+        final sameDay = slot.year == _selectedDate.year &&
+            slot.month == _selectedDate.month && slot.day == _selectedDate.day;
+        if (sameDay && slot.isAfter(now)) slots.add(slot);
+        slot = slot.add(const Duration(minutes: 15));
+      }
+    }
+    return slots.toList()..sort();
+  }
+
   Future<void> _selectDate() async {
     final picked = await showDatePicker(
         context: context,
@@ -291,12 +327,65 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       store = storeSnap.data() ?? const <String, dynamic>{};
     } catch (_) {}
     if (!mounted) return;
-    final picked = await showTimePicker(
+    final slots = _availableSlots(store);
+    final picked = await showDialog<TimeOfDay>(
         context: context,
-        initialTime: _selectedTime,
-        helpText: _openingHoursHelp(store),
-        builder: (context, child) =>
-            Theme(data: _pickerTheme(context), child: child!));
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: const Color(0xFFFFFBF2),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: Color(0xFFE3D5B8))),
+          title: const Text('Select time',
+              style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+          content: SizedBox(
+            width: 340,
+            child: Column(mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_openingHoursHelp(store),
+                  style: const TextStyle(height: 1.4, color: Color(0xFF33413A))),
+              const SizedBox(height: 12),
+              if (slots.isEmpty)
+                const Text('No available booking times for this date. Please choose another date.',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFB3261E)))
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: SingleChildScrollView(
+                    child: Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final slot in slots)
+                        ChoiceChip(
+                          label: Text(TimeOfDay.fromDateTime(slot).format(dialogContext)),
+                          selected: _selectedTime.hour == slot.hour &&
+                              _selectedTime.minute == slot.minute,
+                          selectedColor: const Color(0xFF173D2A),
+                          backgroundColor: Colors.white,
+                          checkmarkColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: const BorderSide(color: Color(0xFFE3D5B8))),
+                          labelStyle: TextStyle(
+                              color: _selectedTime.hour == slot.hour &&
+                                      _selectedTime.minute == slot.minute
+                                  ? Colors.white
+                                  : const Color(0xFF173D2A),
+                              fontWeight: FontWeight.w700),
+                          onSelected: (_) => Navigator.pop(
+                              dialogContext, TimeOfDay.fromDateTime(slot)),
+                        ),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF6B7A70),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+                child: const Text('Cancel')),
+          ],
+        ));
     if (picked == null) return;
     final when = DateTime(_selectedDate.year, _selectedDate.month,
         _selectedDate.day, picked.hour, picked.minute);
