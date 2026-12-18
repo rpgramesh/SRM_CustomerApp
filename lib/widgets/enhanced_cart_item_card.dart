@@ -20,14 +20,8 @@ class EnhancedCartItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final totalPrice = cartItem.price * cartItem.quantity;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE3D5B8)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
