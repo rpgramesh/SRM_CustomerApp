@@ -223,6 +223,44 @@ app.post('/admin/refunds', async (req, res) => {
   } catch (e) { res.status(400).json({ error: String(e.message || e) }); }
 });
 
+
+// --- Google Places reviews (latest 5), cached ---
+let _googleReviewsCache = { at: 0, data: null };
+app.get('/google-reviews', async (req, res) => {
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY || '';
+  const placeId = process.env.GOOGLE_PLACE_ID || '';
+  if (!apiKey || !placeId) {
+    res.json({ configured: false, rating: null, total: 0, reviews: [],
+      message: 'Google reviews not configured yet. Add GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID to server .env and restart.' });
+    return;
+  }
+  if (_googleReviewsCache.data && Date.now() - _googleReviewsCache.at < 6 * 3600000) {
+    res.json(_googleReviewsCache.data); return;
+  }
+  try {
+    const url = 'https://places.googleapis.com/v1/places/' + encodeURIComponent(placeId);
+    const r = await fetch(url, { headers: {
+      'X-Goog-Api-Key': apiKey,
+      'X-Goog-FieldMask': 'displayName,rating,userRatingCount,reviews,googleMapsUri',
+    }});
+    const data = await r.json();
+    if (!r.ok) { res.status(502).json({ configured: true, error: data.error?.message || 'Google reviews unavailable.' }); return; }
+    const out = { configured: true,
+      name: data.displayName?.text || 'Delhi Nights',
+      rating: data.rating || null, total: data.userRatingCount || 0,
+      googleMapsUri: data.googleMapsUri || '',
+      reviews: (data.reviews || []).slice(0, 5).map((rev) => ({
+        author: rev.authorAttribution?.displayName || 'Google user',
+        photo: rev.authorAttribution?.photoUri || '',
+        rating: rev.rating || 0,
+        text: rev.text?.text || rev.originalText?.text || '',
+        relativeTime: rev.relativePublishTimeDescription || '',
+      })) };
+    _googleReviewsCache = { at: Date.now(), data: out };
+    res.json(out);
+  } catch (e) { res.status(502).json({ configured: true, error: 'Google reviews unavailable.' }); }
+});
+
 app.get('/config', (req, res) => {
   if (!publishableKey) {
     res.status(503).json({
