@@ -559,10 +559,26 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                               child: Row(children: [
                                 const Icon(Icons.local_offer_outlined, size: 18, color: Color(0xFF173D2A)),
                                 const SizedBox(width: 8),
-                                Expanded(child: Text(
-                                  '${doc.data()['code']} — ${(doc.data()['title'] ?? '').toString().toUpperCase()}',
-                                  style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A)),
-                                )),
+                                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(
+                                    '${doc.data()['code']} — ${(doc.data()['title'] ?? '').toString().toUpperCase()}',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A)),
+                                  ),
+                                  Text(
+                                    [
+                                      if (doc.data()['type'] == 'percentage')
+                                        '${(doc.data()['value'] as num?)?.toInt() ?? 0}% off'
+                                      else if (doc.data()['type'] == 'free_delivery')
+                                        'Free delivery'
+                                      else
+                                        'A\$${((doc.data()['value'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} off',
+                                      if (((doc.data()['minOrderAmount'] as num?)?.toDouble() ?? 0) > 0)
+                                        'Minimum order A\$${((doc.data()['minOrderAmount'] as num).toDouble()).toStringAsFixed(2)}',
+                                      '${((doc.data()['usageLimit'] as num?)?.toInt() ?? 1)}x per customer',
+                                    ].join(' · '),
+                                    style: const TextStyle(fontSize: 12, color: Color(0xFF5F6F66), fontWeight: FontWeight.w600),
+                                  ),
+                                ])),
                                 TextButton(
                                   onPressed: () {
                                     _promoController.text =

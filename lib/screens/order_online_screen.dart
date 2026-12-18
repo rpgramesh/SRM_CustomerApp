@@ -626,8 +626,22 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                   child: Row(children: [
                     const Icon(Icons.local_offer_outlined, size: 18, color: Color(0xFF173D2A)),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(title.isEmpty ? code : '$code \u2014 ${title.toUpperCase()}',
-                        style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A)))),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title.isEmpty ? code : '$code \u2014 ${title.toUpperCase()}',
+                          style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
+                      Text([
+                        if (data['type'] == 'percentage')
+                          '${(data['value'] as num?)?.toInt() ?? 0}% off'
+                        else if (data['type'] == 'free_delivery')
+                          'Free delivery'
+                        else
+                          'A\$${((data['value'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} off',
+                        if (((data['minOrderAmount'] as num?)?.toDouble() ?? 0) > 0)
+                          'Minimum order A\$${((data['minOrderAmount'] as num).toDouble()).toStringAsFixed(2)}',
+                        '${((data['usageLimit'] as num?)?.toInt() ?? 1)}x per customer',
+                      ].join(' · '),
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF5F6F66), fontWeight: FontWeight.w600)),
+                    ])),
                     TextButton(
                       onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text('Apply $code at checkout'))),
