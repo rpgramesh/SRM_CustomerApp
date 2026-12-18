@@ -238,7 +238,7 @@ class DishImage extends StatelessWidget {
       width: width,
       height: height,
       color: const Color(0xFFF7F3EF),
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all((width ?? 100) < 60 ? 3 : 18),
       child: Image.asset(
         'assets/images/delhinightslogo.png',
         fit: BoxFit.contain,
