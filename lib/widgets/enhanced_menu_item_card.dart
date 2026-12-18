@@ -55,11 +55,16 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
     required VoidCallback onArrive,
   }) {
     final source = _centerOf(sourceKey);
-    final target = _centerOf(targetKey);
-    if (source == null || target == null) {
+    if (source == null) {
       onArrive();
       return;
     }
+    // Pages like Favorites use PremiumHeaderBar, not Home header, so the
+    // target key may not be in tree. Fly to the header icon position
+    // at top-right instead: cart is left of heart in both headers.
+    final size = MediaQuery.of(context).size;
+    final target = _centerOf(targetKey) ??
+        Offset(size.width - (targetKey == FlyTargets.cartKey ? 118 : 72), 52);
     final overlay = Overlay.of(context);
     final controller = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 650));
