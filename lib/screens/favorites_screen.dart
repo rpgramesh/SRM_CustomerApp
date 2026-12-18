@@ -92,7 +92,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 0.98,
+        mainAxisExtent: 238,
       ),
       itemBuilder: (context, index) {
         final item = favoriteItems[index];
