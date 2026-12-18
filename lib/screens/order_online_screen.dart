@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../widgets/dish_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -502,9 +503,12 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             ...items.map((i) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
+                ClipRRect(borderRadius: BorderRadius.circular(8),
+                  child: DishImage(imageUrl: i.imageUrl, dishName: i.name, width: 36, height: 36)),
+                const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(i.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF22312A))),
-                  Text('A\$${i.price.toStringAsFixed(2)} each',
+                  Text('${i.quantity} × ${i.name}', style: const TextStyle(fontSize: 14, color: Color(0xFF211B18))),
+                  Text('Food · A\$${i.price.toStringAsFixed(2)} each',
                       style: const TextStyle(fontSize: 12, color: Color(0xFF5F6F66))),
                 ])),
                 Text('A\$${(i.price * i.quantity).toStringAsFixed(2)}',
@@ -528,7 +532,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             const Divider(),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
-              Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB45309))),
+              Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
             ]),
           ],
         ]));
