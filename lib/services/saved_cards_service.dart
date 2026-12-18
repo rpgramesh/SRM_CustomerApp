@@ -37,6 +37,7 @@ class SavedCardsService {
   }
 
   static bool get isSignedIn => FirebaseAuth.instance.currentUser != null;
+  static String get currentEmail => FirebaseAuth.instance.currentUser?.email?.trim() ?? '';
 
   static Future<List<SavedCard>> list() async {
     if (!isSignedIn) return [];

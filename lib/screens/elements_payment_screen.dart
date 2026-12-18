@@ -111,7 +111,7 @@ class _ElementsPaymentScreenState extends State<ElementsPaymentScreen> {
 
       await StripeService.init();
       _customerEmail =
-          email == null || email.isEmpty ? 'customer@example.com' : email;
+          email == null || email.isEmpty ? '' : email;
       _customerName =
           displayName == null || displayName.isEmpty ? 'Customer' : displayName;
       final result = await StripeService.createEmbeddedCardPayment(

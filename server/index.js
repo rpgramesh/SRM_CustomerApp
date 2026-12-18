@@ -169,9 +169,12 @@ app.post('/payment-intents', async (req, res) => {
       amount,
       currency,
       automatic_payment_methods: { enabled: true, allow_redirects: 'never' },
-      receipt_email: customer_email,
       customer: customer.id,
     };
+    const receiptEmail = (authUser?.email || customer_email || '').trim();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail)) {
+      params.receipt_email = receiptEmail;
+    }
     if (paymentMethodId) {
       const card = await ownedCard(customer, paymentMethodId);
       if (!card) { res.status(404).json({ error: 'Saved card not found.' }); return; }
@@ -209,9 +212,11 @@ app.post('/create-payment-sheet', async (req, res) => {
       amount,
       currency,
       automatic_payment_methods: { enabled: true, allow_redirects: 'never' },
-      receipt_email: customer_email,
       customer: customer.id,
     };
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((customer_email || '').trim())) {
+      params.receipt_email = customer_email.trim();
+    }
     if (connectAccount) {
       params.transfer_data = { destination: connectAccount };
     }

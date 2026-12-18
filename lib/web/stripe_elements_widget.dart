@@ -202,7 +202,9 @@ class _StripeElementsWidgetState extends State<StripeElementsWidget> {
     setState(() { _loading = true; _error = null; });
     widget.onProcessingChanged?.call(true);
     try {
-      final email = widget.customerEmail.trim();
+      final email = SavedCardsService.currentEmail.isNotEmpty
+          ? SavedCardsService.currentEmail
+          : widget.customerEmail.trim();
       final response = await http.post(
         Uri.parse('${StripeConfigService.baseUrl}/payment-intents'),
         headers: await SavedCardsService.authHeaders(),
@@ -247,9 +249,9 @@ class _StripeElementsWidgetState extends State<StripeElementsWidget> {
       return;
     }
     final name = _nameInput.value?.trim() ?? '';
-    final email = widget.customerEmail.trim().isNotEmpty
-        ? widget.customerEmail.trim()
-        : 'customer@example.com';
+    final email = SavedCardsService.currentEmail.isNotEmpty
+        ? SavedCardsService.currentEmail
+        : widget.customerEmail.trim();
     if (name.isEmpty) {
       setState(() {
         _error = 'Enter the name shown on your card.';
