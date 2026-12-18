@@ -234,7 +234,33 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
 
   Future<void> _selectTime() async {
     final picked = await showTimePicker(context: context, initialTime: _selectedTime);
-    if (picked != null) setState(() { _selectedTime = picked; _selectedTable = null; });
+    if (picked == null) return;
+    final when = DateTime(_selectedDate.year, _selectedDate.month,
+        _selectedDate.day, picked.hour, picked.minute);
+    final endWhen = when.add(Duration(minutes: _durationMinutes));
+    if (when.isBefore(DateTime.now())) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Please choose a future date and time.')));
+      }
+      return;
+    }
+    try {
+      final storeSnap = await FirebaseFirestore.instance
+          .collection('storeSettings').doc('main').get();
+      final store = storeSnap.data() ?? const <String, dynamic>{};
+      if (!_withinOpeningHours(store, when, endWhen)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(
+                  'Table can be booked only during opening hours, and booking must finish before closing time. ${picked.format(context)} is not available.')));
+        }
+        return;
+      }
+    } catch (_) {
+      // If store settings cannot be read here, submit still validates.
+    }
+    if (mounted) setState(() { _selectedTime = picked; _selectedTable = null; });
   }
 
   Future<void> _applyPromo() async {
