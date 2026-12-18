@@ -799,7 +799,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           ),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            childAspectRatio: 0.95,
+            mainAxisExtent: 238,
             crossAxisSpacing: DesignTokens.space12,
             mainAxisSpacing: DesignTokens.space12,
           ),
@@ -936,7 +936,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                     horizontal: DesignTokens.space16),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  childAspectRatio: 0.86,
+                  mainAxisExtent: 238,
                   crossAxisSpacing: DesignTokens.space12,
                   mainAxisSpacing: DesignTokens.space12,
                 ),
