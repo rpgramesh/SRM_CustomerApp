@@ -96,7 +96,16 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _fade,
                 child: ScaleTransition(
                   scale: _logoScale,
-                  child: Container(
+                  child: AnimatedBuilder(
+                    animation: _leafController,
+                    builder: (_, child) => Transform.rotate(
+                      angle: _leafSwing.value * 0.35,
+                      child: Transform.scale(
+                        scale: 0.98 + (_leafPulse.value - 0.92) * 0.22,
+                        child: child,
+                      ),
+                    ),
+                    child: Container(
                     width: 168,
                     height: 168,
                     padding: const EdgeInsets.all(18),
@@ -112,45 +121,15 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ],
                     ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Image.asset(
-                          'assets/images/delhinightslogo.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
-                            Icons.restaurant,
-                            size: 76,
-                            color: Color(0xFF173D2A),
-                          ),
-                        ),
-                        AnimatedBuilder(
-                          animation: _leafController,
-                          builder: (_, __) => Transform.rotate(
-                            angle: _leafSwing.value,
-                            child: Transform.scale(
-                              scale: _leafPulse.value,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFFF59E0B)
-                                          .withValues(alpha: 0.45),
-                                      blurRadius: 22,
-                                      spreadRadius: 2,
-                                    ),
-                                  ],
-                                ),
-                                child: CustomPaint(
-                                  size: const Size(54, 96),
-                                  painter: _ChilliLeafPainter(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Image.asset(
+                      'assets/images/delhinightslogo.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.restaurant,
+                        size: 76,
+                        color: Color(0xFF173D2A),
+                      ),
+                    ),
                     ),
                   ),
                 ),
@@ -206,46 +185,3 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-class _ChilliLeafPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    // Green leaf side
-    final leaf = Path()
-      ..moveTo(w * 0.58, h * 0.04)
-      ..cubicTo(w * 0.92, h * 0.28, w * 0.86, h * 0.72, w * 0.30, h * 0.98)
-      ..cubicTo(w * 0.52, h * 0.70, w * 0.58, h * 0.34, w * 0.58, h * 0.04)
-      ..close();
-    canvas.drawPath(
-        leaf, Paint()..color = const Color(0xFF1E6B3A));
-    // Orange chilli body
-    final chilli = Path()
-      ..moveTo(w * 0.52, h * 0.06)
-      ..cubicTo(w * 0.78, h * 0.30, w * 0.66, h * 0.74, w * 0.16, h * 0.98)
-      ..cubicTo(w * 0.40, h * 0.68, w * 0.46, h * 0.32, w * 0.52, h * 0.06)
-      ..close();
-    canvas.drawPath(
-        chilli,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFF8A3D), Color(0xFFE64A19)],
-          ).createShader(Rect.fromLTWH(0, 0, w, h)));
-    // Stem
-    final stem = Paint()
-      ..color = const Color(0xFF2E7D32)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(
-        Path()
-          ..moveTo(w * 0.55, h * 0.08)
-          ..quadraticBezierTo(w * 0.62, h * 0.0, w * 0.78, h * 0.02),
-        stem);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
