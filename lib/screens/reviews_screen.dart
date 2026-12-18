@@ -1,8 +1,13 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../services/stripe_config_service.dart';
+import '../widgets/premium_header_bar.dart';
+import '../widgets/widgets_1/customNavBar.dart';
 
 /// My Reviews: real reviews from Firestore reviews collection.
 class ReviewsScreen extends StatefulWidget {
@@ -20,7 +25,7 @@ class _ReviewsScreenState extends State<ReviewsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -34,18 +39,30 @@ class _ReviewsScreenState extends State<ReviewsScreen>
     final user = context.watch<AuthProvider>().user;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
-      appBar: AppBar(
-        title: const Text('My Reviews'),
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [
-            Tab(text: 'My Reviews'),
-            Tab(text: 'Statistics'),
-          ],
+      bottomNavigationBar: const CustomNavBar(more: true),
+      appBar: const PremiumHeaderBar(showBack: true, title: 'Reviews'),
+      body: Column(children: [
+        Container(
+          color: Colors.white,
+          child: TabBar(
+            controller: _tabController,
+            labelColor: const Color(0xFF173D2A),
+            unselectedLabelColor: const Color(0xFF5F6F66),
+            indicatorColor: const Color(0xFFC9A227),
+            indicatorWeight: 3,
+            tabs: const [
+              Tab(text: 'Google Reviews'),
+              Tab(text: 'My Reviews'),
+              Tab(text: 'Statistics'),
+            ],
+          ),
         ),
-      ),
-      body: user == null
-          ? const Center(child: Text('Sign in to view your reviews.'))
+        Expanded(child: user == null
+          ? TabBarView(controller: _tabController, children: [
+              _googleTab(),
+              const Center(child: Text('Sign in to view your reviews.')),
+              const Center(child: Text('Sign in to view statistics.')),
+            ])
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('reviews')
@@ -65,12 +82,84 @@ class _ReviewsScreenState extends State<ReviewsScreen>
                 return TabBarView(
                   controller: _tabController,
                   children: [
+                    _googleTab(),
                     _reviewsTab(docs),
                     _statisticsTab(docs),
                   ],
                 );
               },
+            )),
+      ]),
+    );
+  }
+
+  Widget _googleTab() {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: () async {
+        final res = await http.get(Uri.parse('${StripeConfigService.baseUrl}/google-reviews'))
+            .timeout(const Duration(seconds: 15));
+        return json.decode(res.body) as Map<String, dynamic>;
+      }(),
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator(color: Color(0xFF173D2A)));
+        }
+        if (snap.hasError || snap.data == null) {
+          return const Center(child: Padding(padding: EdgeInsets.all(20),
+              child: Text('Google reviews unavailable. Start payment server and try again.',
+                  textAlign: TextAlign.center)));
+        }
+        final data = snap.data!;
+        if (data['configured'] != true) {
+          return Center(child: Padding(padding: const EdgeInsets.all(20),
+              child: Text(data['message']?.toString() ?? 'Google reviews not configured yet.',
+                  textAlign: TextAlign.center)));
+        }
+        final reviews = ((data['reviews'] as List?) ?? []).cast<Map>();
+        return ListView(padding: const EdgeInsets.all(16), children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE3D5B8))),
+            child: Row(children: [
+              const Icon(Icons.star, color: Color(0xFFF59E0B), size: 36),
+              const SizedBox(width: 12),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${data['rating'] ?? '-'} on Google',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+                Text('${data['total'] ?? 0} Google reviews \u00b7 Latest 5 shown',
+                    style: const TextStyle(color: Color(0xFF5F6F66))),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          if (reviews.isEmpty) const Text('No Google reviews yet.'),
+          for (final r in reviews)
+            Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    CircleAvatar(backgroundColor: const Color(0xFFF3EAD3),
+                        child: Text((r['author']?.toString() ?? 'G').substring(0, 1),
+                            style: const TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w900))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(r['author']?.toString() ?? 'Google user',
+                          style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+                      Text(r['relativeTime']?.toString() ?? '',
+                          style: const TextStyle(color: Color(0xFF5F6F66), fontSize: 12)),
+                    ])),
+                    Row(children: [for (var i = 0; i < ((r['rating'] as num?)?.toInt() ?? 0); i++)
+                      const Icon(Icons.star, color: Color(0xFFF59E0B), size: 18)]),
+                  ]),
+                  const SizedBox(height: 10),
+                  Text(r['text']?.toString() ?? ''),
+                ])),
             ),
+          const Text('Reviews from Google', style: TextStyle(color: Color(0xFF5F6F66), fontSize: 12)),
+        ]);
+      },
     );
   }
 
@@ -267,6 +356,12 @@ class _ReviewsScreenState extends State<ReviewsScreen>
       child: ChoiceChip(
         label: Text(label),
         selected: _filter == value,
+        selectedColor: const Color(0xFF173D2A),
+        backgroundColor: Colors.white,
+        checkmarkColor: Colors.white,
+        side: const BorderSide(color: Color(0xFFE3D5B8)),
+        labelStyle: TextStyle(color: _filter == value ? Colors.white : const Color(0xFF173D2A),
+            fontWeight: FontWeight.w700),
         onSelected: (_) => setState(() => _filter = value),
       ),
     );
