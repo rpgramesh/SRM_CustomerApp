@@ -141,7 +141,7 @@ class _ReorderScreenState extends State<ReorderScreen> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
                             onPressed: () {
                               final cart = context.read<CartProvider>();
-                              cart.setMode('pickup');
+                              cart.setMode('delivery'); // internal Pickup cart mode
                               for (var idx = 0; idx < items.length; idx++) {
                                 final raw = items[idx];
                                 if (raw is! Map) continue;
