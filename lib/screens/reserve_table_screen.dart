@@ -173,18 +173,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
 
   Future<void> _scanTableQr() async {
     final code = await Navigator.push<String>(context, MaterialPageRoute(
-      builder: (_) => Scaffold(
-        appBar: AppBar(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, title: const Text('Scan Table QR Code')),
-        body: MobileScanner(onDetect: (capture) {
-          for (final barcode in capture.barcodes) {
-            final raw = barcode.rawValue;
-            if (raw != null && raw.isNotEmpty) {
-              Navigator.pop(context, raw);
-              return;
-            }
-          }
-        }),
-      )));
+      builder: (_) => const _TableQrScannerScreen()));
     if (code == null || !mounted) return;
     final match = RegExp(r'(?:DELHINIGHTS_TABLE:|table=)(\d+)').firstMatch(code);
     final table = match == null ? null : int.tryParse(match.group(1)!);
@@ -1016,5 +1005,105 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                 style: const TextStyle(fontSize: 12, color: Color(0xFF6B7A70))),
           ])),
       ]))));
+  }
+}
+
+// Scanner that finishes only once. MobileScanner can fire onDetect many
+// times for the same code; popping repeatedly removed underlying screens
+// and left a blank page. Manual entry is the fallback when the camera
+// is unavailable (for example in a desktop browser).
+class _TableQrScannerScreen extends StatefulWidget {
+  const _TableQrScannerScreen();
+  @override
+  State<_TableQrScannerScreen> createState() => _TableQrScannerScreenState();
+}
+
+class _TableQrScannerScreenState extends State<_TableQrScannerScreen> {
+  bool _done = false;
+
+  void _finish(String code) {
+    if (_done || !mounted) return;
+    _done = true;
+    Navigator.pop(context, code);
+  }
+
+  Future<void> _enterManually() async {
+    final controller = TextEditingController();
+    final number = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFFFFFBF2),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFFE3D5B8))),
+        title: const Text('Enter table number',
+            style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Table number', hintText: '1'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel')),
+          ElevatedButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, int.tryParse(controller.text.trim())),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white),
+              child: const Text('Select table')),
+        ],
+      ),
+    );
+    if (number != null && number > 0) _finish('DELHINIGHTS_TABLE:$number');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+          backgroundColor: const Color(0xFF173D2A),
+          foregroundColor: Colors.white,
+          title: const Text('Scan Table QR Code')),
+      body: Stack(children: [
+        MobileScanner(onDetect: (capture) {
+          for (final barcode in capture.barcodes) {
+            final raw = barcode.rawValue;
+            if (raw != null && raw.isNotEmpty) {
+              _finish(raw);
+              return;
+            }
+          }
+        }),
+        Positioned(
+          left: 16, right: 16, bottom: 24,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+                color: const Color(0xFFFFFBF2),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE3D5B8))),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Point the camera at the table QR code.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF173D2A))),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: _enterManually,
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF173D2A),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999))),
+                child: const Text('Enter table number manually'),
+              ),
+            ]),
+          ),
+        ),
+      ]),
+    );
   }
 }
