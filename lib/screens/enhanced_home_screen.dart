@@ -189,6 +189,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
           ),
           Stack(
+            key: FlyTargets.cartKey,
             children: [
               IconButton(
                 icon: const Text('🛒', style: const TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
@@ -228,6 +229,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ],
           ),
           Stack(
+            key: FlyTargets.favoriteKey,
             clipBehavior: Clip.none,
             children: [
               IconButton(
