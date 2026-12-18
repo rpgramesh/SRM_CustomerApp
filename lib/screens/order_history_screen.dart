@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/services/order_service.dart';
 import '../widgets/premium_header_bar.dart';
+import '../widgets/dish_image.dart';
 import '../widgets/widgets_1/customNavBar.dart';
 
 class OrderHistoryScreen extends StatelessWidget {
@@ -335,6 +336,14 @@ class _ReservationCard extends StatelessWidget {
   static const _ink = Color(0xFF211B18);
   static const _muted = Color(0xFF817772);
 
+  Widget _symbolText(IconData icon, String text) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 16, color: const Color(0xFF173D2A)),
+      const SizedBox(width: 5),
+      Text(text, style: const TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w600)),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = document.data();
@@ -345,9 +354,9 @@ class _ReservationCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
       color: Colors.white, elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFFEDE5E1))),
-      child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFFE3D5B8))),
+      child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text(
@@ -360,13 +369,21 @@ class _ReservationCard extends StatelessWidget {
                   style: const TextStyle(color: Color(0xFF27834A), fontSize: 12, fontWeight: FontWeight.w700))),
           ]),
           const SizedBox(height: 8),
-          Text('Table ${d['tableNumber'] ?? '-'} for ${d['partySize'] ?? ''} · ${d['date'] ?? ''} at ${d['time'] ?? ''} · ${d['durationMinutes'] ?? 90} min',
-              style: const TextStyle(color: _muted, fontSize: 13)),
+          Wrap(spacing: 14, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            _symbolText(Icons.table_restaurant, 'Table ${d['tableNumber'] ?? '-'} for ${d['partySize'] ?? ''}'),
+            _symbolText(Icons.calendar_month, '${d['date'] ?? ''}'),
+            _symbolText(Icons.schedule, '${d['time'] ?? ''}'),
+            _symbolText(Icons.timer_outlined, '${d['durationMinutes'] ?? 90} min'),
+          ]),
           if (items.isNotEmpty) ...[
             const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1)),
             ...items.map((raw) {
               final it = Map<String, dynamic>.from(raw as Map);
               return Padding(padding: const EdgeInsets.only(bottom: 7), child: Row(children: [
+                ClipRRect(borderRadius: BorderRadius.circular(8),
+                  child: DishImage(imageUrl: (it['image'] ?? it['imageUrl'] ?? '').toString(),
+                      dishName: (it['name'] ?? 'Item').toString(), width: 36, height: 36)),
+                const SizedBox(width: 10),
                 Expanded(child: Text('${numOf(it['quantity']).toInt()} × ${it['name'] ?? 'Item'}',
                     style: const TextStyle(color: _ink, fontSize: 14))),
                 Text('AUD ${numOf(it['total']).toStringAsFixed(2)}',
@@ -390,7 +407,7 @@ class _ReservationCard extends StatelessWidget {
                     fontSize: 13, fontWeight: FontWeight.w600)),
             const Spacer(),
             Text('AUD ${numOf(d['payableTotal'] ?? d['itemsTotal']).toStringAsFixed(2)}',
-                style: const TextStyle(color: _orange, fontSize: 16, fontWeight: FontWeight.w800)),
+                style: const TextStyle(color: Color(0xFF173D2A), fontSize: 16, fontWeight: FontWeight.w800)),
           ]),
         ])),
     );
