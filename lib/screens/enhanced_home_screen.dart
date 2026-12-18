@@ -571,64 +571,58 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
       'Bulk Packs': '📦',
       'Snacks': '🥨',
     };
+    // All categories visible in one row, no horizontal scrolling:
+    // each tile shares the width equally and shrinks on small screens.
     return Container(
-      height: 82,
+      height: 78,
       color: DesignTokens.neutralWhite,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        itemCount: _categories.length,
-        itemBuilder: (context, index) {
-          final category = _categories[index];
-          final selected = _selectedCategory == category;
-          return Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: GestureDetector(
-              onTap: () => setState(() => _selectedCategory = category),
-              child: Container(
-                width: 76,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? const Color(0xFF173D2A)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: selected
-                        ? const Color(0xFFC9A227)
-                        : const Color(0xFFE4D5B7),
-                    width: selected ? 1.5 : 1,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          for (var index = 0; index < _categories.length; index++) ...[
+            if (index > 0) const SizedBox(width: 6),
+            Expanded(child: Builder(builder: (context) {
+              final category = _categories[index];
+              final selected = _selectedCategory == category;
+              return GestureDetector(
+                onTap: () => setState(() => _selectedCategory = category),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0xFF173D2A) : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: selected ? const Color(0xFFC9A227) : const Color(0xFFE4D5B7),
+                      width: selected ? 1.5 : 1,
+                    ),
                   ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(categoryImages[category] ?? '🍽️',
-                        style: const TextStyle(fontSize: 28, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
-                    const SizedBox(height: 4),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                      category,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight:
-                            selected ? FontWeight.w800 : FontWeight.w600,
-                        color: selected
-                            ? const Color(0xFFFF4F1A)
-                            : const Color(0xFF5B463E),
-                      ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(categoryImages[category] ?? '🍽️',
+                          style: const TextStyle(fontSize: 24, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+                      const SizedBox(height: 3),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            category,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                              color: selected ? Colors.white : const Color(0xFF173D2A),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ),
-          );
-        },
+              );
+            })),
+          ],
+        ],
       ),
     );
   }
