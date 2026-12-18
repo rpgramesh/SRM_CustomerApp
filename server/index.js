@@ -133,6 +133,95 @@ app.delete('/saved-cards/:id', async (req, res) => {
   } catch (e) { res.status(400).json({ error: String(e.message || e) }); }
 });
 
+
+// --- Admin Phase 5 Payments: manager/admin only ---
+async function requireManager(req, res) {
+  const user = await requireUser(req, res);
+  if (!user) return null;
+  try {
+    const token = (req.headers.authorization || '').slice(7);
+    const r = await fetch(
+      'https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID +
+      '/databases/(default)/documents/staff/' + encodeURIComponent(user.uid),
+      { headers: { Authorization: 'Bearer ' + token } });
+    if (!r.ok) { res.status(403).json({ error: 'Manager access required.' }); return null; }
+    const doc = await r.json();
+    const role = doc.fields?.role?.stringValue || '';
+    if (role !== 'manager' && role !== 'admin') {
+      res.status(403).json({ error: 'Manager access required.' }); return null;
+    }
+    return { ...user, role };
+  } catch (e) { res.status(403).json({ error: 'Could not verify manager access.' }); return null; }
+}
+
+app.get('/admin/payments', async (req, res) => {
+  const user = await requireManager(req, res); if (!user) return;
+  try {
+    const range = String(req.query.range || '7d');
+    const now = new Date();
+    let from;
+    if (range === 'today') from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    else if (range === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
+    else from = new Date(now.getTime() - 7 * 86400000);
+    const [balance, payouts, charges, refunds, account] = await Promise.all([
+      stripe.balance.retrieve(),
+      stripe.payouts.list({ limit: 10 }),
+      stripe.charges.list({ limit: 50, expand: ['data.balance_transaction'] }),
+      stripe.refunds.list({ limit: 20 }),
+      stripe.accounts.retrieve().catch(() => null),
+    ]);
+    const sum = (arr) => arr.reduce((a, b) => a + (b.amount || 0), 0);
+    const inRange = charges.data.filter((c) => c.created * 1000 >= from.getTime() && c.status === 'succeeded');
+    const gross = sum(inRange);
+    const fees = inRange.reduce((a, c) => a + (c.balance_transaction?.fee || 0), 0);
+    const refunded = inRange.reduce((a, c) => a + (c.amount_refunded || 0), 0);
+    res.json({
+      mode: secretKey.startsWith('sk_live') ? 'live' : 'test',
+      currency: 'aud',
+      available: sum(balance.available.filter((b) => b.currency === 'aud')),
+      pending: sum(balance.pending.filter((b) => b.currency === 'aud')),
+      payoutSchedule: account?.settings?.payouts?.schedule || null,
+      summary: { gross, fees, refunds: refunded, net: gross - fees - refunded, count: inRange.length },
+      payouts: payouts.data.map((p) => ({ id: p.id, amount: p.amount, status: p.status,
+        arrivalDate: p.arrival_date, created: p.created })),
+      charges: charges.data.map((c) => ({
+        id: c.id, amount: c.amount, amountRefunded: c.amount_refunded,
+        fee: c.balance_transaction?.fee ?? null,
+        net: c.balance_transaction?.net ?? null,
+        status: c.status, created: c.created,
+        email: c.billing_details?.email || c.receipt_email || '',
+        name: c.billing_details?.name || '',
+        brand: c.payment_method_details?.card?.brand || '',
+        last4: c.payment_method_details?.card?.last4 || '',
+        reference: c.metadata?.orderId || c.metadata?.reservationId || c.metadata?.giftCardCode || '',
+      })),
+      refunds: refunds.data.map((r) => ({ id: r.id, amount: r.amount, status: r.status,
+        created: r.created, chargeId: r.charge, reason: r.reason || '' })),
+    });
+  } catch (e) { res.status(400).json({ error: String(e.message || e) }); }
+});
+
+app.post('/admin/refunds', async (req, res) => {
+  const user = await requireManager(req, res); if (!user) return;
+  try {
+    const { chargeId, amountCents, reason, idempotencyKey } = req.body;
+    if (!chargeId) { res.status(400).json({ error: 'Charge required.' }); return; }
+    const charge = await stripe.charges.retrieve(chargeId);
+    const refundable = charge.amount - charge.amount_refunded;
+    const amount = amountCents ? Math.round(amountCents) : refundable;
+    if (amount <= 0 || amount > refundable) {
+      res.status(400).json({ error: 'Refund amount must be between A$0.01 and A$' + (refundable / 100).toFixed(2) + '.' });
+      return;
+    }
+    const refund = await stripe.refunds.create(
+      { charge: chargeId, amount, reason: reason || 'requested_by_customer',
+        metadata: { refundedBy: user.uid } },
+      idempotencyKey ? { idempotencyKey } : undefined);
+    res.json({ id: refund.id, amount: refund.amount, status: refund.status,
+      reference: charge.metadata?.orderId || '' });
+  } catch (e) { res.status(400).json({ error: String(e.message || e) }); }
+});
+
 app.get('/config', (req, res) => {
   if (!publishableKey) {
     res.status(503).json({
