@@ -54,14 +54,61 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF191D24),
+      backgroundColor: const Color(0xFF173D2A),
       body: Center(
-        child: _controller.value.isInitialized
-            ? AspectRatio(
-                aspectRatio: _controller.value.aspectRatio,
-                child: VideoPlayer(_controller),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (_controller.value.isInitialized)
+              SizedBox(
+                width: 360,
+                height: 360,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: FittedBox(
+                    fit: BoxFit.cover,
+                    child: SizedBox(
+                      width: _controller.value.size.width,
+                      height: _controller.value.size.height,
+                      child: VideoPlayer(_controller),
+                    ),
+                  ),
+                ),
               )
-            : const SizedBox.shrink(),
+            else
+              const SizedBox(width: 360, height: 360),
+            const SizedBox(height: 28),
+            const Text(
+              'DELHI NIGHTS',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 34,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 3,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Taste the Tradition',
+              style: TextStyle(
+                color: Color(0xFFC9A227),
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 42),
+            SizedBox(
+              width: 150,
+              child: LinearProgressIndicator(
+                minHeight: 4,
+                color: const Color(0xFFC9A227),
+                backgroundColor: Colors.white.withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
