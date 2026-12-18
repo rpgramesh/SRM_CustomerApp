@@ -363,55 +363,69 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   }
 
   Widget _buildCartItems(CartProvider cart, Set<String> soldOutNames) {
-    return ListView.builder(
+    final items = cart.items.values.toList();
+    // One box with all items inside, same structure as Pickup Order Items.
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(DesignTokens.space16),
-      itemCount: cart.items.length,
-      itemBuilder: (context, index) {
-        final cartItem = cart.items.values.toList()[index];
-        final isSoldOut = soldOutNames.contains(cartItem.name);
-        return Padding(
-          padding: const EdgeInsets.only(bottom: DesignTokens.space12),
-          child: Opacity(
-            opacity: isSoldOut ? 0.55 : 1,
-            child: Stack(
-              children: [
-                EnhancedCartItemCard(
-            cartItem: cartItem,
-            onQuantityChanged: (quantity) {
-              if (quantity <= 0) {
-                cart.removeItem(cartItem.id);
-              } else {
-                cart.updateQuantity(cartItem.id, quantity);
-              }
-            },
-                  onRemove: () => _showRemoveDialog(context, cart, cartItem),
-                ),
-                if (isSoldOut)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFB71C1C),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text(
-                        'SOLD OUT',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE3D5B8)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.restaurant, size: 20, color: Color(0xFF173D2A)),
+            const SizedBox(width: 8),
+            Text('Order Items (${cart.itemCount})',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
+          ]),
+          const SizedBox(height: 6),
+          for (var index = 0; index < items.length; index++) ...[
+            if (index > 0) const Divider(height: 1),
+            Builder(builder: (context) {
+              final cartItem = items[index];
+              final isSoldOut = soldOutNames.contains(cartItem.name);
+              return Opacity(
+                opacity: isSoldOut ? 0.55 : 1,
+                child: Stack(children: [
+                  EnhancedCartItemCard(
+                    cartItem: cartItem,
+                    onQuantityChanged: (quantity) {
+                      if (quantity <= 0) {
+                        cart.removeItem(cartItem.id);
+                      } else {
+                        cart.updateQuantity(cartItem.id, quantity);
+                      }
+                    },
+                    onRemove: () => _showRemoveDialog(context, cart, cartItem),
+                  ),
+                  if (isSoldOut)
+                    Positioned(
+                      top: 8, right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFB71C1C),
+                          borderRadius: BorderRadius.circular(12),
                         ),
+                        child: const Text('SOLD OUT',
+                            style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
+                ]),
+              );
+            }),
+          ],
+          const Divider(),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
+            Text('A\$${cart.totalAmount.toStringAsFixed(2)}',
+                style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+          ]),
+        ]),
+      ),
     );
   }
 
