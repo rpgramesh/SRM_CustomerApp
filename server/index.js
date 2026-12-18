@@ -193,6 +193,7 @@ app.get('/admin/payments', async (req, res) => {
         name: c.billing_details?.name || '',
         brand: c.payment_method_details?.card?.brand || '',
         last4: c.payment_method_details?.card?.last4 || '',
+        country: c.payment_method_details?.card?.country || '',
         reference: c.metadata?.orderId || c.metadata?.reservationId || c.metadata?.giftCardCode || '',
       })),
       refunds: refunds.data.map((r) => ({ id: r.id, amount: r.amount, status: r.status,
