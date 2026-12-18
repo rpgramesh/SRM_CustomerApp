@@ -58,64 +58,10 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF173D2A),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF1E4D35), Color(0xFF102B1D)],
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const AnimatedDnLogo(width: 200),
-              const SizedBox(height: 28),
-              FadeTransition(
-                opacity: _textFade,
-                child: const Column(
-                  children: [
-                    Text(
-                      'DELHI NIGHTS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 3,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Taste the Tradition',
-                      style: TextStyle(
-                        color: Color(0xFFC9A227),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 42),
-              FadeTransition(
-                opacity: _textFade,
-                child: SizedBox(
-                  width: 150,
-                  child: LinearProgressIndicator(
-                    minHeight: 4,
-                    color: const Color(0xFFC9A227),
-                    backgroundColor: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+    return const Scaffold(
+      backgroundColor: Colors.white,
+      body: Center(
+        child: AnimatedDnLogo(width: 220),
       ),
     );
   }
