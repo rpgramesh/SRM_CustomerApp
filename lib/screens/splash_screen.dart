@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../widgets/auth_wrapper.dart';
 
 /// Animated Delhi Nights logo splash shown on app launch.
+/// Entrance + gentle float converted from CSS spicyEntrance/gentleFloat.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -12,67 +15,28 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _logoScale;
-  late final Animation<double> _fade;
+  late final AnimationController _entrance;
+  late final AnimationController _float;
   late final Animation<double> _textFade;
-  late final Animation<Offset> _textSlide;
-  late final AnimationController _leafController;
-  late final Animation<double> _leafSwing;
-  late final Animation<double> _leafPulse;
-  late final Animation<double> _dFade;
-  late final Animation<double> _leafDraw;
-  late final Animation<double> _nFade;
-  late final Animation<double> _finalLogoFade;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 900),
     );
-    _logoScale = Tween<double>(begin: 0.55, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
-    );
-    _fade = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-          parent: _controller,
-          curve: const Interval(0, 0.45, curve: Curves.easeOut)),
+    _float = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 3),
     );
     _textFade = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-          parent: _controller,
-          curve: const Interval(0.35, 0.8, curve: Curves.easeOut)),
+      CurvedAnimation(parent: _entrance, curve: Curves.easeOut),
     );
-    _textSlide = Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero)
-        .animate(CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(0.35, 0.85, curve: Curves.easeOutCubic)));
-    _leafController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-    _leafSwing = Tween<double>(begin: -0.14, end: 0.14).animate(
-      CurvedAnimation(parent: _leafController, curve: Curves.easeInOut),
-    );
-    _leafPulse = Tween<double>(begin: 0.92, end: 1.10).animate(
-      CurvedAnimation(parent: _leafController, curve: Curves.easeInOut),
-    );
-    _dFade = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.05, 0.35, curve: Curves.easeOut)));
-    _leafDraw = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.32, 0.62, curve: Curves.easeOutBack)));
-    _nFade = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.58, 0.85, curve: Curves.easeOut)));
-    _finalLogoFade = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.82, 1.0, curve: Curves.easeInOut)));
-    _controller.forward();
-    Future<void>.delayed(const Duration(milliseconds: 2600), () {
+    _entrance.forward().whenComplete(() {
+      if (mounted) _float.repeat(reverse: true);
+    });
+    Future<void>.delayed(const Duration(milliseconds: 3000), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
@@ -87,8 +51,8 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
-    _controller.dispose();
-    _leafController.dispose();
+    _entrance.dispose();
+    _float.dispose();
     super.dispose();
   }
 
@@ -108,128 +72,102 @@ class _SplashScreenState extends State<SplashScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              FadeTransition(
-                opacity: _fade,
-                child: ScaleTransition(
-                  scale: _logoScale,
-                  child: AnimatedBuilder(
-                    animation: _leafController,
-                    builder: (_, child) => Transform.rotate(
-                      angle: _leafSwing.value * 0.35,
-                      child: Transform.scale(
-                        scale: 0.98 + (_leafPulse.value - 0.92) * 0.22,
-                        child: child,
-                      ),
-                    ),
-                    child: Container(
-                    width: 168,
-                    height: 168,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF7F3EF),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFC9A227), width: 3),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          blurRadius: 28,
-                          offset: const Offset(0, 14),
-                        ),
-                      ],
-                    ),
-                    child: AnimatedBuilder(
-                      animation: _controller,
-                      builder: (_, __) => Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Opacity(
-                            opacity: 1 - _finalLogoFade.value,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Opacity(
-                                  opacity: _dFade.value,
-                                  child: Transform.translate(
-                                    offset: Offset(-18 * (1 - _dFade.value), 0),
-                                    child: const Text('D',
-                                        style: TextStyle(
-                                            fontSize: 72,
-                                            fontWeight: FontWeight.w900,
-                                            color: Color(0xFFC8A86B))),
-                                  ),
-                                ),
-                                Transform.scale(
-                                  scale: _leafDraw.value.clamp(0.0, 1.0),
-                                  child: Opacity(
-                                    opacity: _leafDraw.value.clamp(0.0, 1.0),
-                                    child: CustomPaint(
-                                      size: const Size(34, 86),
-                                      painter: _ChilliLeafPainter(),
-                                    ),
-                                  ),
-                                ),
-                                Opacity(
-                                  opacity: _nFade.value,
-                                  child: Transform.translate(
-                                    offset: Offset(18 * (1 - _nFade.value), 0),
-                                    child: const Text('N',
-                                        style: TextStyle(
-                                            fontSize: 72,
-                                            fontWeight: FontWeight.w900,
-                                            color: Color(0xFFC8A86B))),
-                                  ),
+              AnimatedBuilder(
+                animation: Listenable.merge([_entrance, _float]),
+                builder: (_, child) {
+                  final t = Curves.easeOutCubic.transform(_entrance.value);
+                  // spicyEntrance keyframes: 0% y-60 scale.8 rotate-10,
+                  // 70% y10 scale1.05 rotate3, 100% y0 scale1 rotate0.
+                  double y;
+                  double scale;
+                  double degrees;
+                  if (t < 0.7) {
+                    final k = t / 0.7;
+                    y = -60 + 70 * k;
+                    scale = 0.8 + 0.25 * k;
+                    degrees = -10 + 13 * k;
+                  } else {
+                    final k = (t - 0.7) / 0.3;
+                    y = 10 - 10 * k;
+                    scale = 1.05 - 0.05 * k;
+                    degrees = 3 - 3 * k;
+                  }
+                  // gentleFloat: y 0 to -8, orange glow shadow.
+                  final floatK = _entrance.isCompleted
+                      ? Curves.easeInOut.transform(_float.value)
+                      : 0.0;
+                  return Opacity(
+                    opacity: t.clamp(0.0, 1.0),
+                    child: Transform.translate(
+                      offset: Offset(0, y - 8 * floatK),
+                      child: Transform.rotate(
+                        angle: degrees * math.pi / 180,
+                        child: Transform.scale(
+                          scale: scale,
+                          child: Container(
+                            width: 200,
+                            height: 200,
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF7F3EF),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: const Color(0xFFC9A227), width: 3),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Color.lerp(
+                                    Colors.black.withValues(alpha: 0.10),
+                                    const Color(0xFFE66E1E)
+                                        .withValues(alpha: 0.25),
+                                    floatK,
+                                  )!,
+                                  blurRadius: 6 + 12 * floatK,
+                                  offset: Offset(0, 4 + 8 * floatK),
                                 ),
                               ],
                             ),
+                            child: child,
                           ),
-                          Opacity(
-                            opacity: _finalLogoFade.value,
-                            child: Image.asset(
-                              'assets/images/delhinightslogo.png',
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.restaurant,
-                                size: 76,
-                                color: Color(0xFF173D2A),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                    ),
+                  );
+                },
+                child: Image.asset(
+                  'assets/images/delhinightslogo.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.restaurant,
+                    size: 76,
+                    color: Color(0xFF173D2A),
                   ),
                 ),
               ),
               const SizedBox(height: 28),
               FadeTransition(
                 opacity: _textFade,
-                child: SlideTransition(
-                  position: _textSlide,
-                  child: const Column(
-                    children: [
-                      Text(
-                        'DELHI NIGHTS',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 3,
-                        ),
+                child: const Column(
+                  children: [
+                    Text(
+                      'DELHI NIGHTS',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 3,
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Taste the Tradition',
-                        style: TextStyle(
-                          color: Color(0xFFC9A227),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2,
-                        ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Taste the Tradition',
+                      style: TextStyle(
+                        color: Color(0xFFC9A227),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 42),
@@ -251,45 +189,4 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
   }
-}
-
-
-class _ChilliLeafPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final leaf = Path()
-      ..moveTo(w * 0.58, h * 0.04)
-      ..cubicTo(w * 0.95, h * 0.28, w * 0.88, h * 0.72, w * 0.28, h * 0.98)
-      ..cubicTo(w * 0.52, h * 0.70, w * 0.58, h * 0.34, w * 0.58, h * 0.04)
-      ..close();
-    canvas.drawPath(leaf, Paint()..color = const Color(0xFF1E6B3A));
-    final chilli = Path()
-      ..moveTo(w * 0.52, h * 0.06)
-      ..cubicTo(w * 0.80, h * 0.30, w * 0.66, h * 0.74, w * 0.14, h * 0.98)
-      ..cubicTo(w * 0.40, h * 0.68, w * 0.46, h * 0.32, w * 0.52, h * 0.06)
-      ..close();
-    canvas.drawPath(
-        chilli,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFF8A3D), Color(0xFFE64A19)],
-          ).createShader(Rect.fromLTWH(0, 0, w, h)));
-    final stem = Paint()
-      ..color = const Color(0xFF2E7D32)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(
-        Path()
-          ..moveTo(w * 0.55, h * 0.08)
-          ..quadraticBezierTo(w * 0.62, 0, w * 0.80, h * 0.02),
-        stem);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
