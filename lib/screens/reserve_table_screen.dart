@@ -835,7 +835,6 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   IconButton(icon: const Icon(Icons.add_circle_outline, size: 20), visualDensity: VisualDensity.compact,
                       onPressed: () => cart.updateQuantity(i.id, i.quantity + 1)),
                 ])),
-                ],
               const Divider(color: Color(0xFFE3D5B8)),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -934,6 +933,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
               if (_promoMessage.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 6), child: Text(_promoMessage,
                     style: TextStyle(color: _appliedPromoCode.isEmpty ? Colors.red : Colors.green, fontWeight: FontWeight.w600))),
+              ],
               const Divider(color: Color(0xFFE3D5B8)),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Items subtotal'), Text('A\$${subtotal.toStringAsFixed(2)}')]),
               if (_promoDiscount(subtotal) > 0)
