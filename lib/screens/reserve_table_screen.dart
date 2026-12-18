@@ -445,7 +445,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     final cart = context.read<CartProvider>();
     final user = context.read<AuthProvider>().user;
     final items = cart.items.values.map((i) => {
-          'id': i.id, 'name': i.name, 'price': i.price,
+          'id': i.id, 'name': i.name, 'price': i.price, 'imageUrl': i.imageUrl,
           'quantity': i.quantity, 'total': i.price * i.quantity,
         }).toList();
     final when = DateTime(_selectedDate.year, _selectedDate.month,
