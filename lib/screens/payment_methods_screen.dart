@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/loyalty_service.dart';
 import '../services/saved_cards_service.dart';
 import '../web/stripe_elements_stub.dart'
     if (dart.library.html) '../web/stripe_elements_widget.dart';
@@ -154,10 +156,36 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
             ),
           const SizedBox(height: 20),
           const Card(child: ListTile(
+            leading: Icon(Icons.credit_card, size: 32, color: Color(0xFF173D2A)),
+            title: Text('Debit / Credit card'),
+            subtitle: Text('Visa, Mastercard, Amex. Save your card securely '
+                'with Stripe for faster checkout. Card numbers are not stored in this app.'),
+            trailing: Icon(Icons.lock_outline, color: Color(0xFF173D2A)),
+          )),
+          const SizedBox(height: 12),
+          const Card(child: ListTile(
             leading: Icon(Icons.phone_iphone, size: 32, color: Color(0xFF173D2A)),
             title: Text('Apple Pay / Google Pay'),
             subtitle: Text('Shown at checkout on supported phones and browsers.'),
           )),
+          if (user != null) ...[
+            const SizedBox(height: 12),
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('user_loyalty_data').doc(user.uid).snapshots(),
+              builder: (context, snapshot) {
+                final points = (snapshot.data?.data()?['availablePoints'] as num?)?.toInt() ?? 0;
+                final money = LoyaltyService.memberMoneyFor(points);
+                return Card(child: ListTile(
+                  leading: const Icon(Icons.stars, size: 32, color: Color(0xFFC9A227)),
+                  title: const Text('Member money'),
+                  subtitle: Text(money > 0
+                      ? 'A\$${money.toStringAsFixed(0)} available ($points points). Turn it on in Cart.'
+                      : '$points points. ${LoyaltyService.pointsToNextReward(points)} more points for \$10 member money.'),
+                ));
+              },
+            ),
+          ],
         ],
       ),
     );
