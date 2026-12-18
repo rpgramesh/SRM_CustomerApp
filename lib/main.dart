@@ -27,6 +27,7 @@ import 'package:restaurant_app/screens/screens_1/moreScreen.dart';
 import 'package:restaurant_app/screens/screens_1/offerScreen.dart';
 import 'package:restaurant_app/screens/profile_screen.dart';
 import 'package:restaurant_app/screens/reorder_screen.dart';
+import 'package:restaurant_app/screens/enhanced_cart_screen.dart';
 import 'package:restaurant_app/screens/screens_1/dessertScreen.dart';
 import 'package:restaurant_app/screens/screens_1/individualItem.dart';
 import 'package:restaurant_app/screens/screens_1/paymentScreen.dart';
@@ -111,6 +112,7 @@ void main() async {
         '/favoritesScreen': (context) => const FavoritesScreen(),
         '/profileScreen': (context) => const ProfileScreen(),
         ReorderScreen.routeName: (context) => const ReorderScreen(),
+        '/cart': (context) => const EnhancedCartScreen(orderType: 'pickup'),
         '/moreScreen': (context) => const MoreScreen(),
         '/menuScreen': (context) => const MenuScreen(),
         '/dessertScreen': (context) => const DessertScreen(),

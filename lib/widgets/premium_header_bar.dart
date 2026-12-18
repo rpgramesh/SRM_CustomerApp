@@ -36,7 +36,7 @@ class PremiumHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                     contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8), hintStyle: TextStyle(fontSize: 14)),
                   style: const TextStyle(fontSize: 14)))),
               IconButton(icon: const Icon(Icons.qr_code_scanner, size: 26, color: Color(0xFFE8C766)),
-                tooltip: 'Scan table QR code', onPressed: () => Navigator.pushNamed(context, '/home')),
+                tooltip: 'Scan table QR code', onPressed: () => Navigator.pushNamed(context, '/homeScreen')),
               Stack(children: [
                 IconButton(icon: const Text('🛒', style: TextStyle(fontSize: 22,
                   fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
