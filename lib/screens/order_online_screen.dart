@@ -31,6 +31,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   DateTime? _pickupAt;
   // Rewards/gift/promo live in cart checkout; hidden here for now.
   static const bool _showRewardsSection = false;
+  static const bool _showOrderSummary = false;
 
   @override
   void initState() {
@@ -299,7 +300,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
               _buildRewardsSection(),
               const SizedBox(height: 12),
             ],
-            _buildCartSummary(),
+            if (_showOrderSummary) _buildCartSummary(),
           ],
         ),
       ),
