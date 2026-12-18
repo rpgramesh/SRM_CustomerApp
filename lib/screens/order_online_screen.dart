@@ -486,11 +486,10 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             const Icon(Icons.restaurant, size: 20, color: Color(0xFF173D2A)), const SizedBox(width: 8),
             Expanded(child: Text('Order Items${cart.itemCount > 0 ? ' (${cart.itemCount})' : ''}',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A)))),
-            TextButton(onPressed: () {
+            ElevatedButton(onPressed: () {
                 if (widget.onBrowseMenu != null) { widget.onBrowseMenu!(); }
                 else { Navigator.pushNamed(context, '/homeScreen'); }
-              }, style: TextButton.styleFrom(foregroundColor: const Color(0xFFB45309),
-                  textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+              }, style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, elevation: 0, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)), textStyle: const TextStyle(fontWeight: FontWeight.w800)),
                   child: const Text('Browse Menu')),
           ]),
           const Text('Browse the menu and add items. They will show here.',
