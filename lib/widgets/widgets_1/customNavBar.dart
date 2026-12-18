@@ -344,7 +344,6 @@ class WaveClipper extends CustomClipper<Path> {
   @override
     Path getClip(Size size)
     {
-      debugPrint(size.width.toString());
       var path = Path();
       path.moveTo(0,0);
       path.lineTo(size.width * 0.3, 0);
