@@ -241,7 +241,7 @@ app.get('/google-reviews', async (req, res) => {
     const url = 'https://places.googleapis.com/v1/places/' + encodeURIComponent(placeId);
     const r = await fetch(url, { headers: {
       'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask': 'displayName,rating,userRatingCount,reviews,googleMapsUri',
+      'X-Goog-FieldMask': 'displayName,rating,userRatingCount,reviews,googleMapsUri,photos',
     }});
     const data = await r.json();
     if (!r.ok) { res.status(502).json({ configured: true, error: data.error?.message || 'Google reviews unavailable.' }); return; }
@@ -249,6 +249,7 @@ app.get('/google-reviews', async (req, res) => {
       name: data.displayName?.text || 'Delhi Nights',
       rating: data.rating || null, total: data.userRatingCount || 0,
       googleMapsUri: data.googleMapsUri || '',
+      photos: (data.photos || []).slice(0, 5).map((ph) => ph.name),
       reviews: (data.reviews || []).slice(0, 5).map((rev) => ({
         author: rev.authorAttribution?.displayName || 'Google user',
         photo: rev.authorAttribution?.photoUri || '',
@@ -259,6 +260,28 @@ app.get('/google-reviews', async (req, res) => {
     _googleReviewsCache = { at: Date.now(), data: out };
     res.json(out);
   } catch (e) { res.status(502).json({ configured: true, error: 'Google reviews unavailable.' }); }
+});
+
+
+// Proxy Google place photo so API key stays server-side.
+const _googlePhotoCache = new Map();
+app.get('/google-photo', async (req, res) => {
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY || '';
+  const name = String(req.query.name || '');
+  if (!apiKey || !name.startsWith('places/') || !name.includes('/photos/')) { res.status(400).end(); return; }
+  const cached = _googlePhotoCache.get(name);
+  if (cached && Date.now() - cached.at < 6 * 3600000) {
+    res.set('Content-Type', cached.type); res.send(cached.body); return;
+  }
+  try {
+    const url = 'https://places.googleapis.com/v1/' + name + '/media?maxWidthPx=800&key=' + encodeURIComponent(apiKey);
+    const r = await fetch(url);
+    if (!r.ok) { res.status(502).end(); return; }
+    const body = Buffer.from(await r.arrayBuffer());
+    const type = r.headers.get('content-type') || 'image/jpeg';
+    _googlePhotoCache.set(name, { at: Date.now(), body, type });
+    res.set('Content-Type', type); res.send(body);
+  } catch (e) { res.status(502).end(); }
 });
 
 app.get('/config', (req, res) => {
