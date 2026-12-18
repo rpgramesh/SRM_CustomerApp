@@ -58,13 +58,127 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Colors.white,
+    return Scaffold(
+      backgroundColor: const Color(0xFF191D24),
       body: Center(
-        child: AnimatedDnLogo(width: 220),
+        child: AnimatedBuilder(
+          animation: _entrance,
+          builder: (_, __) {
+            final t = _entrance.value;
+            final dOpacity = (t / 0.35).clamp(0.0, 1.0);
+            final nOpacity = ((t - 0.25) / 0.35).clamp(0.0, 1.0);
+            final chilliT = ((t - 0.45) / 0.45).clamp(0.0, 1.0);
+            final chilliY = -70 * (1 - Curves.bounceOut.transform(chilliT));
+            return SizedBox(
+              width: 340,
+              height: 340,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    bottom: 28,
+                    child: Opacity(
+                      opacity: chilliT * 0.55,
+                      child: Container(
+                        width: 110, height: 18,
+                        decoration: const BoxDecoration(
+                          color: Colors.black,
+                          borderRadius: BorderRadius.all(Radius.elliptical(110, 18)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Opacity(
+                        opacity: dOpacity,
+                        child: Transform.translate(
+                          offset: Offset(-24 * (1 - dOpacity), 0),
+                          child: const Text('D',
+                              style: TextStyle(
+                                  fontSize: 190,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFFC8A86B))),
+                        ),
+                      ),
+                      const SizedBox(width: 54),
+                      Opacity(
+                        opacity: nOpacity,
+                        child: Transform.translate(
+                          offset: Offset(24 * (1 - nOpacity), 0),
+                          child: const Text('N',
+                              style: TextStyle(
+                                  fontSize: 190,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFFC8A86B))),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Opacity(
+                    opacity: chilliT,
+                    child: Transform.translate(
+                      offset: Offset(0, chilliY),
+                      child: CustomPaint(
+                        size: const Size(150, 300),
+                        painter: _VideoChilliPainter(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
+}
+
+class _VideoChilliPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    Path body(double inset) => Path()
+      ..moveTo(w * (0.58 - inset), h * 0.16)
+      ..cubicTo(w * (0.92 - inset), h * 0.34, w * (0.82 - inset), h * 0.72,
+          w * (0.16 + inset), h * 0.98)
+      ..cubicTo(w * (0.38 + inset), h * 0.70, w * (0.46 + inset), h * 0.36,
+          w * (0.58 - inset), h * 0.16)
+      ..close();
+    canvas.drawPath(body(0), Paint()..color = const Color(0xFF14532D));
+    canvas.drawPath(body(0.10), Paint()..color = const Color(0xFFF3E3B3));
+    canvas.drawPath(body(0.19), Paint()..color = const Color(0xFFF06423));
+    final stem = Paint()
+      ..color = const Color(0xFF14532D)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 13
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.60, h * 0.17)
+        ..quadraticBezierTo(w * 0.62, h * 0.03, w * 0.42, h * 0.015),
+      stem,
+    );
+    final highlight = Paint()
+      ..color = Colors.white.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.58, h * 0.15)
+        ..quadraticBezierTo(w * 0.58, h * 0.05, w * 0.44, h * 0.025),
+      highlight,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class AnimatedDnLogo extends StatefulWidget {
