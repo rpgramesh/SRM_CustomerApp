@@ -721,25 +721,6 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                     ),
                   ],
                 ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                    child: Text(
-                      _storeClosed
-                          ? 'Store closed'
-                          : cart.items.isEmpty
-                          ? 'Add items to checkout'
-                          : (_selectedDeliveryType == 'delivery' && _deliveryAddress.trim().isEmpty)
-                              ? 'Enter delivery address'
-                              : 'Proceed to Checkout',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
