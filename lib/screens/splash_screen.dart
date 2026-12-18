@@ -72,77 +72,7 @@ class _SplashScreenState extends State<SplashScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedBuilder(
-                animation: Listenable.merge([_entrance, _float]),
-                builder: (_, child) {
-                  final t = Curves.easeOutCubic.transform(_entrance.value);
-                  // spicyEntrance keyframes: 0% y-60 scale.8 rotate-10,
-                  // 70% y10 scale1.05 rotate3, 100% y0 scale1 rotate0.
-                  double y;
-                  double scale;
-                  double degrees;
-                  if (t < 0.7) {
-                    final k = t / 0.7;
-                    y = -60 + 70 * k;
-                    scale = 0.8 + 0.25 * k;
-                    degrees = -10 + 13 * k;
-                  } else {
-                    final k = (t - 0.7) / 0.3;
-                    y = 10 - 10 * k;
-                    scale = 1.05 - 0.05 * k;
-                    degrees = 3 - 3 * k;
-                  }
-                  // gentleFloat: y 0 to -8, orange glow shadow.
-                  final floatK = _entrance.isCompleted
-                      ? Curves.easeInOut.transform(_float.value)
-                      : 0.0;
-                  return Opacity(
-                    opacity: t.clamp(0.0, 1.0),
-                    child: Transform.translate(
-                      offset: Offset(0, y - 8 * floatK),
-                      child: Transform.rotate(
-                        angle: degrees * math.pi / 180,
-                        child: Transform.scale(
-                          scale: scale,
-                          child: Container(
-                            width: 200,
-                            height: 200,
-                            padding: const EdgeInsets.all(18),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF7F3EF),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: const Color(0xFFC9A227), width: 3),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Color.lerp(
-                                    Colors.black.withValues(alpha: 0.10),
-                                    const Color(0xFFE66E1E)
-                                        .withValues(alpha: 0.25),
-                                    floatK,
-                                  )!,
-                                  blurRadius: 6 + 12 * floatK,
-                                  offset: Offset(0, 4 + 8 * floatK),
-                                ),
-                              ],
-                            ),
-                            child: child,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-                child: Image.asset(
-                  'assets/images/delhinightslogo.png',
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(
-                    Icons.restaurant,
-                    size: 76,
-                    color: Color(0xFF173D2A),
-                  ),
-                ),
-              ),
+              const AnimatedDnLogo(width: 200),
               const SizedBox(height: 28),
               FadeTransition(
                 opacity: _textFade,
@@ -185,6 +115,139 @@ class _SplashScreenState extends State<SplashScreen>
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class AnimatedDnLogo extends StatefulWidget {
+  final double width;
+
+  const AnimatedDnLogo({
+    super.key,
+    this.width = 200,
+  });
+
+  @override
+  State<AnimatedDnLogo> createState() => _AnimatedDnLogoState();
+}
+
+class _AnimatedDnLogoState extends State<AnimatedDnLogo>
+    with TickerProviderStateMixin {
+  late final AnimationController _entranceController;
+  late final AnimationController _floatController;
+  late final Animation<double> _opacityAnimation;
+  late final Animation<double> _dropAnimation;
+  late final Animation<double> _scaleAnimation;
+  late final Animation<double> _rotateAnimation;
+  late final Animation<double> _floatAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _floatController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+    _opacityAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.0, 0.4, curve: Curves.easeOut),
+      ),
+    );
+    _dropAnimation = Tween<double>(begin: -60.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: Curves.bounceOut,
+      ),
+    );
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: Curves.easeOutBack,
+      ),
+    );
+    _rotateAnimation =
+        Tween<double>(begin: -10 * (math.pi / 180), end: 0.0).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: Curves.easeOutBack,
+      ),
+    );
+    _floatAnimation = Tween<double>(begin: 0.0, end: -8.0).animate(
+      CurvedAnimation(
+        parent: _floatController,
+        curve: Curves.easeInOut,
+      ),
+    );
+    _entranceController.forward().then((_) {
+      if (mounted) {
+        _floatController.repeat(reverse: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _entranceController.dispose();
+    _floatController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([_entranceController, _floatController]),
+      builder: (context, child) {
+        final totalYOffset = _dropAnimation.value + _floatAnimation.value;
+        final floatProgress = _floatController.value;
+        return Opacity(
+          opacity: _opacityAnimation.value,
+          child: Transform.translate(
+            offset: Offset(0, totalYOffset),
+            child: Transform.rotate(
+              angle: _rotateAnimation.value,
+              child: Transform.scale(
+                scale: _scaleAnimation.value,
+                child: Container(
+                  width: widget.width,
+                  height: widget.width,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF7F3EF),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFC9A227), width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFE66E1E).withValues(
+                          alpha: 0.1 + (0.15 * floatProgress),
+                        ),
+                        blurRadius: 8 + (8 * floatProgress),
+                        spreadRadius: -10,
+                        offset: Offset(0, 6 + (6 * floatProgress)),
+                      ),
+                    ],
+                  ),
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      child: Image.asset(
+        'assets/images/delhinightslogo.png',
+        width: widget.width,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => const Icon(
+          Icons.restaurant,
+          size: 76,
+          color: Color(0xFF173D2A),
         ),
       ),
     );
