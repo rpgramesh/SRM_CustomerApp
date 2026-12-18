@@ -14,6 +14,7 @@ import 'package:restaurant_app/services/order_service.dart';
 import 'package:restaurant_app/screens/enhanced_home_screen.dart';
 import 'package:restaurant_app/screens/auth/auth_screens.dart';
 import 'package:restaurant_app/widgets/auth_wrapper.dart';
+import 'package:restaurant_app/screens/splash_screen.dart';
 // import 'package:restaurant_app/services/stripe_service.dart'; // Removed for web compatibility
 //import 'package:restaurant_app/screens/mapsample.dart';
 
@@ -104,7 +105,7 @@ void main() async {
     ],
     child: MaterialApp(
       theme: ThemeData(fontFamily: 'Metropolis', fontFamilyFallback: const ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji']),
-      home: const AuthWrapper(),
+      home: const SplashScreen(),
       routes: {
         // Customer app routes
         '/offerScreen': (context) => const OfferScreen(),
