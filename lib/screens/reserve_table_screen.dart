@@ -675,11 +675,52 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       focusedBorder: border.copyWith(borderSide: const BorderSide(color: Color(0xFF173D2A), width: 1.5)));
   }
 
+  // Fixed bottom bar, same design as Pickup Schedule bar, so the
+  // Reserve button is never hidden under the bottom navigation.
+  Widget _buildReserveBottomBar() {
+    return Consumer<CartProvider>(builder: (context, cart, _) {
+      final hasItems = cart.itemCount > 0;
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+        decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE3D5B8)))),
+        child: SafeArea(top: false, child: Row(children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min, children: [
+            Text(hasItems
+                    ? '${DateFormat('EEE, MMM d').format(_selectedDate)} \u00b7 ${_selectedTime.format(context)}'
+                    : 'Select at least one item',
+                style: TextStyle(fontSize: 13,
+                    color: hasItems ? const Color(0xFF5F6F66) : Colors.red,
+                    fontWeight: hasItems ? FontWeight.normal : FontWeight.w700)),
+            Text('A\$${_payable(cart.totalAmount).toStringAsFixed(2)}',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+          ]),
+          const SizedBox(width: 16),
+          Expanded(child: ElevatedButton.icon(
+            onPressed: hasItems ? _submitReservation : null,
+            icon: const Icon(Icons.event_available, size: 20),
+            label: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'Reserve Table'),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF173D2A),
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: Colors.grey.shade300,
+                disabledForegroundColor: Colors.grey.shade600,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          )),
+        ])),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final user = context.watch<AuthProvider>().user;
-    return Scaffold(backgroundColor: const Color(0xFFF7F3EF), body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+    return Scaffold(backgroundColor: const Color(0xFFF7F3EF), bottomNavigationBar: _buildReserveBottomBar(), body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Reserve a Table', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 0.2, color: Color(0xFF173D2A))),
         const SizedBox(height: 2),
@@ -971,24 +1012,6 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                 : 'No payment now. Pay at the restaurant when you arrive.',
                 style: const TextStyle(fontSize: 12, color: Color(0xFF6B7A70))),
           ])),
-        const SizedBox(height: 16),
-        Consumer<CartProvider>(builder: (context, cart, _) {
-          final hasItems = cart.itemCount > 0;
-          return Column(children: [
-            if (!hasItems)
-              const Padding(padding: EdgeInsets.only(bottom: 8),
-                child: Text('Select at least one item to reserve a table.',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red))),
-            SizedBox(width: double.infinity, height: 54, child: ElevatedButton(
-              onPressed: hasItems ? _submitReservation : null,
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white,
-                disabledBackgroundColor: Colors.grey.shade300, disabledForegroundColor: Colors.grey.shade600,
-                elevation: 3, shadowColor: const Color(0x40173D2A),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFC9A227), width: 1.2))),
-              child: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'Reserve Table',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)))),
-          ]);
-        }),
       ]))));
   }
 }
