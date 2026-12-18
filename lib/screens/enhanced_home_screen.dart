@@ -13,7 +13,8 @@ import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/providers/cart_provider.dart';
 import 'package:restaurant_app/providers/favorites_provider.dart';
 
-import 'package:restaurant_app/services/offer_service.dart'; // Add this import
+import 'package:restaurant_app/services/offer_service.dart';
+import 'package:restaurant_app/services/branch_service.dart'; // Add this import
 import 'enhanced_cart_screen.dart';
 import 'reserve_table_screen.dart';
 import 'order_online_screen.dart';
@@ -54,6 +55,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(_onTabChanged);
     _menuItemsFuture = _getMenuItems();
+    BranchService.load().then((_) { if (mounted) setState(() {}); });
   }
 
   void _onTabChanged() {
@@ -82,6 +84,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
       body: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           _buildAppBar(context),
+          _buildBranchSelector(),
           _buildQuickActions(),
           if (_tabController.index == 0) _buildCategoryChipsHeader(),
         ],
@@ -99,6 +102,56 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         ),
       ),
       bottomNavigationBar: _buildCustomNavBar(),
+    );
+  }
+
+
+  SliverToBoxAdapter _buildBranchSelector() {
+    return SliverToBoxAdapter(
+      child: Container(
+        color: const Color(0xFF173D2A),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Row(children: [
+          const Icon(Icons.location_on, color: Color(0xFFC9A227), size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<RestaurantBranch>(
+                value: BranchService.current,
+                isExpanded: true,
+                dropdownColor: Colors.white,
+                iconEnabledColor: const Color(0xFFC9A227),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                selectedItemBuilder: (_) => BranchService.branches
+                    .map((b) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('Delhi Nights - ${b.name}',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        ))
+                    .toList(),
+                items: BranchService.branches
+                    .map((b) => DropdownMenuItem(
+                          value: b,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(b.name, style: const TextStyle(color: Color(0xFF173D2A), fontWeight: FontWeight.w800)),
+                              Text(b.address, style: const TextStyle(color: Color(0xFF5F6F66), fontSize: 11)),
+                            ],
+                          ),
+                        ))
+                    .toList(),
+                onChanged: (branch) async {
+                  if (branch == null) return;
+                  await BranchService.select(branch);
+                  if (mounted) setState(() {});
+                },
+              ),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 
