@@ -9,6 +9,7 @@ import '../models/cart_item.dart';
 import '../theme/design_tokens.dart';
 import '../theme/premium_tokens.dart';
 import '../widgets/enhanced_cart_item_card.dart';
+import '../widgets/widgets_1/customNavBar.dart';
 // import '../services/stripe_service.dart'; // Removed for web compatibility
 
 import 'payment_success_screen.dart';
@@ -138,6 +139,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PremiumTokens.cream,
+      bottomNavigationBar: const CustomNavBar(menu: true),
       body: AnimatedBuilder(
         animation: _animationController,
         builder: (context, child) {
@@ -157,15 +159,19 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     return Consumer<CartProvider>(
       builder: (context, cart, child) {
         if (cart.isRestoringSavedCart) {
-          return const Center(
-            child: CircularProgressIndicator(
-              color: PremiumTokens.darkGreen,
-            ),
-          );
+          return Column(children: [
+            _buildAppBar(cart),
+            const Expanded(child: Center(
+              child: CircularProgressIndicator(color: PremiumTokens.darkGreen),
+            )),
+          ]);
         }
 
         if (cart.itemCount == 0) {
-          return _buildEmptyCart();
+          return Column(children: [
+            _buildAppBar(cart),
+            Expanded(child: _buildEmptyCart()),
+          ]);
         }
 
         // Live sold-out + store-closed refresh: if Admin marks an item
