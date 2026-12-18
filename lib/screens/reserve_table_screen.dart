@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../widgets/dish_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -858,14 +859,20 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   child: Text('No items selected yet.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)))
               else ...[
                 const SizedBox(height: 6),
-                ...items.map((i) => Row(children: [
-                  Expanded(child: Text('${i.name} x${i.quantity}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-                  Text('A\$${(i.price * i.quantity).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                ...items.map((i) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [
+                  ClipRRect(borderRadius: BorderRadius.circular(8),
+                    child: DishImage(imageUrl: i.imageUrl, dishName: i.name, width: 36, height: 36)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${i.quantity} × ${i.name}', style: const TextStyle(fontSize: 14, color: Color(0xFF211B18))),
+                    Text('Food · A\$${i.price.toStringAsFixed(2)} each', style: const TextStyle(fontSize: 12, color: Color(0xFF817772))),
+                  ])),
+                  Text('A\$${(i.price * i.quantity).toStringAsFixed(2)}', style: const TextStyle(color: Color(0xFF817772))),
                   IconButton(icon: const Icon(Icons.remove_circle_outline, size: 20), visualDensity: VisualDensity.compact,
                       onPressed: () => cart.decreaseQuantity(i.id)),
                   IconButton(icon: const Icon(Icons.add_circle_outline, size: 20), visualDensity: VisualDensity.compact,
                       onPressed: () => cart.updateQuantity(i.id, i.quantity + 1)),
-                ])),
+                ]))),
               const Divider(color: Color(0xFFE3D5B8)),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
