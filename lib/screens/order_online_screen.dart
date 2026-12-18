@@ -28,6 +28,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   bool _storeClosed = false;
   Map<String, dynamic> _store = const {};
   Timer? _openTimer;
+  DateTime? _pickupAt;
 
   @override
   void initState() {
@@ -71,18 +72,202 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
     super.dispose();
   }
 
+
+  // Bookable pickup slots: future times inside opening hours only.
+  // Invalid/past/closed times are never shown, same control as Reserve.
+  List<DateTime> _pickupSlots() {
+    if (_store['holidayClosed'] == true) return const [];
+    final hours = _store['hours'];
+    if (hours is! Map) return const [];
+    const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    final now = DateTime.now();
+    final earliest = now.add(const Duration(minutes: 15));
+    final slots = <DateTime>{};
+    for (final offset in [-1, 0, 1]) {
+      final day = DateTime(now.year, now.month, now.day).add(Duration(days: offset));
+      final text = hours[days[day.weekday - 1]]?.toString() ?? '';
+      if (text.toLowerCase().contains('closed')) continue;
+      final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+      if (m.length < 2) continue;
+      final open = DateTime(day.year, day.month, day.day,
+          int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
+      var close = DateTime(day.year, day.month, day.day,
+          int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
+      if (!close.isAfter(open)) close = close.add(const Duration(days: 1));
+      var slot = open.isAfter(earliest) ? open : earliest;
+      final rem = slot.minute % 15;
+      if (rem != 0 || slot.second > 0) {
+        slot = DateTime(slot.year, slot.month, slot.day, slot.hour, slot.minute)
+            .add(Duration(minutes: rem == 0 ? 15 : 15 - rem));
+      }
+      while (!slot.isAfter(close)) {
+        if (slot.isAfter(now)) slots.add(slot);
+        slot = slot.add(const Duration(minutes: 15));
+      }
+      // Prefer today; only fall through to tomorrow if today has no slots.
+      if (offset == 0 && slots.isNotEmpty) break;
+    }
+    return slots.toList()..sort();
+  }
+
+  DateTime? _effectivePickupAt() {
+    final slots = _pickupSlots();
+    if (slots.isEmpty) return null;
+    if (_pickupAt != null && slots.contains(_pickupAt)) return _pickupAt;
+    return slots.first;
+  }
+
+  String _fmtTime(DateTime t) => TimeOfDay.fromDateTime(t).format(context);
+  String _fmtShort(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '$h:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _selectPickupTime() async {
+    final slots = _pickupSlots();
+    final current = _effectivePickupAt();
+    final picked = await showDialog<DateTime>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: const Color(0xFFFFFBF2),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: Color(0xFFE3D5B8))),
+          title: const Text('Select pickup time',
+              style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+          content: SizedBox(
+            width: 340,
+            child: Column(mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Select a time within opening hours. '
+                  'Only available pickup times are shown.',
+                  style: TextStyle(height: 1.4, color: Color(0xFF33413A))),
+              const SizedBox(height: 12),
+              if (slots.isEmpty)
+                const Text('No available pickup times. Please check opening hours.',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFB3261E)))
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: SingleChildScrollView(
+                    child: Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final slot in slots)
+                        ChoiceChip(
+                          label: Text(slot.day == DateTime.now().day
+                              ? _fmtTime(slot)
+                              : 'Tomorrow ${_fmtTime(slot)}'),
+                          selected: current == slot,
+                          selectedColor: const Color(0xFF173D2A),
+                          backgroundColor: Colors.white,
+                          checkmarkColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: const BorderSide(color: Color(0xFFE3D5B8))),
+                          labelStyle: TextStyle(
+                              color: current == slot ? Colors.white : const Color(0xFF173D2A),
+                              fontWeight: FontWeight.w700),
+                          onSelected: (_) => Navigator.pop(dialogContext, slot),
+                        ),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                style: TextButton.styleFrom(foregroundColor: const Color(0xFF6B7A70)),
+                child: const Text('Cancel')),
+          ],
+        ));
+    if (picked != null && mounted) setState(() => _pickupAt = picked);
+  }
+
+  Widget _buildPickupHeader() {
+    final pickupAt = _effectivePickupAt();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: PremiumTokens.cardDecoration(),
+      child: Row(children: [
+        Container(
+          width: 44, height: 44,
+          decoration: const BoxDecoration(
+              color: Color(0xFF173D2A), shape: BoxShape.circle),
+          child: const Icon(Icons.storefront, color: Colors.white, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Pickup \u00b7 15-20 mins',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+          Text(_storeClosed
+                  ? 'Prepared fresh once kitchen opens'
+                  : 'Prepared fresh for your pickup',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF5F6F66))),
+        ])),
+        OutlinedButton(
+          onPressed: _selectPickupTime,
+          style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF173D2A),
+              side: const BorderSide(color: Color(0xFFE3D5B8)),
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+              textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+          child: Text(pickupAt == null ? 'Select time' : _fmtTime(pickupAt)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _buildBottomBar() {
+    return Consumer<CartProvider>(builder: (context, cart, _) {
+      final pickupAt = _effectivePickupAt();
+      final canGo = _canProceedToCheckout();
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+        decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE3D5B8)))),
+        child: SafeArea(top: false, child: Row(children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min, children: [
+            Text(pickupAt == null ? 'Pickup' : 'Pickup at ${_fmtShort(pickupAt)}',
+                style: const TextStyle(fontSize: 13, color: Color(0xFF5F6F66))),
+            Text('A\$${cart.totalAmount.toStringAsFixed(2)}',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+          ]),
+          const SizedBox(width: 16),
+          Expanded(child: ElevatedButton.icon(
+            onPressed: canGo ? _proceedToCheckout : null,
+            icon: const Icon(Icons.schedule, size: 20),
+            label: Text(cart.items.isEmpty
+                ? 'Add items to checkout'
+                : pickupAt == null
+                    ? 'Store closed'
+                    : 'Schedule for ${_fmtShort(pickupAt)}'),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF173D2A),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          )),
+        ])),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
+      bottomNavigationBar: _buildBottomBar(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(DesignTokens.space16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const StoreCountdownBanner(),
-            const Text('🏪 Pickup - 15-20 mins', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: PremiumTokens.darkGreen)),
-            const SizedBox(height: 12),
+            _buildPickupHeader(),
             const SizedBox(height: 12),
             if (_selectedDeliveryType == 'delivery')
               StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -293,13 +478,15 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
         decoration: PremiumTokens.cardDecoration(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Text('🍽️', style: TextStyle(fontSize: 18)), const SizedBox(width: 8),
+            const Icon(Icons.restaurant, size: 20, color: Color(0xFF173D2A)), const SizedBox(width: 8),
             Expanded(child: Text('Order Items${cart.itemCount > 0 ? ' (${cart.itemCount})' : ''}',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A)))),
             TextButton(onPressed: () {
                 if (widget.onBrowseMenu != null) { widget.onBrowseMenu!(); }
                 else { Navigator.pushNamed(context, '/homeScreen'); }
-              }, child: const Text('Browse Menu')),
+              }, style: TextButton.styleFrom(foregroundColor: const Color(0xFFB45309),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w800)),
+                  child: const Text('Browse Menu')),
           ]),
           const Text('Browse the menu and add items. They will show here.',
               style: TextStyle(fontSize: 12, color: Color(0xFF5F6F66))),
@@ -308,18 +495,36 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
               child: Text('No items selected yet.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)))
           else ...[
             const SizedBox(height: 6),
-            ...items.map((i) => Row(children: [
-              Expanded(child: Text('${i.name} x${i.quantity}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
-              Text('A\$${(i.price * i.quantity).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-              IconButton(icon: const Icon(Icons.remove_circle_outline, size: 20), visualDensity: VisualDensity.compact,
-                  onPressed: () => cart.decreaseQuantity(i.id)),
-              IconButton(icon: const Icon(Icons.add_circle_outline, size: 20), visualDensity: VisualDensity.compact,
-                  onPressed: () => cart.updateQuantity(i.id, i.quantity + 1)),
-            ])),
+            ...items.map((i) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(i.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF22312A))),
+                  Text('A\$${i.price.toStringAsFixed(2)} each',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF5F6F66))),
+                ])),
+                Text('A\$${(i.price * i.quantity).toStringAsFixed(2)}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF22312A))),
+                const SizedBox(width: 10),
+                Container(
+                  decoration: BoxDecoration(
+                      color: const Color(0xFFF7F3EF),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFE3D5B8))),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(icon: const Icon(Icons.remove, size: 18), visualDensity: VisualDensity.compact,
+                        onPressed: () => cart.decreaseQuantity(i.id)),
+                    Text('${i.quantity}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    IconButton(icon: const Icon(Icons.add, size: 18), visualDensity: VisualDensity.compact,
+                        onPressed: () => cart.updateQuantity(i.id, i.quantity + 1)),
+                  ]),
+                ),
+              ]),
+            )),
             const Divider(),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               const Text('Items subtotal', style: TextStyle(fontWeight: FontWeight.w800)),
-              Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
+              Text('A\$${cart.totalAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFB45309))),
             ]),
           ],
         ]));
@@ -332,8 +537,12 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
     return Container(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: PremiumTokens.cardDecoration(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('🎁 Rewards, Gift Card & Promo',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
+        const Row(children: [
+          Icon(Icons.card_giftcard, size: 20, color: Color(0xFFB45309)),
+          SizedBox(width: 8),
+          Text('Rewards, Gift Card & Promo',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
+        ]),
         const SizedBox(height: 6),
         if (uid == null)
           const Text('Sign in to see rewards, gift card and promo codes.',
@@ -343,10 +552,35 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             stream: FirebaseFirestore.instance.collection('user_loyalty_data').doc(uid).snapshots(),
             builder: (context, snap) {
               final points = (snap.data?.data()?['availablePoints'] as num?)?.toInt() ?? 0;
-              final text = points >= 200
-                  ? 'Rewards: $points points. \$10 member money ready at checkout.'
-                  : 'Rewards: $points points. ${200 - points} more for \$10 member money.';
-              return Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600));
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                    color: const Color(0xFFF7F3EF),
+                    borderRadius: BorderRadius.circular(14)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    Text('Rewards: $points points',
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF22312A))),
+                    Text('${points > 200 ? 200 : points} / 200',
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF22312A))),
+                  ]),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: (points / 200).clamp(0.0, 1.0),
+                      minHeight: 8,
+                      backgroundColor: const Color(0xFFE7DFD2),
+                      valueColor: const AlwaysStoppedAnimation(Color(0xFF173D2A)),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(points >= 200
+                          ? 'A\$10 member money ready at checkout.'
+                          : '${200 - points} more for A\$10 member money.',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF5F6F66))),
+                ]),
+              );
             }),
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance.collection('gift_cards').where('ownerId', isEqualTo: uid).snapshots(),
@@ -355,9 +589,12 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
               for (final d in snap.data?.docs ?? const []) {
                 balance += (d.data()['balance'] as num?)?.toDouble() ?? 0;
               }
-              return Padding(padding: const EdgeInsets.only(top: 4),
-                child: Text('Gift card balance: A\$${balance.toStringAsFixed(2)}',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)));
+              return Padding(padding: const EdgeInsets.only(top: 10),
+                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  const Text('Gift card balance', style: TextStyle(fontSize: 13, color: Color(0xFF33413A))),
+                  Text('A\$${balance.toStringAsFixed(2)}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF22312A))),
+                ]));
             }),
           const Padding(padding: EdgeInsets.only(top: 8, bottom: 6),
             child: Text('Available promo codes', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800))),
@@ -371,11 +608,26 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                 final data = d.data();
                 final code = data['code']?.toString() ?? '';
                 final title = data['title']?.toString() ?? '';
-                return ActionChip(
-                  avatar: const Icon(Icons.local_offer, size: 16),
-                  label: Text('$code - $title'),
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Apply $code at checkout'))),
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                      color: const Color(0xFFF3EAD3),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE3D5B8))),
+                  child: Row(children: [
+                    const Icon(Icons.local_offer_outlined, size: 18, color: Color(0xFF173D2A)),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(title.isEmpty ? code : '$code \u2014 ${title.toUpperCase()}',
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF173D2A)))),
+                    TextButton(
+                      onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Apply $code at checkout'))),
+                      style: TextButton.styleFrom(foregroundColor: const Color(0xFF173D2A),
+                          textStyle: const TextStyle(fontWeight: FontWeight.w900)),
+                      child: const Text('Apply'),
+                    ),
+                  ]),
                 );
               }).toList());
             }),
@@ -398,14 +650,18 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('🧾 Order Summary',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
+                const Row(children: [
+                  Icon(Icons.receipt_long_outlined, size: 20, color: Color(0xFF173D2A)),
+                  SizedBox(width: 8),
+                  Text('Order Summary',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF173D2A))),
+                ]),
                 const SizedBox(height: DesignTokens.space12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${cart.totalItems} items',
+                      'Items subtotal',
                       style: const TextStyle(
                         fontSize: 14,
                         color: PremiumTokens.muted,
@@ -442,40 +698,29 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                     ],
                   ),
                 ],
+                const SizedBox(height: DesignTokens.space4),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Pickup fee', style: TextStyle(fontSize: 14, color: PremiumTokens.muted)),
+                    Text('Free', style: TextStyle(fontSize: 14, color: PremiumTokens.ink)),
+                  ],
+                ),
                 const SizedBox(height: DesignTokens.space8),
                 const Divider(),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Total:',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: PremiumTokens.ink,
-                      ),
+                      'Estimated Total',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: PremiumTokens.ink),
                     ),
                     Text(
-                      'A\$${(_selectedDeliveryType == 'delivery' ? cart.totalAmount + 40 + cart.totalAmount * 0.18 : cart.totalAmount).toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: PremiumTokens.darkGreen,
-                      ),
+                      'A\$${cart.totalAmount.toStringAsFixed(2)}',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFB45309)),
                     ),
                   ],
                 ),
-                const SizedBox(height: DesignTokens.space16),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _canProceedToCheckout() ? _proceedToCheckout : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: PremiumTokens.darkGreen,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: DesignTokens.space16,
-                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(999),
                       ),
@@ -505,8 +750,10 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
 
   bool _canProceedToCheckout() {
     final cart = Provider.of<CartProvider>(context, listen: false);
-    if (_storeClosed) return false;
     if (cart.items.isEmpty) return false;
+    // A future pickup slot inside opening hours can be scheduled even
+    // while the kitchen is currently closed.
+    if (_effectivePickupAt() == null) return false;
     if (_selectedDeliveryType == 'delivery' && _deliveryAddress.trim().isEmpty) return false;
     return true;
   }
@@ -515,6 +762,7 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => EnhancedCartScreen(
+          scheduledFor: _effectivePickupAt(),
           orderType: _selectedDeliveryType,
           deliveryAddress: _deliveryAddress,
           addressType: _selectedAddressType,

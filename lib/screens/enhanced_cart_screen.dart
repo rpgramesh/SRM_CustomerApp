@@ -18,10 +18,11 @@ import '../services/loyalty_service.dart';
 import '../services/notification_service.dart';
 
 class EnhancedCartScreen extends StatefulWidget {
-  const EnhancedCartScreen({super.key, this.orderType = 'delivery', this.deliveryAddress, this.addressType});
+  const EnhancedCartScreen({super.key, this.orderType = 'delivery', this.deliveryAddress, this.addressType, this.scheduledFor});
   final String orderType;
   final String? deliveryAddress;
   final String? addressType;
+  final DateTime? scheduledFor;
 
   @override
   State<EnhancedCartScreen> createState() => _EnhancedCartScreenState();
@@ -43,6 +44,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   Timer? _storeTick;
   Map<String, dynamic>? _storeCache;
   bool? _storeClosedCache;
+  bool get _hasFutureSchedule =>
+      widget.scheduledFor != null && widget.scheduledFor!.isAfter(DateTime.now());
 
   double _giftDiscountFor(double subtotal, double deliveryFee) {
     if (!_useGiftCard || _giftBalance <= 0) return 0;
@@ -175,7 +178,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
               .snapshots(),
           builder: (context, storeSnapshot) {
             final store = storeSnapshot.data?.data();
-            final storeClosed = store != null && storeEffectivelyClosed(store);
+            final storeClosed = store != null && storeEffectivelyClosed(store) && !_hasFutureSchedule;
             _storeCache = store;
             _storeClosedCache = storeClosed;
             final holidayNote = store?['holidayNote']?.toString() ?? '';
@@ -909,7 +912,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           // reached the store is open for checkout too, unless it is
           // holiday-closed. (Raw isOpen here blocked payment after
           // the countdown cleared.)
-          final closed = storeEffectivelyClosed(store);
+          final closed = storeEffectivelyClosed(store) && !_hasFutureSchedule;
           if (closed) {
             if (!mounted) return;
             final note = store['holidayNote']?.toString() ?? '';
@@ -1028,6 +1031,8 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         'customerName': customerName,
         'customerAddress': (widget.deliveryAddress != null && widget.deliveryAddress!.trim().isNotEmpty) ? widget.deliveryAddress!.trim() : customerAddress,
         'orderType': widget.orderType,
+        'scheduledFor': widget.scheduledFor == null ? null : Timestamp.fromDate(widget.scheduledFor!),
+        'pickupTime': widget.scheduledFor?.toIso8601String() ?? '',
         'addressType': widget.addressType ?? '',
         'customerPhone': customerPhone,
         'items': cart.items.values.map((item) => item.toJson()).toList(),
