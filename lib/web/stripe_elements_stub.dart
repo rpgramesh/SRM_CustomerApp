@@ -8,6 +8,7 @@ class StripeElementsWidget extends StatelessWidget {
   final ValueChanged<Future<void> Function()>? onSubmitReady;
   final ValueChanged<bool>? onProcessingChanged;
   final ValueChanged<String>? onSetupError;
+  final bool setupOnly;
   const StripeElementsWidget({
     super.key,
     required this.amountCents,
@@ -17,6 +18,7 @@ class StripeElementsWidget extends StatelessWidget {
     this.onSubmitReady,
     this.onProcessingChanged,
     this.onSetupError,
+    this.setupOnly = false,
   });
 
   @override

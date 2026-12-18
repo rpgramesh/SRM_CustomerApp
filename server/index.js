@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 import Stripe from 'stripe';
+import crypto from 'crypto';
 
 dotenv.config();
 
@@ -25,6 +26,112 @@ const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 const connectAccount = process.env.STRIPE_CONNECT_ACCOUNT || '';
 
 const stripe = new Stripe(secretKey);
+
+
+// --- Saved cards: verify Firebase ID token, never trust client uid ---
+const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'delhinightsapps';
+let _certCache = { at: 0, certs: null };
+async function firebaseCerts() {
+  if (_certCache.certs && Date.now() - _certCache.at < 3600000) return _certCache.certs;
+  const r = await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+  if (!r.ok) throw new Error('Could not fetch Firebase certs');
+  _certCache = { at: Date.now(), certs: await r.json() };
+  return _certCache.certs;
+}
+function b64urlJson(part) {
+  return JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+}
+async function verifyFirebaseUser(req) {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) return null;
+  const token = header.slice(7);
+  const parts = token.split('.');
+  if (parts.length !== 3) throw new Error('Invalid sign-in token');
+  const head = b64urlJson(parts[0]);
+  const payload = b64urlJson(parts[1]);
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.aud !== FIREBASE_PROJECT_ID) throw new Error('Invalid sign-in token audience');
+  if (payload.iss !== 'https://securetoken.google.com/' + FIREBASE_PROJECT_ID) throw new Error('Invalid sign-in token issuer');
+  if (!payload.sub || payload.exp <= now || payload.iat > now + 300) throw new Error('Sign-in token expired');
+  const certs = await firebaseCerts();
+  const cert = certs[head.kid];
+  if (!cert) throw new Error('Unknown sign-in token key');
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(parts[0] + '.' + parts[1]);
+  const ok = verifier.verify(cert, Buffer.from(parts[2].replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
+  if (!ok) throw new Error('Invalid sign-in token signature');
+  return { uid: payload.sub, email: payload.email || '', name: payload.name || '' };
+}
+async function requireUser(req, res) {
+  try {
+    const user = await verifyFirebaseUser(req);
+    if (!user) { res.status(401).json({ error: 'Sign in to use saved cards.' }); return null; }
+    return user;
+  } catch (e) { res.status(401).json({ error: String(e.message || e) }); return null; }
+}
+async function stripeCustomerFor(user) {
+  const found = await stripe.customers.search({ query: "metadata['firebaseUid']:'" + user.uid + "'", limit: 1 });
+  if (found.data.length) return found.data[0];
+  return stripe.customers.create({
+    email: user.email || undefined,
+    name: user.name || undefined,
+    metadata: { firebaseUid: user.uid },
+  });
+}
+function cardJson(m, defaultId) {
+  return { id: m.id, brand: m.card?.brand || 'card', last4: m.card?.last4 || '',
+    expMonth: m.card?.exp_month || 0, expYear: m.card?.exp_year || 0,
+    isDefault: m.id === defaultId };
+}
+async function ownedCard(customer, paymentMethodId) {
+  const methods = await stripe.paymentMethods.list({ customer: customer.id, type: 'card' });
+  return methods.data.find((m) => m.id === paymentMethodId) || null;
+}
+
+app.get('/saved-cards', async (req, res) => {
+  const user = await requireUser(req, res); if (!user) return;
+  try {
+    const customer = await stripeCustomerFor(user);
+    const methods = await stripe.paymentMethods.list({ customer: customer.id, type: 'card' });
+    const defaultId = customer.invoice_settings?.default_payment_method || null;
+    res.json({ cards: methods.data.map((m) => cardJson(m, defaultId)) });
+  } catch (e) { res.status(400).json({ error: String(e.message || e) }); }
+});
+
+app.post('/setup-intent', async (req, res) => {
+  const user = await requireUser(req, res); if (!user) return;
+  try {
+    const customer = await stripeCustomerFor(user);
+    const si = await stripe.setupIntents.create({
+      customer: customer.id, usage: 'off_session', payment_method_types: ['card'],
+    });
+    res.json({ client_secret: si.client_secret });
+  } catch (e) { res.status(400).json({ error: String(e.message || e) }); }
+});
+
+app.post('/saved-cards/default', async (req, res) => {
+  const user = await requireUser(req, res); if (!user) return;
+  try {
+    const customer = await stripeCustomerFor(user);
+    const card = await ownedCard(customer, req.body.paymentMethodId);
+    if (!card) { res.status(404).json({ error: 'Card not found.' }); return; }
+    await stripe.customers.update(customer.id, {
+      invoice_settings: { default_payment_method: card.id },
+    });
+    res.json({ ok: true });
+  } catch (e) { res.status(400).json({ error: String(e.message || e) }); }
+});
+
+app.delete('/saved-cards/:id', async (req, res) => {
+  const user = await requireUser(req, res); if (!user) return;
+  try {
+    const customer = await stripeCustomerFor(user);
+    const card = await ownedCard(customer, req.params.id);
+    if (!card) { res.status(404).json({ error: 'Card not found.' }); return; }
+    await stripe.paymentMethods.detach(card.id);
+    res.json({ ok: true });
+  } catch (e) { res.status(400).json({ error: String(e.message || e) }); }
+});
 
 app.get('/config', (req, res) => {
   if (!publishableKey) {
@@ -48,8 +155,16 @@ app.post('/payment-intents', async (req, res) => {
     return;
   }
   try {
-    const { amount, currency, customer_email, customer_name } = req.body;
-    const customer = await stripe.customers.create({ email: customer_email, name: customer_name });
+    const { amount, currency, customer_email, customer_name, paymentMethodId, saveCard } = req.body;
+    let customer = null;
+    const authUser = await verifyFirebaseUser(req).catch(() => null);
+    if (authUser) customer = await stripeCustomerFor(authUser);
+    else if (paymentMethodId || saveCard) {
+      res.status(401).json({ error: 'Sign in to use or save a card.' });
+      return;
+    } else {
+      customer = await stripe.customers.create({ email: customer_email, name: customer_name });
+    }
     const params = {
       amount,
       currency,
@@ -57,6 +172,15 @@ app.post('/payment-intents', async (req, res) => {
       receipt_email: customer_email,
       customer: customer.id,
     };
+    if (paymentMethodId) {
+      const card = await ownedCard(customer, paymentMethodId);
+      if (!card) { res.status(404).json({ error: 'Saved card not found.' }); return; }
+      params.payment_method = card.id;
+      params.payment_method_types = ['card'];
+      delete params.automatic_payment_methods;
+    } else if (saveCard) {
+      params.setup_future_usage = 'off_session';
+    }
     if (connectAccount) {
       params.transfer_data = { destination: connectAccount };
     }
