@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../screens/reserve_table_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../screens/elements_payment_screen.dart';
+import '../services/branch_service.dart';
+import '../services/notification_service.dart';
 
 import '../data/truganina_menu.dart';
 import '../models/menu_item.dart';
@@ -67,6 +70,12 @@ class _AssistantSheetState extends State<_AssistantSheet> {
   DateTime? _pendingBookingWhen;
   int _pendingBookingGuests = 2;
   int _pendingBookingDuration = 90;
+  Map<int, int> _pendingTables = {};
+  String _pendingPayment = 'counter';
+  bool _bookingBusy = false;
+  bool _awaitingContact = false;
+  String _contactName = '';
+  String _contactPhone = '';
 
   @override
   void dispose() {
@@ -343,25 +352,261 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     return '${days[d.weekday - 1]}, ${months[d.month - 1]} ${d.day} at $h12:${d.minute.toString().padLeft(2, '0')} $ap';
   }
 
-  Future<void> _confirmBooking() async {
+  String _dateKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  String _timeLabel(DateTime d) {
+    final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    return '$h12:${d.minute.toString().padLeft(2, '0')} ${d.hour >= 12 ? 'PM' : 'AM'}';
+  }
+  String get _tablesLabel =>
+      (_pendingTables.keys.toList()..sort()).map((t) => 'Table $t').join(' + ');
+  int get _tablesCapacity => _pendingTables.values.fold(0, (a, b) => a + b);
+
+  // Smallest available table/combination whose capacity covers guests.
+  Future<Map<int, int>?> _autoSelectTables(DateTime when, int guests, int duration) async {
+    await BranchService.load();
+    final end = when.add(Duration(minutes: duration));
+    final tablesSnap = await FirebaseFirestore.instance
+        .collection('restaurantTables').orderBy('number').get();
+    final configured = <int, int>{};
+    for (final d in tablesSnap.docs) {
+      final data = d.data();
+      if (data['active'] == false) continue;
+      final n = data['number']; final c = data['capacity'];
+      if (n is num && c is num) configured[n.toInt()] = c.toInt();
+    }
+    if (configured.isEmpty) return null;
+    final booked = <int>{};
+    final resSnap = await FirebaseFirestore.instance.collection('reservations')
+        .where('date', isEqualTo: _dateKey(when)).get();
+    for (final d in resSnap.docs) {
+      final data = d.data();
+      final status = (data['status'] ?? 'pending').toString().toLowerCase();
+      if (status == 'cancelled' || status == 'completed' || status == 'released') continue;
+      if ((data['branchId'] ?? 'cobblebank').toString() != BranchService.current.id) continue;
+      DateTime? start;
+      final ts = data['reservationAt'];
+      if (ts is Timestamp) start = ts.toDate();
+      if (start == null) continue;
+      final dur = (data['durationMinutes'] as num?)?.toInt() ?? 90;
+      if (!(when.isBefore(start.add(Duration(minutes: dur))) && start.isBefore(end))) continue;
+      final raw = data['tableNumbers'];
+      if (raw is List) {
+        for (final v in raw) { if (v is num) booked.add(v.toInt()); }
+      } else if (data['tableNumber'] is num) {
+        booked.add((data['tableNumber'] as num).toInt());
+      }
+    }
+    // Table locks for this exact slot also block (own locks excluded).
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    for (final t in configured.keys) {
+      final lockId = '${_dateKey(when)}_table${t}_${when.hour.toString().padLeft(2, '0')}${when.minute.toString().padLeft(2, '0')}';
+      try {
+        final lock = await FirebaseFirestore.instance.collection('tableLocks').doc(lockId).get();
+        if (lock.exists && lock.data()?['userId']?.toString() != uid) booked.add(t);
+      } catch (_) {}
+    }
+    final free = configured.entries.where((e) => !booked.contains(e.key)).toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    Map<int, int>? best;
+    var bestExcess = 1 << 30;
+    void search(int i, Map<int, int> cur, int cap) {
+      if (cap >= guests) {
+        final excess = cap - guests;
+        if (best == null || cur.length < best!.length ||
+            (cur.length == best!.length && excess < bestExcess)) {
+          best = Map.of(cur); bestExcess = excess;
+        }
+        return;
+      }
+      if (i >= free.length || (best != null && cur.length >= best!.length)) return;
+      cur[free[i].key] = free[i].value;
+      search(i + 1, cur, cap + free[i].value);
+      cur.remove(free[i].key);
+      search(i + 1, cur, cap);
+    }
+    search(0, {}, 0);
+    return best;
+  }
+
+  void _showBookingConfirmation() {
     final when = _pendingBookingWhen;
     if (when == null) return;
+    final cart = context.read<CartProvider>();
+    final previousMode = cart.mode;
+    cart.setMode('reserve');
+    final items = cart.items.values.toList();
+    final total = cart.totalAmount;
+    cart.setMode(previousMode);
+    final itemLines = items.isEmpty
+        ? 'No pre-order items yet.'
+        : items.map((i) => '${i.quantity} x ${i.name}').join(', ');
+    _addMsg('I found $_tablesLabel (capacity $_tablesCapacity) for '
+        '$_pendingBookingGuests guest(s) at ${BranchService.current.name}.\n'
+        '${_fmtWhen(when)}, ${_pendingBookingDuration == 60 ? '1 hour' : _pendingBookingDuration == 90 ? '1.5 hours' : '2 hours'}.\n'
+        'Pre-order: $itemLines\nTotal: A\$${total.toStringAsFixed(2)}\n'
+        'Payment: ${_pendingPayment == 'pay_now' ? 'Pay Now (secure card page)' : 'Pay at Counter'}.\n'
+        '${items.isEmpty ? 'Reserve needs at least one pre-order item, same rule as Reserve page. Tell me an item to add, for example "Add butter chicken", then I will confirm here. ' : ''}'
+        'Say "Confirm booking", "Pay now", "Pay at counter", or "No".', false);
+  }
+
+  Future<void> _persistPendingSelection(List<String> lockIds) async {
+    final when = _pendingBookingWhen!;
     final prefs = await SharedPreferences.getInstance();
     const p = 'reserve_selection_';
-    await prefs.setString('${p}date',
-        '${when.year}-${when.month.toString().padLeft(2, '0')}-${when.day.toString().padLeft(2, '0')}');
+    final tables = _pendingTables.keys.toList()..sort();
+    await prefs.setString('${p}date', _dateKey(when));
     await prefs.setInt('${p}hour', when.hour);
     await prefs.setInt('${p}minute', when.minute);
     await prefs.setInt('${p}party', _pendingBookingGuests.clamp(1, 8));
     await prefs.setInt('${p}duration', _pendingBookingDuration);
-    for (final k in ['table','capacity','tables','capacities','lockId','lockIds']) {
-      await prefs.remove('$p$k');
+    await prefs.setString('${p}payment', _pendingPayment);
+    await prefs.setInt('${p}table', tables.first);
+    await prefs.setInt('${p}capacity', _tablesCapacity);
+    await prefs.setStringList('${p}tables', tables.map((e) => '$e').toList());
+    await prefs.setStringList('${p}capacities',
+        tables.map((t) => '${_pendingTables[t]}').toList());
+    await prefs.setString('${p}lockId', lockIds.first);
+    await prefs.setStringList('${p}lockIds', lockIds);
+  }
+
+  Future<void> _confirmBookingInChat() async {
+    final when = _pendingBookingWhen;
+    if (when == null || _bookingBusy) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _addMsg('Please sign in first, then say "Confirm booking" again. '
+          'Your table details are kept here.', false);
+      return;
     }
-    _pendingBookingWhen = null;
-    if (!mounted) return;
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    navigator.push(MaterialPageRoute(builder: (_) => const ReserveTableScreen()));
+    final cart = context.read<CartProvider>();
+    cart.setMode('reserve');
+    final items = cart.items.values.map((i) => {
+          'id': i.id, 'name': i.name, 'price': i.price, 'imageUrl': i.imageUrl,
+          'quantity': i.quantity, 'total': i.price * i.quantity,
+        }).toList();
+    final total = cart.totalAmount;
+    if (items.isEmpty) {
+      _addMsg('Reserve needs at least one pre-order item, same rule as the '
+          'Reserve page, so I cannot confirm a table-only booking. '
+          'Tell me an item to add, for example "Add butter chicken".', false);
+      return;
+    }
+    // Contact details from profile, same sources as Reserve form.
+    var name = _contactName.isNotEmpty ? _contactName : (user.displayName ?? '');
+    var phone = _contactPhone.isNotEmpty ? _contactPhone : (user.phoneNumber ?? '');
+    var email = user.email ?? '';
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final data = doc.data() ?? const <String, dynamic>{};
+      String pick(List<String> keys) {
+        for (final k in keys) {
+          final v = data[k];
+          if (v is String && v.trim().isNotEmpty) return v.trim();
+        }
+        return '';
+      }
+      if (name.isEmpty) name = pick(['fullName', 'name', 'displayName']);
+      if (phone.isEmpty) phone = pick(['phoneNumber', 'phone']);
+      if (email.isEmpty) email = pick(['email']);
+    } catch (_) {}
+    if (name.isEmpty || phone.isEmpty) {
+      _awaitingContact = true;
+      _addMsg('Almost done. Please type your name and mobile number, '
+          'for example "Ramesh 04xx xxx xxx", then I will confirm here.', false);
+      return;
+    }
+    _bookingBusy = true;
+    try {
+      // Re-check availability right before confirming.
+      final tables = await _autoSelectTables(when, _pendingBookingGuests, _pendingBookingDuration);
+      if (tables == null || tables.isEmpty) {
+        _addMsg('Sorry, no table is available for $_pendingBookingGuests guest(s) '
+            'at ${_fmtWhen(when)} now. Please tell me another time.', false);
+        _pendingBookingWhen = null; _pendingTables = {};
+        return;
+      }
+      _pendingTables = tables;
+      final tableList = tables.keys.toList()..sort();
+      final lockIds = tableList.map((t) =>
+          '${_dateKey(when)}_table${t}_${when.hour.toString().padLeft(2, '0')}${when.minute.toString().padLeft(2, '0')}').toList();
+      await _persistPendingSelection(lockIds);
+      for (var i = 0; i < lockIds.length; i++) {
+        await FirebaseFirestore.instance.collection('tableLocks').doc(lockIds[i]).set({
+          'tableNumber': tableList[i], 'tableNumbers': tableList,
+          'date': _dateKey(when), 'time': _timeLabel(when), 'userId': user.uid,
+          'createdAt': FieldValue.serverTimestamp()});
+      }
+      var paymentIntentId = '';
+      if (_pendingPayment == 'pay_now') {
+        if (!mounted) return;
+        final result = await Navigator.push<Object?>(context, MaterialPageRoute(
+          builder: (_) => ElementsPaymentScreen(
+            fixedAmount: total, fixedTitle: '$_tablesLabel Reservation')));
+        final ok = result == true || (result is Map && result['success'] == true);
+        paymentIntentId = result is Map ? result['paymentIntentId']?.toString() ?? '' : '';
+        if (!ok || paymentIntentId.isEmpty) {
+          if (mounted) _addMsg('Payment not completed. $_tablesLabel selection is '
+              'kept, say "Confirm booking" to try payment again.', false);
+          return;
+        }
+      }
+      await BranchService.load();
+      final doc = await FirebaseFirestore.instance.collection('reservations').add({
+        ...BranchService.orderFields,
+        'tableNumber': tableList.first,
+        'tableNumbers': tableList,
+        'tableCapacities': tableList.map((t) => tables[t] ?? 0).toList(),
+        'totalCapacity': _tablesCapacity,
+        'tableCapacity': _tablesCapacity,
+        'durationMinutes': _pendingBookingDuration,
+        'tableLockId': lockIds.first, 'tableLockIds': lockIds,
+        'userId': user.uid,
+        'customerName': name, 'customerPhone': phone, 'customerEmail': email,
+        'partySize': _pendingBookingGuests,
+        'reservationAt': Timestamp.fromDate(when),
+        'date': _dateKey(when), 'time': _timeLabel(when),
+        'specialRequests': '',
+        'items': items, 'itemsTotal': total,
+        'promoCode': '', 'promoDiscount': 0, 'memberMoneyDiscount': 0,
+        'giftCardDiscount': 0, 'payableTotal': total,
+        'paymentMethod': _pendingPayment,
+        'paymentStatus': _pendingPayment == 'pay_now' ? 'paid' : 'unpaid',
+        'paymentIntentId': paymentIntentId,
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      try {
+        await NotificationService().notifyAdmin(
+          type: 'reservation', title: 'New table reservation',
+          body: '$name - $_tablesLabel for $_pendingBookingGuests, '
+              '${_fmtWhen(when)} - ${items.length} pre-order item(s) '
+              'A\$${total.toStringAsFixed(2)}',
+          orderId: doc.id, dedupeKey: 'reservation_${doc.id}');
+      } catch (_) {}
+      final receiptTables = _tablesLabel;
+      cart.clear(); // reserve cart
+      final prefs = await SharedPreferences.getInstance();
+      for (final k in ['table','capacity','tables','capacities','date','hour',
+          'minute','party','duration','payment','lockId','lockIds']) {
+        await prefs.remove('reserve_selection_$k');
+      }
+      _pendingBookingWhen = null; _pendingTables = {}; _awaitingContact = false;
+      if (mounted) {
+        _addMsg('✅ Booking confirmed in chat!\n'
+            'Reservation ID: ${doc.id.substring(0, 8)}\n'
+            '$receiptTables for $_pendingBookingGuests guest(s), '
+            '${BranchService.current.name}\n${_fmtWhen(when)}\n'
+            'Pre-order total A\$${total.toStringAsFixed(2)} - '
+            '${_pendingPayment == 'pay_now' ? 'Paid online' : 'Pay at Counter'}.\n'
+            'We keep your items ready on arrival. See My Orders for details.', false);
+      }
+    } catch (e) {
+      if (mounted) _addMsg('Sorry, booking could not be completed: $e. '
+          'Your details are kept, say "Confirm booking" to retry.', false);
+    } finally {
+      _bookingBusy = false;
+    }
   }
 
   Future<void> _startBooking(String text) async {
@@ -387,22 +632,36 @@ class _AssistantSheetState extends State<_AssistantSheet> {
       _addMsg('${_fmtWhen(when)} is in the past. Please choose a future date and time.', false);
       return;
     }
-    _pendingBookingWhen = when;
-    _pendingBookingGuests = guests.clamp(1, 20);
-    _pendingBookingDuration = duration;
-    var warning = '';
+    if (text.contains('pay now') || text.contains('pay online')) _pendingPayment = 'pay_now';
+    if (text.contains('pay at counter') || text.contains('counter')) _pendingPayment = 'counter';
     try {
       final snap = await FirebaseFirestore.instance.collection('storeSettings').doc('main').get();
       final store = snap.data() ?? {};
       if (store.isNotEmpty && !_withinHours(store, when, when.add(Duration(minutes: duration)))) {
-        warning = '\nNote: this time looks outside opening hours, so Reserve may ask you to choose an available slot.';
+        _addMsg('${_fmtWhen(when)} is outside opening hours, and booking must '
+            'finish before closing. Please tell me a time inside opening hours.', false);
+        return;
       }
     } catch (_) {}
+    _addMsg('Checking available tables for ${_fmtWhen(when)}...', false);
+    Map<int, int>? tables;
+    try {
+      tables = await _autoSelectTables(when, guests.clamp(1, 20), duration);
+    } catch (e) {
+      if (mounted) _addMsg('Sorry, I could not check tables: $e', false);
+      return;
+    }
     if (!mounted) return;
-    _addMsg('Table booking: ${_fmtWhen(when)}, $_pendingBookingGuests '
-        '${_pendingBookingGuests == 1 ? 'person' : 'people'}, '
-        '${duration == 60 ? '1 hour' : duration == 90 ? '1.5 hours' : '2 hours'}.$warning\n'
-        'Shall I open Reserve with these details prefilled? You will select table and confirm payment there. Say Yes or tap Open Reserve.', false);
+    if (tables == null || tables.isEmpty) {
+      _addMsg('Sorry, no available table for ${guests.clamp(1, 20)} guest(s) at '
+          '${_fmtWhen(when)}. Please tell me another date or time.', false);
+      return;
+    }
+    _pendingBookingWhen = when;
+    _pendingBookingGuests = guests.clamp(1, 20);
+    _pendingBookingDuration = duration;
+    _pendingTables = tables;
+    _showBookingConfirmation();
   }
 
   void _handle(String raw) {
@@ -415,13 +674,36 @@ class _AssistantSheetState extends State<_AssistantSheet> {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     final cart = context.read<CartProvider>();
+    if (_awaitingContact && _pendingBookingWhen != null) {
+      final phoneMatch = RegExp(r'(\+?\d[\d\s]{7,}\d)').firstMatch(raw);
+      if (phoneMatch != null) {
+        _contactPhone = phoneMatch.group(1)!.replaceAll(' ', '');
+        _contactName = raw.replaceAll(phoneMatch.group(1)!, '').trim();
+        _awaitingContact = false;
+        _confirmBookingInChat();
+        return;
+      }
+      _addMsg('Please type name and mobile number, for example "Ramesh 04xx xxx xxx".', false);
+      return;
+    }
     if (_pendingBookingWhen != null &&
-        RegExp(r'\b(yes|open|ok|okay|sure|confirm|reserve)\b').hasMatch(text)) {
-      _confirmBooking();
+        (text.contains('pay now') || text.contains('pay online'))) {
+      _pendingPayment = 'pay_now';
+      _showBookingConfirmation();
+      return;
+    }
+    if (_pendingBookingWhen != null && text.contains('pay at counter')) {
+      _pendingPayment = 'counter';
+      _showBookingConfirmation();
+      return;
+    }
+    if (_pendingBookingWhen != null &&
+        RegExp(r'\b(yes|ok|okay|sure|confirm|book it)\b').hasMatch(text)) {
+      _confirmBookingInChat();
       return;
     }
     if (_pendingBookingWhen != null && RegExp(r'\b(no|cancel)\b').hasMatch(text)) {
-      _pendingBookingWhen = null;
+      _pendingBookingWhen = null; _pendingTables = {};
       _addMsg('No problem, table booking cancelled. Tell me another date and time if you like.', false);
       return;
     }
@@ -543,10 +825,15 @@ class _AssistantSheetState extends State<_AssistantSheet> {
       for (final e in words.entries) {
         if (RegExp('\\b${e.key}\\b').hasMatch(text)) q = e.value;
       }
-      cart.setMode('delivery');
+      cart.setMode(_pendingBookingWhen != null ? 'reserve' : 'delivery');
       for (var i = 0; i < q.clamp(1, 20); i++) { cart.addItem(_cartReady(item)); }
-      _addMsg('Added $q x ${_cartReady(item).name} to Pickup cart. '
-          'Anything else? Say "show cart" for total.', false);
+      if (_pendingBookingWhen != null) {
+        _addMsg('Added $q x ${_cartReady(item).name} as pre-order item.', false);
+        _showBookingConfirmation();
+      } else {
+        _addMsg('Added $q x ${_cartReady(item).name} to Pickup cart. '
+            'Anything else? Say "show cart" for total.', false);
+      }
       return;
     }
 
@@ -618,7 +905,7 @@ class _AssistantSheetState extends State<_AssistantSheet> {
                   Expanded(child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A)),
                     onPressed: () => _handle('yes add'),
-                    child: Text(_pendingBookingWhen != null ? 'Yes, Open Reserve' : 'Yes, Add'),
+                    child: Text(_pendingBookingWhen != null ? 'Confirm Booking' : 'Yes, Add'),
                   )),
                   const SizedBox(width: 10),
                   Expanded(child: OutlinedButton(
