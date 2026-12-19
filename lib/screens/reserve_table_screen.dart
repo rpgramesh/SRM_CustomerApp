@@ -834,7 +834,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _durationMinutes == m ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8))),
                   labelStyle: TextStyle(color: _durationMinutes == m ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
-                  onSelected: (_) { setState(() { _durationMinutes = m; }); _saveSelection(); })))),
+                  onSelected: (_) { setState(() { _durationMinutes = m; }); _saveSelection(); }))),
             ]),
             Text('End time: ${TimeOfDay.fromDateTime(DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, _selectedTime.hour, _selectedTime.minute).add(Duration(minutes: _durationMinutes))).format(context)}',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF173D2A))),
