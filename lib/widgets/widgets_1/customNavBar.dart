@@ -31,7 +31,7 @@ class CustomNavBar extends StatelessWidget {
           if (!profile) Navigator.of(context).pushReplacementNamed(ReorderScreen.routeName);
         },
         child: Padding(
-          padding: const EdgeInsets.only(left: 14),
+          padding: const EdgeInsets.only(left: 22),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(Icons.replay_rounded, color: profile ? AppColor.orange : Colors.grey, size: 24),
             Text('Reorder', style: TextStyle(color: profile ? AppColor.orange : Colors.black)),
@@ -39,22 +39,22 @@ class CustomNavBar extends StatelessWidget {
         ),
       ),
       Positioned(
-        left: -2,
-        top: 2,
+        left: -8,
+        top: -2,
         child: Tooltip(
           message: 'Talk to Delhi Nights assistant',
           child: GestureDetector(
             onTap: () => VoiceOrderButton.showAssistant(context),
             child: Container(
-              width: 24,
-              height: 24,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: const Color(0xFFC9A227),
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
-                boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))],
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 5, offset: Offset(0, 2))],
               ),
-              child: const Icon(Icons.mic, size: 14, color: Color(0xFF173D2A)),
+              child: const Icon(Icons.mic, size: 21, color: Color(0xFF173D2A)),
             ),
           ),
         ),
