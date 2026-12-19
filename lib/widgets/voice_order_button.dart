@@ -52,6 +52,10 @@ class _AssistantSheetState extends State<_AssistantSheet> {
         false),
   ];
   bool _listening = false;
+  bool _speechReady = false;
+  String _liveTranscript = '';
+  String _statusText = '';
+  bool _handledFinal = false;
   List<MenuItem> _pendingBundle = [];
 
   @override
@@ -73,30 +77,118 @@ class _AssistantSheetState extends State<_AssistantSheet> {
   }
 
   Future<void> _listen() async {
-    final available = await _speech.initialize(
-      onError: (e) => _addMsg(
-          'Voice error: ${e.errorMsg}. Please allow microphone, or type below.',
-          false),
-      onStatus: (s) {
-        if ((s == 'done' || s == 'notListening') && mounted) {
-          setState(() => _listening = false);
-        }
-      },
-    );
-    if (!available) {
-      _addMsg('Microphone not available. Please allow mic permission, or type below.', false);
+    // Tap again stops recording and uses words heard so far.
+    if (_listening || _speech.isListening) {
+      await _speech.stop();
+      if (mounted) setState(() { _listening = false; _statusText = ''; });
+      final words = _liveTranscript.trim();
+      if (words.isNotEmpty && !_handledFinal) {
+        _handledFinal = true;
+        _input.clear();
+        _handle(words);
+      }
       return;
     }
-    setState(() => _listening = true);
-    await _speech.listen(
-      listenFor: const Duration(seconds: 12),
-      pauseFor: const Duration(seconds: 3),
-      onResult: (r) {
-        if (r.finalResult && r.recognizedWords.trim().isNotEmpty) {
-          _handle(r.recognizedWords.trim());
+    _handledFinal = false;
+    _liveTranscript = '';
+    if (mounted) setState(() => _statusText = 'Starting microphone...');
+    try {
+      if (!_speechReady) {
+        _speechReady = await _speech.initialize(
+          debugLogging: true,
+          onError: (e) {
+            if (!mounted) return;
+            setState(() { _listening = false; _statusText = ''; });
+            final msg = e.errorMsg.toLowerCase();
+            if (msg.contains('not-allowed') || msg.contains('permission') ||
+                msg.contains('denied') || msg.contains('service-not-allowed')) {
+              _addMsg('Microphone permission blocked. In Chrome click the lock/tune icon '
+                  'left of localhost:7358 address, set Microphone to Allow, reload page, '
+                  'then tap mic again. Or type below.', false);
+            } else if (msg.contains('no-speech') || msg.contains('timeout')) {
+              _addMsg('I did not hear anything. Tap mic and speak close to microphone, '
+                  'for example: Add butter chicken.', false);
+            } else if (msg.contains('network')) {
+              _addMsg('Chrome speech service network error. Check internet, reload page, '
+                  'then tap mic again. Or type below.', false);
+            } else {
+              _addMsg('Voice error: ${e.errorMsg}. Please allow microphone in Chrome, '
+                  'or type below.', false);
+            }
+          },
+          onStatus: (status) {
+            if (!mounted) return;
+            if (status == 'listening') {
+              setState(() { _listening = true; _statusText = 'Listening... speak now'; });
+            } else if (status == 'done' || status == 'notListening') {
+              setState(() { _listening = false; _statusText = ''; });
+            }
+          },
+        );
+      }
+      if (!_speechReady) {
+        if (mounted) setState(() => _statusText = '');
+        _addMsg('Speech recognition not available in this browser. Use Chrome on '
+            'localhost:7358, allow microphone, or type below.', false);
+        return;
+      }
+      final hasPermission = await _speech.hasPermission;
+      if (!hasPermission) {
+        if (mounted) setState(() => _statusText = '');
+        _addMsg('Microphone permission not granted. In Chrome click lock/tune icon left '
+            'of localhost:7358, set Microphone to Allow, reload, then tap mic.', false);
+        return;
+      }
+      String? localeId;
+      try {
+        final locales = await _speech.locales();
+        for (final l in locales) {
+          if (l.localeId.toLowerCase().startsWith('en_au') ||
+              l.localeId.toLowerCase() == 'en-au') { localeId = l.localeId; break; }
         }
-      },
-    );
+        localeId ??= (await _speech.systemLocale())?.localeId;
+      } catch (_) {}
+      if (mounted) {
+        setState(() { _listening = true; _statusText = 'Listening... speak now'; });
+      }
+      await _speech.listen(
+        listenFor: const Duration(seconds: 20),
+        pauseFor: const Duration(seconds: 4),
+        localeId: localeId,
+        cancelOnError: false,
+        partialResults: true,
+        listenMode: ListenMode.dictation,
+        onSoundLevelChange: (level) {
+          if (mounted && _listening && _liveTranscript.isEmpty) {
+            setState(() => _statusText = level > 0.5
+                ? 'Listening... I can hear you'
+                : 'Listening... speak now');
+          }
+        },
+        onResult: (r) {
+          final words = r.recognizedWords.trim();
+          if (words.isEmpty) return;
+          if (mounted) {
+            setState(() {
+              _liveTranscript = words;
+              _input.text = words;
+              _input.selection = TextSelection.collapsed(offset: words.length);
+              _statusText = r.finalResult ? '' : 'Heard: $words';
+              if (r.finalResult) _listening = false;
+            });
+          }
+          if (r.finalResult && !_handledFinal) {
+            _handledFinal = true;
+            _input.clear();
+            _handle(words);
+          }
+        },
+      );
+    } catch (e) {
+      if (mounted) setState(() { _listening = false; _statusText = ''; });
+      _addMsg('Could not start microphone: $e. Allow microphone in Chrome for '
+          'localhost:7358, reload page, or type below.', false);
+    }
   }
 
   int _num(String text, List<String> keys, int fallback) {
@@ -335,13 +427,26 @@ class _AssistantSheetState extends State<_AssistantSheet> {
                   )),
                 ]),
               ),
+            if (_statusText.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                child: Row(children: [
+                  Icon(Icons.mic, size: 16,
+                      color: _listening ? Colors.red : const Color(0xFF173D2A)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(_statusText,
+                      style: TextStyle(
+                          color: _listening ? Colors.red : const Color(0xFF173D2A),
+                          fontSize: 13, fontWeight: FontWeight.w700))),
+                ]),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
               child: Row(children: [
                 IconButton.filled(
                   style: IconButton.styleFrom(
                       backgroundColor: _listening ? Colors.red : const Color(0xFF173D2A)),
-                  icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: const Color(0xFFE8C766)),
+                  icon: Icon(_listening ? Icons.stop : Icons.mic_none, color: const Color(0xFFE8C766)),
                   onPressed: _listen,
                 ),
                 const SizedBox(width: 8),
@@ -349,7 +454,7 @@ class _AssistantSheetState extends State<_AssistantSheet> {
                   controller: _input,
                   textInputAction: TextInputAction.send,
                   decoration: InputDecoration(
-                    hintText: _listening ? 'Listening...' : 'Type or tap mic...',
+                    hintText: _listening ? (_liveTranscript.isEmpty ? 'Listening... speak now' : _liveTranscript) : 'Type or tap mic...',
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(
