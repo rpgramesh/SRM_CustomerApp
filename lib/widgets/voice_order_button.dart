@@ -11,6 +11,15 @@ import '../providers/cart_provider.dart';
 class VoiceOrderButton extends StatelessWidget {
   const VoiceOrderButton({super.key});
 
+  static void showAssistant(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _AssistantSheet(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return IconButton(
@@ -18,12 +27,7 @@ class VoiceOrderButton extends StatelessWidget {
       tooltip: 'Talk to Delhi Nights assistant',
       padding: const EdgeInsets.all(6),
       constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-      onPressed: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => const _AssistantSheet(),
-      ),
+      onPressed: () => showAssistant(context),
     );
   }
 }
