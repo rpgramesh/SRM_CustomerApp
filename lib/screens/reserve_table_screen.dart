@@ -836,7 +836,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     final user = context.watch<AuthProvider>().user;
     return Scaffold(backgroundColor: const Color(0xFFF7F3EF), bottomNavigationBar: _buildReserveBottomBar(), body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(height: 92, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(height: 106, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(flex: 3, child: Material(color: Colors.white, elevation: 2, shadowColor: const Color(0x1F173D2A), borderRadius: BorderRadius.circular(14),
             child: InkWell(onTap: () async { await _selectDate(); if (mounted) await _selectTime(); }, borderRadius: BorderRadius.circular(14),
               child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
