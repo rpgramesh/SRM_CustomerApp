@@ -37,9 +37,10 @@ class CustomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = Helper.getScreenWidth(context);
     return SizedBox(
       height: 90,
-      width: Helper.getScreenWidth(context),
+      width: width,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -52,7 +53,7 @@ class CustomNavBar extends StatelessWidget {
               clipper: WaveClipper(),
               child: Container(
                 height: 60,
-                width: Helper.getScreenWidth(context),
+                width: width,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 color: Colors.white,
                 child: Row(
@@ -79,53 +80,55 @@ class CustomNavBar extends StatelessWidget {
           Align(
             alignment: Alignment.topCenter,
             child: Tooltip(
+              message: 'Delhi Nights home',
+              child: SizedBox(
+                height: 64,
+                width: 64,
+                child: FloatingActionButton(
+                  elevation: 4,
+                  backgroundColor: const Color(0xFF173D2A),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: const BorderSide(color: Color(0xFFC9A227), width: 2),
+                  ),
+                  onPressed: () {
+                    if (!menu && !home) {
+                      Navigator.of(context).pushReplacementNamed('/homeScreen');
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(7),
+                    child: Image.asset(
+                      'assets/images/delhinightslogo.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.home, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: width * 0.205,
+            top: 8,
+            child: Tooltip(
               message: 'Talk to Delhi Nights assistant',
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  SizedBox(
-                    height: 64,
-                    width: 64,
-                    child: FloatingActionButton(
-                      elevation: 4,
-                      backgroundColor: const Color(0xFF173D2A),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: const BorderSide(color: Color(0xFFC9A227), width: 2),
-                      ),
-                      onPressed: () => VoiceOrderButton.showAssistant(context),
-                      child: Padding(
-                        padding: const EdgeInsets.all(7),
-                        child: Image.asset(
-                          'assets/images/delhinightslogo.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.home, color: Colors.white),
-                        ),
-                      ),
-                    ),
+              child: GestureDetector(
+                onTap: () => VoiceOrderButton.showAssistant(context),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC9A227),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: const [
+                      BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+                    ],
                   ),
-                  Positioned(
-                    right: -6,
-                    bottom: -4,
-                    child: GestureDetector(
-                      onTap: () => VoiceOrderButton.showAssistant(context),
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFC9A227),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: const [
-                            BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
-                          ],
-                        ),
-                        child: const Icon(Icons.mic, size: 17, color: Color(0xFF173D2A)),
-                      ),
-                    ),
-                  ),
-                ],
+                  child: const Icon(Icons.mic, size: 21, color: Color(0xFF173D2A)),
+                ),
               ),
             ),
           ),
