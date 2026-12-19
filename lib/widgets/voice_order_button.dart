@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../screens/reserve_table_screen.dart';
 
 import '../data/truganina_menu.dart';
 import '../models/menu_item.dart';
@@ -52,7 +55,7 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     const _Msg(
         'Namaste! I am your Delhi Nights assistant. Tell me what you feel like. '
         'Try: "Dinner for 4 people, medium spicy, under 80 dollars" or '
-        '"Add two butter chicken".',
+        '"Add two butter chicken", or "Book a table tomorrow at 7 PM for two people".',
         false),
   ];
   bool _listening = false;
@@ -61,6 +64,9 @@ class _AssistantSheetState extends State<_AssistantSheet> {
   String _statusText = '';
   bool _handledFinal = false;
   List<MenuItem> _pendingBundle = [];
+  DateTime? _pendingBookingWhen;
+  int _pendingBookingGuests = 2;
+  int _pendingBookingDuration = 90;
 
   @override
   void dispose() {
@@ -226,10 +232,190 @@ class _AssistantSheetState extends State<_AssistantSheet> {
   MenuItem _cartReady(MenuItem i) =>
       i.hasVariants ? i.withVariant(i.variants.first) : i;
 
+
+  int? _wordOrDigit(String text, List<String> keys) {
+    const words = {'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12};
+    for (final k in keys) {
+      var m = RegExp('(\\d+)\\s*(?:$k)\\b').firstMatch(text);
+      if (m != null) return int.parse(m.group(1)!);
+      m = RegExp('(?:$k)\\s*(?:of\\s*)?(\\d+)').firstMatch(text);
+      if (m != null) return int.parse(m.group(1)!);
+      for (final e in words.entries) {
+        if (RegExp('\\b${e.key}\\s+(?:$k)\\b').hasMatch(text)) return e.value;
+        if (RegExp('(?:$k)\\s+(?:of\\s*)?${e.key}\\b').hasMatch(text)) return e.value;
+      }
+    }
+    return null;
+  }
+
+  DateTime? _parseBookingDate(String text) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (text.contains('day after tomorrow')) return today.add(const Duration(days: 2));
+    if (text.contains('tomorrow')) return today.add(const Duration(days: 1));
+    if (text.contains('today') || text.contains('tonight')) return today;
+    const months = {'jan':1,'feb':2,'mar':3,'apr':4,'may':5,'jun':6,'jul':7,'aug':8,'sep':9,'oct':10,'nov':11,'dec':12};
+    var m = RegExp(r'\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b').firstMatch(text);
+    if (m != null) {
+      var d = DateTime(now.year, months[m.group(2)]!, int.parse(m.group(1)!));
+      if (d.isBefore(today)) d = DateTime(now.year + 1, d.month, d.day);
+      return d;
+    }
+    m = RegExp(r'\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b').firstMatch(text);
+    if (m != null) {
+      var d = DateTime(now.year, months[m.group(1)]!, int.parse(m.group(2)!));
+      if (d.isBefore(today)) d = DateTime(now.year + 1, d.month, d.day);
+      return d;
+    }
+    m = RegExp(r'\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b').firstMatch(text);
+    if (m != null) {
+      final y = m.group(3) == null ? now.year : int.parse(m.group(3)!.length == 2 ? '20${m.group(3)}' : m.group(3)!);
+      return DateTime(y, int.parse(m.group(2)!), int.parse(m.group(1)!));
+    }
+    const days = {'monday':1,'tuesday':2,'wednesday':3,'thursday':4,'friday':5,'saturday':6,'sunday':7};
+    for (final e in days.entries) {
+      if (text.contains(e.key)) {
+        var add = (e.value - today.weekday) % 7;
+        if (add == 0 || text.contains('next ${e.key}')) add += 7;
+        return today.add(Duration(days: add));
+      }
+    }
+    return null;
+  }
+
+  ({int hour, int minute})? _parseBookingTime(String text) {
+    if (text.contains('noon')) return (hour: 12, minute: 0);
+    if (text.contains('midnight')) return (hour: 0, minute: 0);
+    final m = RegExp(r'\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\b').allMatches(text).where((x) {
+      // Ignore guest counts and durations.
+      final after = text.substring(x.end).trimLeft();
+      return !after.startsWith('people') && !after.startsWith('person') &&
+          !after.startsWith('guest') && !after.startsWith('hour') &&
+          !after.startsWith('minute');
+    }).toList();
+    // Prefer a time with am/pm, then one after "at".
+    RegExpMatch? chosen;
+    for (final x in m) { if (x.group(3) != null) { chosen = x; break; } }
+    if (chosen == null) {
+      final at = RegExp(r'\bat\s+(\d{1,2})(?::(\d{2}))?\b').firstMatch(text);
+      if (at != null) {
+        var h = int.parse(at.group(1)!);
+        if (text.contains('evening') || text.contains('night') || h < 8) h += 12;
+        return (hour: h % 24, minute: int.parse(at.group(2) ?? '0'));
+      }
+      return null;
+    }
+    var h = int.parse(chosen.group(1)!);
+    final min = int.parse(chosen.group(2) ?? '0');
+    final ap = chosen.group(3)!.replaceAll('.', '');
+    if (ap == 'pm' && h < 12) h += 12;
+    if (ap == 'am' && h == 12) h = 0;
+    return (hour: h, minute: min);
+  }
+
+  bool _withinHours(Map<String, dynamic> store, DateTime start, DateTime end) {
+    if (store['holidayClosed'] == true) return false;
+    final hours = store['hours'];
+    if (hours is! Map) return true;
+    const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    for (final offset in [0, -1]) {
+      final day = DateTime(start.year, start.month, start.day).add(Duration(days: offset));
+      final text = hours[days[day.weekday - 1]]?.toString() ?? '';
+      if (text.toLowerCase().contains('closed')) continue;
+      final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+      if (m.length < 2) continue;
+      final open = DateTime(day.year, day.month, day.day, int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
+      var close = DateTime(day.year, day.month, day.day, int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
+      if (!close.isAfter(open)) close = close.add(const Duration(days: 1));
+      if (!start.isBefore(open) && !end.isAfter(close)) return true;
+    }
+    return false;
+  }
+
+  String _fmtWhen(DateTime d) {
+    const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    final h12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    final ap = d.hour >= 12 ? 'PM' : 'AM';
+    return '${days[d.weekday - 1]}, ${months[d.month - 1]} ${d.day} at $h12:${d.minute.toString().padLeft(2, '0')} $ap';
+  }
+
+  Future<void> _confirmBooking() async {
+    final when = _pendingBookingWhen;
+    if (when == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    const p = 'reserve_selection_';
+    await prefs.setString('${p}date',
+        '${when.year}-${when.month.toString().padLeft(2, '0')}-${when.day.toString().padLeft(2, '0')}');
+    await prefs.setInt('${p}hour', when.hour);
+    await prefs.setInt('${p}minute', when.minute);
+    await prefs.setInt('${p}party', _pendingBookingGuests.clamp(1, 8));
+    await prefs.setInt('${p}duration', _pendingBookingDuration);
+    for (final k in ['table','capacity','tables','capacities','lockId','lockIds']) {
+      await prefs.remove('$p$k');
+    }
+    _pendingBookingWhen = null;
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(MaterialPageRoute(builder: (_) => const ReserveTableScreen()));
+  }
+
+  Future<void> _startBooking(String text) async {
+    final date = _parseBookingDate(text);
+    final time = _parseBookingTime(text);
+    final guests = _wordOrDigit(text, ['people','person','guests','guest']) ??
+        _wordOrDigit(text, ['party','table for','for']) ?? 2;
+    var duration = 90;
+    final dm = RegExp(r'(\d+(?:\.\d+)?)\s*(?:hours|hour|hrs|hr)\b').firstMatch(text);
+    final wordDur = RegExp(r'\b(one|two|three)\s+(?:hours|hour)\b').firstMatch(text);
+    if (dm != null) duration = (double.parse(dm.group(1)!) * 60).round();
+    if (wordDur != null) duration = {'one':60,'two':120,'three':120}[wordDur.group(1)]!;
+    final minDur = RegExp(r'(\d+)\s*(?:minutes|minute|mins|min)\b').firstMatch(text);
+    if (minDur != null) duration = int.parse(minDur.group(1)!);
+    duration = duration <= 60 ? 60 : duration <= 90 ? 90 : 120;
+    if (date == null || time == null) {
+      _addMsg('I can book that. Please tell me date and time, for example: '
+          '"Book a table tomorrow at 7 PM for two people".', false);
+      return;
+    }
+    final when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (when.isBefore(DateTime.now())) {
+      _addMsg('${_fmtWhen(when)} is in the past. Please choose a future date and time.', false);
+      return;
+    }
+    _pendingBookingWhen = when;
+    _pendingBookingGuests = guests.clamp(1, 20);
+    _pendingBookingDuration = duration;
+    var warning = '';
+    try {
+      final snap = await FirebaseFirestore.instance.collection('storeSettings').doc('main').get();
+      final store = snap.data() ?? {};
+      if (store.isNotEmpty && !_withinHours(store, when, when.add(Duration(minutes: duration)))) {
+        warning = '\nNote: this time looks outside opening hours, so Reserve may ask you to choose an available slot.';
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    _addMsg('Table booking: ${_fmtWhen(when)}, $_pendingBookingGuests '
+        '${_pendingBookingGuests == 1 ? 'person' : 'people'}, '
+        '${duration == 60 ? '1 hour' : duration == 90 ? '1.5 hours' : '2 hours'}.$warning\n'
+        'Shall I open Reserve with these details prefilled? You will select table and confirm payment there. Say Yes or tap Open Reserve.', false);
+  }
+
   void _handle(String raw) {
     _addMsg(raw, true);
     final text = raw.toLowerCase();
     final cart = context.read<CartProvider>();
+    if (_pendingBookingWhen != null &&
+        RegExp(r'\b(yes|open|ok|okay|sure|confirm|reserve)\b').hasMatch(text)) {
+      _confirmBooking();
+      return;
+    }
+    if (_pendingBookingWhen != null && RegExp(r'\b(no|cancel)\b').hasMatch(text)) {
+      _pendingBookingWhen = null;
+      _addMsg('No problem, table booking cancelled. Tell me another date and time if you like.', false);
+      return;
+    }
 
     // Confirmation of recommended bundle
     if (_pendingBundle.isNotEmpty &&
@@ -267,9 +453,10 @@ class _AssistantSheetState extends State<_AssistantSheet> {
           'check items, then Schedule and pay by card or saved card.', false);
       return;
     }
-    if (text.contains('table') || text.contains('book') || text.contains('reserve')) {
-      _addMsg('For table booking: tap Reserve tab, choose date and time, guests, select one or '
-          'multiple tables, add pre-order items, then Pay Now or Pay at Counter.', false);
+    if ((text.contains('table') || text.contains('reserve')) &&
+        (text.contains('book') || text.contains('reserve') || text.contains('tomorrow') ||
+         text.contains('today') || text.contains('people') || text.contains('guests'))) {
+      _startBooking(text);
       return;
     }
 
@@ -355,7 +542,7 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     }
 
     _addMsg('I can help with ordering. Try: "Dinner for 4 people, veg, medium spicy, under 80 dollars", '
-        '"Add two butter chicken", "Remove butter chicken", or "Show cart".', false);
+        '"Add two butter chicken", "Book a table tomorrow at 7 PM for two people", or "Show cart".', false);
   }
 
   @override
@@ -415,14 +602,14 @@ class _AssistantSheetState extends State<_AssistantSheet> {
                 },
               ),
             ),
-            if (_pendingBundle.isNotEmpty)
+            if (_pendingBundle.isNotEmpty || _pendingBookingWhen != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
                 child: Row(children: [
                   Expanded(child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A)),
                     onPressed: () => _handle('yes add'),
-                    child: const Text('Yes, Add'),
+                    child: Text(_pendingBookingWhen != null ? 'Yes, Open Reserve' : 'Yes, Add'),
                   )),
                   const SizedBox(width: 10),
                   Expanded(child: OutlinedButton(

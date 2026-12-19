@@ -84,12 +84,10 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
 
   Future<void> _saveSelection() async {
     final prefs = await SharedPreferences.getInstance();
-    if (_selectedTables.isEmpty) {
-      await _clearSavedSelection();
-      return;
+    if (_selectedTables.isNotEmpty) {
+      await prefs.setInt('${_persistPrefix}table', _selectedTable!);
+      await prefs.setInt('${_persistPrefix}capacity', _selectedTableCapacity);
     }
-    await prefs.setInt('${_persistPrefix}table', _selectedTable!);
-    await prefs.setInt('${_persistPrefix}capacity', _selectedTableCapacity);
     await prefs.setStringList('${_persistPrefix}tables',
         _selectedTablesList.map((e) => '$e').toList());
     await prefs.setStringList('${_persistPrefix}capacities',
@@ -115,7 +113,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     final savedTables = prefs.getStringList('${_persistPrefix}tables');
     final savedCaps = prefs.getStringList('${_persistPrefix}capacities');
     final table = prefs.getInt('${_persistPrefix}table');
-    if ((savedTables == null || savedTables.isEmpty) && table == null) return;
+    // Voice assistant may prefill date/time/guests before a table is chosen.
     if (!mounted) return;
     final dateText = prefs.getString('${_persistPrefix}date');
     final date = dateText == null ? null : DateTime.tryParse(dateText);
