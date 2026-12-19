@@ -17,6 +17,7 @@ import 'elements_payment_screen.dart';
 import 'auth/auth_screens.dart';
 import '../services/loyalty_service.dart';
 import '../services/notification_service.dart';
+import '../services/branch_service.dart';
 
 class EnhancedCartScreen extends StatefulWidget {
   const EnhancedCartScreen({super.key, this.orderType = 'delivery', this.deliveryAddress, this.addressType, this.scheduledFor});
@@ -1121,6 +1122,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
           data['postcode'],
         ].where((v) => v != null && '$v'.trim().isNotEmpty).join(', ');
       } catch (_) {}
+      await BranchService.load();
       final orderRef = FirebaseFirestore.instance.collection('orders').doc();
       await orderRef.set({
         'userId': user.uid,
@@ -1129,6 +1131,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         'customerName': customerName,
         'customerAddress': (widget.deliveryAddress != null && widget.deliveryAddress!.trim().isNotEmpty) ? widget.deliveryAddress!.trim() : customerAddress,
         'orderType': widget.orderType,
+        ...BranchService.orderFields,
         'scheduledFor': widget.scheduledFor == null ? null : Timestamp.fromDate(widget.scheduledFor!),
         'pickupTime': widget.scheduledFor?.toIso8601String() ?? '',
         'addressType': widget.addressType ?? '',

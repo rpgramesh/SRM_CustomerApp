@@ -11,6 +11,7 @@ import 'package:restaurant_app/services/notification_service.dart';
 import 'elements_payment_screen.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:restaurant_app/services/loyalty_service.dart';
+import 'package:restaurant_app/services/branch_service.dart';
 
 class ReserveTableScreen extends StatefulWidget {
   final VoidCallback? onBrowseMenu;
@@ -519,7 +520,9 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
           return;
         }
       }
+      await BranchService.load();
       final doc = await FirebaseFirestore.instance.collection('reservations').add({
+        ...BranchService.orderFields,
         'tableNumber': _selectedTable,
         'tableCapacity': _selectedTableCapacity, 'durationMinutes': _durationMinutes, 'tableLockId': lockId,
         'userId': user?.uid,
