@@ -20,7 +20,7 @@ import '../services/notification_service.dart';
 import '../services/branch_service.dart';
 
 class EnhancedCartScreen extends StatefulWidget {
-  const EnhancedCartScreen({super.key, this.orderType = 'delivery', this.deliveryAddress, this.addressType, this.scheduledFor});
+  const EnhancedCartScreen({super.key, this.orderType = 'pickup', this.deliveryAddress, this.addressType, this.scheduledFor});
   final String orderType;
   final String? deliveryAddress;
   final String? addressType;
@@ -48,6 +48,13 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   bool? _storeClosedCache;
   bool get _hasFutureSchedule =>
       widget.scheduledFor != null && widget.scheduledFor!.isAfter(DateTime.now());
+  // Delivery is disabled; Pickup is the only live order type. Internal cart
+  // mode 'delivery' must not add a delivery fee without a delivery address.
+  bool get _isPickup =>
+      widget.orderType == 'pickup' ||
+      (widget.deliveryAddress == null || widget.deliveryAddress!.isEmpty);
+  double _deliveryFeeFor(double subtotal) =>
+      _isPickup ? 0.0 : (subtotal > 500 ? 0.0 : 40.0);
 
   double _giftDiscountFor(double subtotal, double deliveryFee) {
     if (!_useGiftCard || _giftBalance <= 0) return 0;
@@ -695,7 +702,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
 
   Widget _buildOrderSummary(CartProvider cart) {
     final subtotal = cart.totalAmount;
-    final deliveryFee = widget.orderType == 'pickup' ? 0.0 : (subtotal > 500 ? 0.0 : 40.0);
+    final deliveryFee = _deliveryFeeFor(subtotal);
     final taxes = subtotal * 0.18; // 18% GST
     final discount = _discountFor(subtotal, deliveryFee);
     final total = subtotal + deliveryFee + taxes - discount;
@@ -705,7 +712,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         _buildSummaryRow('Subtotal', 'A\$${subtotal.toStringAsFixed(2)}'),
         const SizedBox(height: DesignTokens.space8),
         _buildSummaryRow(
-          'Delivery Fee',
+          _isPickup ? 'Pickup fee' : 'Delivery Fee',
           deliveryFee == 0 ? 'FREE' : 'A\$${deliveryFee.toStringAsFixed(2)}',
           isDiscount: deliveryFee == 0,
         ),
@@ -1098,7 +1105,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       }
 
       final subtotal = cart.totalAmount;
-      final deliveryFee = widget.orderType == 'pickup' ? 0.0 : (subtotal > 500 ? 0.0 : 40.0);
+      final deliveryFee = _deliveryFeeFor(subtotal);
       final tax = subtotal * 0.18;
       final discount = _discountFor(subtotal, deliveryFee);
       final totalAmount = subtotal + deliveryFee + tax - discount;
@@ -1130,7 +1137,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
         'userEmail': user.email,
         'customerName': customerName,
         'customerAddress': (widget.deliveryAddress != null && widget.deliveryAddress!.trim().isNotEmpty) ? widget.deliveryAddress!.trim() : customerAddress,
-        'orderType': widget.orderType,
+        'orderType': _isPickup ? 'pickup' : widget.orderType,
         ...BranchService.orderFields,
         'scheduledFor': widget.scheduledFor == null ? null : Timestamp.fromDate(widget.scheduledFor!),
         'pickupTime': widget.scheduledFor?.toIso8601String() ?? '',
