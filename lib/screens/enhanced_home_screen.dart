@@ -25,6 +25,7 @@ import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'customer_details_screen.dart';
 import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
+import 'package:restaurant_app/widgets/voice_order_button.dart';
 
 class EnhancedHomeScreen extends StatefulWidget {
   const EnhancedHomeScreen({super.key});
@@ -234,6 +235,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
               ),
             ),
           ),
+          const VoiceOrderButton(),
           IconButton(
             icon: const Icon(Icons.qr_code_scanner, size: 26, color: Color(0xFFE8C766)),
             tooltip: 'Scan table QR code',
