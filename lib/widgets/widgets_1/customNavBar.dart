@@ -69,6 +69,7 @@ class CustomNavBar extends StatelessWidget {
                     _item(context, Icons.replay_rounded, 'Reorder', profile, () {
                       if (!profile) Navigator.of(context).pushReplacementNamed(ReorderScreen.routeName);
                     }),
+                    const SizedBox(width: 42),
                     _item(context, Icons.more_horiz_rounded, 'More', more, () {
                       if (!more) Navigator.of(context).pushReplacementNamed(MoreScreen.routeName);
                     }),
@@ -110,8 +111,8 @@ class CustomNavBar extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: width * 0.205,
-            top: 8,
+            right: width * 0.125,
+            top: 40,
             child: Tooltip(
               message: 'Talk to Delhi Nights assistant',
               child: GestureDetector(
