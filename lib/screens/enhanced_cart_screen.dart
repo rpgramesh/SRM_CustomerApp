@@ -240,9 +240,19 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                     ),
                   ),
                 Expanded(
-                  child: _buildCartItems(cart, soldOutNames),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildCartItems(cart, soldOutNames),
+                        const SizedBox(height: 16),
+                        _buildBottomSection(cart, soldOutNames, storeClosed),
+                      ],
+                    ),
+                  ),
                 ),
-                _buildBottomSection(cart, soldOutNames, storeClosed),
+                _buildCheckoutBar(cart, soldOutNames, storeClosed),
               ],
             );
               },
@@ -379,9 +389,7 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
   Widget _buildCartItems(CartProvider cart, Set<String> soldOutNames) {
     final items = cart.items.values.toList();
     // One box with all items inside, same structure as Pickup Order Items.
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(DesignTokens.space16),
-      child: Container(
+    return Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -439,7 +447,6 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                 style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
           ]),
         ]),
-      ),
     );
   }
 
@@ -447,27 +454,12 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
       CartProvider cart, Set<String> soldOutNames, bool storeClosed) {
     return Container(
       padding: const EdgeInsets.all(DesignTokens.space20),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: PremiumTokens.goldCreamBorder,
-            width: 1,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 10,
-            offset: Offset(0, -2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: PremiumTokens.goldCreamBorder),
       ),
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.58),
-          child: SingleChildScrollView(
-            child: Column(
+      child: Column(
           children: [
             const Row(children: [
               Icon(Icons.card_giftcard, size: 20, color: Color(0xFF173D2A)),
@@ -690,12 +682,27 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
               ),
             const SizedBox(height: DesignTokens.space12),
             _buildOrderSummary(cart),
-            const SizedBox(height: DesignTokens.space20),
-            _buildCheckoutButton(cart, soldOutNames, storeClosed),
           ],
-            ),
-          ),
+      ),
+    );
+  }
+
+  Widget _buildCheckoutBar(
+      CartProvider cart, Set<String> soldOutNames, bool storeClosed) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(color: PremiumTokens.goldCreamBorder, width: 1),
         ),
+        boxShadow: [
+          BoxShadow(color: Color(0x1A000000), blurRadius: 10, offset: Offset(0, -2)),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: _buildCheckoutButton(cart, soldOutNames, storeClosed),
       ),
     );
   }
