@@ -57,8 +57,9 @@ class _AssistantSheetState extends State<_AssistantSheet> {
   final List<_Msg> _msgs = [
     const _Msg(
         'Namaste! I am your Delhi Nights assistant. Tell me what you feel like. '
-        'Try: "Dinner for 4 people, medium spicy, under 80 dollars" or '
-        '"Add two butter chicken", or "Book a table tomorrow at 7 PM for two people".',
+        'Try: "What is butter chicken?", "Veg options", "Price of palak paneer", '
+        '"Dinner for 4 people under 80 dollars", "My last order", or '
+        '"Book a table tomorrow at 7 PM for two people".',
         false),
   ];
   bool _listening = false;
@@ -222,25 +223,257 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     return fallback;
   }
 
+  List<MenuItem> get _allItems {
+    final byName = <String, MenuItem>{};
+    for (final item in [...MenuItem.dummyItems, ...TruganinaMenu.items]) {
+      final key = item.name.trim().toLowerCase();
+      final existing = byName[key];
+      // Prefer the entry with size variants so prices/sizes are complete.
+      if (existing == null || (item.hasVariants && !existing.hasVariants)) {
+        byName[key] = item;
+      }
+    }
+    return byName.values.toList();
+  }
+
   MenuItem? _matchItem(String text) {
-    final items = [...MenuItem.dummyItems, ...TruganinaMenu.items];
+    const stop = {'add','please','what','is','the','price','of','describe',
+      'tell','me','about','how','much','ingredients','in','a','an','one',
+      'two','three','four','five','order','item','dish','food','with'};
+    final words = text.split(RegExp(r'[^a-z0-9]+'))
+        .where((w) => w.length > 2 && !stop.contains(w)).toSet();
     MenuItem? best;
     var bestScore = 0;
-    for (final item in items) {
-      final name = item.name.toLowerCase();
+    for (final item in _allItems) {
+      final name = item.name.trim().toLowerCase();
       var score = 0;
       if (text.contains(name)) score += 100;
-      for (final w in name.split(RegExp(r'[^a-z]+'))) {
-        if (w.length > 3 && text.contains(w)) score += 12;
+      for (final w in name.split(RegExp(r'[^a-z0-9]+'))) {
+        if (w.length > 3 && words.contains(w)) score += 14;
       }
+      // Description / ingredient / category keywords, e.g. "creamy spinach".
+      final hay = '${item.description} ${item.category}'.toLowerCase();
+      for (final w in words) {
+        if (w.length > 3 && hay.contains(w)) score += 6;
+      }
+      if (item.isVegetarian && (text.contains('veg') || text.contains('vegetarian'))) score += 4;
+      if (item.isSpicy && text.contains('spicy')) score += 4;
       if (score > bestScore) { bestScore = score; best = item; }
     }
-    return bestScore >= 24 ? best : null;
+    return bestScore >= 12 ? best : null;
   }
 
   MenuItem _cartReady(MenuItem i) =>
       i.hasVariants ? i.withVariant(i.variants.first) : i;
 
+  /// Picks the spoken size when present, e.g. "add 500g roasted kalakand".
+  MenuItem _cartReadyFor(String text, MenuItem i) {
+    if (!i.hasVariants) return i;
+    final compact = text.replaceAll(' ', '');
+    for (final v in i.variants) {
+      if (compact.contains(v.label.toLowerCase().replaceAll(' ', ''))) {
+        return i.withVariant(v);
+      }
+    }
+    return _cartReady(i);
+  }
+
+  String _priceText(MenuItem i) {
+    if (i.hasVariants) {
+      return i.variants
+          .map((v) => '${v.label} A\$${v.price.toStringAsFixed(2)}')
+          .join(', ');
+    }
+    return 'A\$${i.price.toStringAsFixed(2)}';
+  }
+
+  String _describeItem(MenuItem i) {
+    final desc = i.description.trim();
+    final tags = <String>[
+      i.category,
+      if (i.isVegetarian) 'vegetarian',
+      if (i.isSpicy) 'spicy',
+      if (!i.inStock) 'sold out right now',
+    ].join(' · ');
+    final body = desc.isEmpty
+        ? 'No description is saved for this item in the menu.'
+        : desc;
+    return '${i.name} — $body\n$tags\nPrice: ${_priceText(i)}'
+        '${i.inStock ? '\nSay "add ${i.name.toLowerCase()}" if you want it.' : ''}';
+  }
+
+  String _listItems(String title, List<MenuItem> items) {
+    final shown = items.where((i) => i.inStock).take(8).toList();
+    if (shown.isEmpty) return 'Sorry, I could not find $title in the menu right now.';
+    final lines = shown
+        .map((i) => '• ${i.name} — ${_priceText(i)}')
+        .join('\n');
+    return '$title:\n$lines\nSay an item name to hear its description, or "add" plus the name to order.';
+  }
+
+  Future<void> _showOrderHistory({bool reorderLast = false}) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _addMsg('Please sign in first, then ask "my last order" and I can show your order name, items, total and status.', false);
+      return;
+    }
+    _addMsg('Checking your orders...', false);
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('orders')
+          .where('userId', isEqualTo: user.uid)
+          .get();
+      final docs = snap.docs.toList()
+        ..sort((a, b) {
+          DateTime t(Map<String, dynamic> d) {
+            final v = d['orderTime'] ?? d['createdAt'];
+            if (v is Timestamp) return v.toDate();
+            return DateTime.tryParse(v?.toString() ?? '') ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+          }
+          return t(b.data()).compareTo(t(a.data()));
+        });
+      if (!mounted) return;
+      if (docs.isEmpty) {
+        _addMsg('No previous orders found for your account yet. Tell me an item name and I will add it to your Pickup cart.', false);
+        return;
+      }
+      String orderLine(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+        final d = doc.data();
+        final rawItems = (d['items'] as List?) ?? const [];
+        final names = rawItems.whereType<Map>().map((it) {
+          final qty = it['quantity'] ?? 1;
+          return '$qty x ${it['name'] ?? 'item'}';
+        }).join(', ');
+        final total = (d['totalAmount'] as num?)?.toDouble() ?? 0;
+        final status = (d['status'] ?? 'pending').toString();
+        final branch = (d['branchName'] ?? '').toString();
+        return 'Order ${doc.id}: $names. Total A\$${total.toStringAsFixed(2)}, status $status'
+            '${branch.isEmpty ? '' : ', $branch branch'}.';
+      }
+      if (reorderLast) {
+        final d = docs.first.data();
+        final rawItems = (d['items'] as List?) ?? const [];
+        final cart = context.read<CartProvider>();
+        cart.setMode('delivery'); // internal Pickup cart mode
+        var added = 0;
+        for (final raw in rawItems.whereType<Map>()) {
+          final name = (raw['name'] ?? '').toString().toLowerCase();
+          final match = _matchItem(name);
+          if (match == null || !match.inStock) continue;
+          final qty = (raw['quantity'] as num?)?.toInt() ?? 1;
+          for (var i = 0; i < qty.clamp(1, 20); i++) {
+            cart.addItem(_cartReady(match));
+          }
+          added++;
+        }
+        _addMsg(added == 0
+            ? 'I found your last order, but those items are not available to reorder right now. ${orderLine(docs.first)}'
+            : 'Reorder added to Pickup cart from your last order. ${orderLine(docs.first)} Say "show cart" for the new total.', false);
+        return;
+      }
+      final lines = docs.take(3).map(orderLine).join('\n');
+      _addMsg('Your recent orders:\n$lines\nSay "reorder my last order" to add the latest items again.', false);
+    } catch (e) {
+      if (mounted) _addMsg('Sorry, I could not read your orders: $e', false);
+    }
+  }
+
+  /// Menu knowledge questions. Returns true when handled.
+  bool _handleKnowledge(String text) {
+    // Order history / reorder phrases
+    if (text.contains('reorder') ||
+        text.contains('order again') ||
+        text.contains('same order') ||
+        text.contains('last order') ||
+        text.contains('my orders') ||
+        text.contains('order history') ||
+        text.contains('previous order') ||
+        text.contains('order name') ||
+        text.contains('order details')) {
+      _showOrderHistory(
+          reorderLast: text.contains('reorder') ||
+              text.contains('order again') ||
+              text.contains('same order'));
+      return true;
+    }
+    // Categories
+    if (text.contains('categories') || text.contains('menu sections') ||
+        text == 'menu' || text.contains('what do you have')) {
+      final cats = _allItems.map((i) => i.category).toSet().toList()..sort();
+      _addMsg('Our menu categories: ${cats.join(', ')}.\n'
+          'Ask "veg options", "spicy items", "sweets", "tiffin packs", or an item name like "what is butter chicken?"', false);
+      return true;
+    }
+    // Category / attribute lists (only when not adding a specific item)
+    final isAdd = text.startsWith('add ') || text.contains(' add ');
+    if (!isAdd) {
+      if (text.contains('tiffin pack')) {
+        _addMsg(_listItems('Tiffin Packs',
+            _allItems.where((i) => i.category == 'Tiffin Packs').toList()), false);
+        return true;
+      }
+      if (text.contains('tiffin')) {
+        _addMsg(_listItems('Tiffin Curries',
+            _allItems.where((i) => i.category == 'Tiffin Curries').toList()), false);
+        return true;
+      }
+      if (text.contains('sweet') || text.contains('dessert')) {
+        _addMsg(_listItems('Sweets',
+            _allItems.where((i) => i.category == 'Sweets' || i.category == 'Desserts').toList()), false);
+        return true;
+      }
+      if (text.contains('snack')) {
+        _addMsg(_listItems('Snacks',
+            _allItems.where((i) => i.category == 'Snacks').toList()), false);
+        return true;
+      }
+      if (text.contains('bulk') || text.contains('jumbo') || text.contains('catering')) {
+        _addMsg(_listItems('Bulk and Jumbo Packs',
+            _allItems.where((i) => i.category.contains('Bulk') || i.category.contains('Jumbo')).toList()), false);
+        return true;
+      }
+      if ((text.contains('veg') || text.contains('vegetarian')) &&
+          (text.contains('option') || text.contains('items') ||
+           text.contains('dishes') || text.contains('what'))) {
+        _addMsg(_listItems('Vegetarian options',
+            _allItems.where((i) => i.isVegetarian && i.category != 'Sweets').toList()), false);
+        return true;
+      }
+      if (text.contains('spicy') &&
+          (text.contains('option') || text.contains('items') ||
+           text.contains('dishes') || text.contains('what'))) {
+        _addMsg(_listItems('Spicy items',
+            _allItems.where((i) => i.isSpicy).toList()), false);
+        return true;
+      }
+    }
+    // Describe / price / ingredient questions about one item
+    final asksInfo = text.contains('what is') || text.contains('describe') ||
+        text.contains('tell me about') || text.contains('price') ||
+        text.contains('how much') || text.contains('ingredients') ||
+        text.contains('made of') || text.contains('details of');
+    if (asksInfo) {
+      final item = _matchItem(text);
+      if (item == null) {
+        _addMsg('Which item? Say the name, for example "what is butter chicken?" or "price of palak paneer".', false);
+      } else {
+        _addMsg(_describeItem(item), false);
+      }
+      return true;
+    }
+    // Recommend by description / ingredient keywords
+    if ((text.contains('recommend') || text.contains('suggest') ||
+         text.contains('something with') || text.contains('anything with')) &&
+        !text.contains('dinner') && !text.contains('people')) {
+      final item = _matchItem(text);
+      if (item != null) {
+        _addMsg('You may like this:\n${_describeItem(item)}', false);
+        return true;
+      }
+    }
+    return false;
+  }
 
   int? _wordOrDigit(String text, List<String> keys) {
     const words = {'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12};
@@ -727,6 +960,8 @@ class _AssistantSheetState extends State<_AssistantSheet> {
       return;
     }
 
+    if (_handleKnowledge(text)) return;
+
     // Cart total / checkout / booking guidance
     if (text.contains('cart') || text.contains('total')) {
       cart.setMode('delivery');
@@ -826,19 +1061,21 @@ class _AssistantSheetState extends State<_AssistantSheet> {
         if (RegExp('\\b${e.key}\\b').hasMatch(text)) q = e.value;
       }
       cart.setMode(_pendingBookingWhen != null ? 'reserve' : 'delivery');
-      for (var i = 0; i < q.clamp(1, 20); i++) { cart.addItem(_cartReady(item)); }
+      final ready = _cartReadyFor(text, item);
+      for (var i = 0; i < q.clamp(1, 20); i++) { cart.addItem(ready); }
       if (_pendingBookingWhen != null) {
-        _addMsg('Added $q x ${_cartReady(item).name} as pre-order item.', false);
+        _addMsg('Added $q x ${ready.name} as pre-order item.', false);
         _showBookingConfirmation();
       } else {
-        _addMsg('Added $q x ${_cartReady(item).name} to Pickup cart. '
+        _addMsg('Added $q x ${ready.name} to Pickup cart. '
             'Anything else? Say "show cart" for total.', false);
       }
       return;
     }
 
-    _addMsg('I can help with ordering. Try: "Dinner for 4 people, veg, medium spicy, under 80 dollars", '
-        '"Add two butter chicken", "Book a table tomorrow at 7 PM for two people", or "Show cart".', false);
+    _addMsg('I can help with menu and ordering. Try: "What is butter chicken?", "Veg options", '
+        '"Price of palak paneer", "Dinner for 4 people under 80 dollars", "My last order", '
+        '"Book a table tomorrow at 7 PM for two people", or "Show cart".', false);
   }
 
   @override
