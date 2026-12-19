@@ -756,9 +756,9 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
   Widget _guestStepButton(IconData icon, VoidCallback? onTap) {
     return Material(color: const Color(0xFFF7F3EF), borderRadius: BorderRadius.circular(10),
       child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(10),
-        child: Container(width: 38, height: 38, alignment: Alignment.center,
+        child: Container(width: 30, height: 30, alignment: Alignment.center,
           decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, size: 20, color: onTap == null ? Colors.grey : const Color(0xFF173D2A)))));
+          child: Icon(icon, size: 16, color: onTap == null ? Colors.grey : const Color(0xFF173D2A)))));
   }
 
   Widget _dateTimeBox(String emoji, String label, String value, VoidCallback onTap) {
@@ -836,33 +836,33 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     final user = context.watch<AuthProvider>().user;
     return Scaffold(backgroundColor: const Color(0xFFF7F3EF), bottomNavigationBar: _buildReserveBottomBar(), body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(height: 124, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(height: 82, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(flex: 3, child: Material(color: Colors.white, elevation: 2, shadowColor: const Color(0x1F173D2A), borderRadius: BorderRadius.circular(14),
             child: InkWell(onTap: () async { await _selectDate(); if (mounted) await _selectTime(); }, borderRadius: BorderRadius.circular(14),
-              child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
-                  const Icon(Icons.calendar_month_outlined, size: 26, color: Color(0xFF9A5B13)),
+                  const Icon(Icons.calendar_month_outlined, size: 18, color: Color(0xFF9A5B13)),
                   const SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                    const Text('DATE & TIME', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Color(0xFF9A5B13))),
-                    const SizedBox(height: 4),
+                    const Text('DATE & TIME', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Color(0xFF9A5B13))),
+                    const SizedBox(height: 2),
                     FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
                       child: Text('${DateFormat('MMM d').format(_selectedDate)} \u00b7 ${_selectedTime.format(context)}', maxLines: 1,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A1A1A)))),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF1A1A1A)))),
                   ])),
-                  const Icon(Icons.chevron_right, size: 26, color: Color(0xFF6B7A70)),
+                  const Icon(Icons.chevron_right, size: 18, color: Color(0xFF6B7A70)),
                 ]))))),
           const SizedBox(width: 10),
-          Expanded(flex: 2, child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          Expanded(flex: 2, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
             decoration: BoxDecoration(color: Colors.white, border: Border.all(color: const Color(0xFFE3D5B8)), borderRadius: BorderRadius.circular(14),
               boxShadow: const [BoxShadow(color: Color(0x14173D2A), blurRadius: 12, offset: Offset(0, 4))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text('GUESTS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Color(0xFF9A5B13))),
-              const SizedBox(height: 6),
+              const Text('GUESTS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Color(0xFF9A5B13))),
+              const SizedBox(height: 3),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 _guestStepButton(Icons.remove, _partySize > 1 ? () { setState(() { _partySize--; }); _saveSelection(); } : null),
-                Text('$_partySize', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A1A1A))),
+                Text('$_partySize', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF1A1A1A))),
                 _guestStepButton(Icons.add, _partySize < 8 ? () { setState(() { _partySize++; }); _saveSelection(); } : null),
               ]),
             ]))),
