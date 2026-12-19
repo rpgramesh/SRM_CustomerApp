@@ -370,7 +370,7 @@ class _ReservationCard extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           Wrap(spacing: 14, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            _symbolText(Icons.table_restaurant, 'Table ${d['tableNumber'] ?? '-'} for ${d['partySize'] ?? ''}'),
+            _symbolText(Icons.table_restaurant, '${(d['tableNumbers'] is List && (d['tableNumbers'] as List).isNotEmpty) ? (d['tableNumbers'] as List).map((v) => 'Table $v').join(' + ') : 'Table ${d['tableNumber'] ?? '-'}'} for ${d['partySize'] ?? ''}'),
             _symbolText(Icons.calendar_month, '${d['date'] ?? ''}'),
             _symbolText(Icons.schedule, '${d['time'] ?? ''}'),
             _symbolText(Icons.timer_outlined, '${d['durationMinutes'] ?? 90} min'),

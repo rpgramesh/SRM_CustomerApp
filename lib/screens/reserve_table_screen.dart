@@ -36,9 +36,13 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
   int _partySize = 2;
-  int? _selectedTable;
+  final Set<int> _selectedTables = <int>{};
+  final Map<int, int> _selectedCapacities = <int, int>{};
+  int? get _selectedTable => _selectedTables.isEmpty ? null : (_selectedTables.toList()..sort()).first;
+  int get _selectedTableCapacity => _selectedCapacities.values.fold(0, (a, b) => a + b);
+  List<int> get _selectedTablesList => _selectedTables.toList()..sort();
+  String get _tablesLabel => _selectedTablesList.map((t) => 'Table $t').join(' + ');
   int _durationMinutes = 90;
-  int _selectedTableCapacity = 0;
   String _paymentMethod = 'counter';
   final _promoController = TextEditingController();
   String _appliedPromoCode = ''; String _promoType = ''; double _promoValue = 0; String _promoMessage = '';
@@ -80,12 +84,16 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
 
   Future<void> _saveSelection() async {
     final prefs = await SharedPreferences.getInstance();
-    if (_selectedTable == null) {
+    if (_selectedTables.isEmpty) {
       await _clearSavedSelection();
       return;
     }
     await prefs.setInt('${_persistPrefix}table', _selectedTable!);
     await prefs.setInt('${_persistPrefix}capacity', _selectedTableCapacity);
+    await prefs.setStringList('${_persistPrefix}tables',
+        _selectedTablesList.map((e) => '$e').toList());
+    await prefs.setStringList('${_persistPrefix}capacities',
+        _selectedTablesList.map((e) => '${_selectedCapacities[e] ?? 0}').toList());
     await prefs.setString('${_persistPrefix}date',
         DateFormat('yyyy-MM-dd').format(_selectedDate));
     await prefs.setInt('${_persistPrefix}hour', _selectedTime.hour);
@@ -97,15 +105,18 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
 
   Future<void> _clearSavedSelection() async {
     final prefs = await SharedPreferences.getInstance();
-    for (final k in ['table','capacity','date','hour','minute','party','duration','payment','lockId']) {
+    for (final k in ['table','capacity','tables','capacities','date','hour','minute','party','duration','payment','lockId','lockIds']) {
       await prefs.remove('$_persistPrefix$k');
     }
   }
 
   Future<void> _restoreSelection() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedTables = prefs.getStringList('${_persistPrefix}tables');
+    final savedCaps = prefs.getStringList('${_persistPrefix}capacities');
     final table = prefs.getInt('${_persistPrefix}table');
-    if (table == null || !mounted) return;
+    if ((savedTables == null || savedTables.isEmpty) && table == null) return;
+    if (!mounted) return;
     final dateText = prefs.getString('${_persistPrefix}date');
     final date = dateText == null ? null : DateTime.tryParse(dateText);
     final hour = prefs.getInt('${_persistPrefix}hour') ?? _selectedTime.hour;
@@ -119,8 +130,20 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     }
     if (!mounted) return;
     setState(() {
-      _selectedTable = table;
-      _selectedTableCapacity = prefs.getInt('${_persistPrefix}capacity') ?? 0;
+      _selectedTables.clear();
+      _selectedCapacities.clear();
+      if (savedTables != null && savedTables.isNotEmpty) {
+        for (var i = 0; i < savedTables.length; i++) {
+          final t = int.tryParse(savedTables[i]);
+          if (t == null) continue;
+          _selectedTables.add(t);
+          _selectedCapacities[t] = (savedCaps != null && i < savedCaps.length)
+              ? int.tryParse(savedCaps[i]) ?? 0 : 0;
+        }
+      } else if (table != null) {
+        _selectedTables.add(table);
+        _selectedCapacities[table] = prefs.getInt('${_persistPrefix}capacity') ?? 0;
+      }
       if (date != null) _selectedDate = date;
       _selectedTime = TimeOfDay(hour: hour, minute: minute);
       _partySize = prefs.getInt('${_persistPrefix}party') ?? _partySize;
@@ -133,7 +156,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) context.read<CartProvider>().setMode('reserve'); });
     super.initState();
-    if (widget.initialTable != null) _selectedTable = widget.initialTable;
+    if (widget.initialTable != null) _selectedTables.add(widget.initialTable!);
     WidgetsBinding.instance.addPostFrameCallback((_) => _prefillContact());
     _restoreSelection();
     _authSub = FirebaseAuth.instance.authStateChanges().listen((u) {
@@ -146,7 +169,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     super.didUpdateWidget(oldWidget);
     if (widget.initialTable != null && widget.initialTable != oldWidget.initialTable) {
       setState(() {
-        _selectedTable = widget.initialTable;
+        _selectedTables.add(widget.initialTable!);
         _selectedDate = DateTime.now();
         _selectedTime = TimeOfDay.now();
       });
@@ -246,15 +269,12 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     } catch (_) {}
     if (!mounted) return;
     setState(() {
-      _selectedDate = DateTime.now();
-      _selectedTime = TimeOfDay.now();
-      _selectedTable = table;
-      _selectedTableCapacity = capacity;
-      if (capacity > 0 && _partySize > capacity) _partySize = capacity;
+      _selectedTables.add(table);
+      if (capacity > 0) _selectedCapacities[table] = capacity;
     });
     _saveSelection();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Table $table selected. Choose duration, items and payment, then Reserve.')));
+        content: Text('Table $table added. Selected: $_tablesLabel (capacity $_selectedTableCapacity for $_partySize guests).')));
   }
 
   bool _withinOpeningHours(Map<String, dynamic> store, DateTime start, DateTime end) {
@@ -495,9 +515,14 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
 
   Future<void> _submitReservation() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedTable == null) {
+    if (_selectedTables.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Please select an available table.')));
+          content: Text('Please select at least one available table.')));
+      return;
+    }
+    if (_selectedTableCapacity > 0 && _selectedTableCapacity < _partySize) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Selected tables capacity $_selectedTableCapacity is less than party size $_partySize. Please add another table.')));
       return;
     }
     final cart = context.read<CartProvider>();
@@ -528,7 +553,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFE3D5B8))),
         title: const Text('Confirm table booking', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
-        content: Text('Table $_selectedTable for $_partySize guest(s)\n'
+        content: Text('$_tablesLabel (total capacity $_selectedTableCapacity) for $_partySize guest(s)\n'
             '${DateFormat('EEE, MMM d, yyyy').format(_selectedDate)} at ${_selectedTime.format(context)}\n'
             'Duration: ${_durationMinutes ~/ 60}${_durationMinutes % 60 == 30 ? '.5' : ''} hour(s), ends ${TimeOfDay.fromDateTime(endWhen).format(context)}\n'
             'Pre-order items: ${items.length}\n'
@@ -541,28 +566,39 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         ],
       ));
       if (confirmed != true) return;
-      final lockId = '${DateFormat('yyyy-MM-dd').format(_selectedDate)}_table${_selectedTable}_${when.hour.toString().padLeft(2, '0')}${when.minute.toString().padLeft(2, '0')}';
-      final lockRef = FirebaseFirestore.instance.collection('tableLocks').doc(lockId);
+      final lockIds = _selectedTablesList.map((t) =>
+          '${DateFormat('yyyy-MM-dd').format(_selectedDate)}_table${t}_${when.hour.toString().padLeft(2, '0')}${when.minute.toString().padLeft(2, '0')}').toList();
+      final lockId = lockIds.first;
       await _saveSelection();
       final prefs = await SharedPreferences.getInstance();
-      final savedLockId = prefs.getString('${_persistPrefix}lockId');
-      final existingLock = await lockRef.get();
-      final lockOwner = existingLock.data()?['userId']?.toString();
-      final ownLock = savedLockId == lockId ||
-          (user != null && lockOwner == user.uid);
-      if (existingLock.exists && !ownLock) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text('Table $_selectedTable was just booked. Please choose another table.')));
-          setState(() => _selectedTable = null);
-          await _clearSavedSelection();
+      final savedLockIds = prefs.getStringList('${_persistPrefix}lockIds') ?? const <String>[];
+      for (var i = 0; i < lockIds.length; i++) {
+        final lockRef = FirebaseFirestore.instance.collection('tableLocks').doc(lockIds[i]);
+        final existingLock = await lockRef.get();
+        final lockOwner = existingLock.data()?['userId']?.toString();
+        final ownLock = savedLockIds.contains(lockIds[i]) ||
+            prefs.getString('${_persistPrefix}lockId') == lockIds[i] ||
+            (user != null && lockOwner == user.uid);
+        if (existingLock.exists && !ownLock) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text('Table ${_selectedTablesList[i]} was just booked. Please choose another table.')));
+            setState(() { _selectedTables.remove(_selectedTablesList[i]); _selectedCapacities.remove(_selectedTablesList[i]); });
+            await _saveSelection();
+          }
+          return;
         }
-        return;
       }
       await prefs.setString('${_persistPrefix}lockId', lockId);
-      await lockRef.set({'tableNumber': _selectedTable, 'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
-        'time': _selectedTime.format(context), 'userId': user?.uid,
-        'createdAt': FieldValue.serverTimestamp()});
+      await prefs.setStringList('${_persistPrefix}lockIds', lockIds);
+      for (var i = 0; i < lockIds.length; i++) {
+        await FirebaseFirestore.instance.collection('tableLocks').doc(lockIds[i]).set({
+          'tableNumber': _selectedTablesList[i],
+          'tableNumbers': _selectedTablesList,
+          'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
+          'time': _selectedTime.format(context), 'userId': user?.uid,
+          'createdAt': FieldValue.serverTimestamp()});
+      }
       String paymentIntentId = '';
       if (_paymentMethod == 'pay_now') {
         if (_payable(cart.totalAmount) <= 0 && cart.totalAmount > 0) {
@@ -575,7 +611,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         final result = await Navigator.push<Object?>(context, MaterialPageRoute(
           builder: (_) => ElementsPaymentScreen(
             fixedAmount: _payable(cart.totalAmount),
-            fixedTitle: 'Table $_selectedTable Reservation',
+            fixedTitle: '$_tablesLabel Reservation',
           )));
         final ok = result == true || (result is Map && result['success'] == true);
         paymentIntentId = result is Map ? result['paymentIntentId']?.toString() ?? '' : '';
@@ -591,7 +627,10 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       final doc = await FirebaseFirestore.instance.collection('reservations').add({
         ...BranchService.orderFields,
         'tableNumber': _selectedTable,
-        'tableCapacity': _selectedTableCapacity, 'durationMinutes': _durationMinutes, 'tableLockId': lockId,
+        'tableNumbers': _selectedTablesList,
+        'tableCapacities': _selectedTablesList.map((t) => _selectedCapacities[t] ?? 0).toList(),
+        'totalCapacity': _selectedTableCapacity,
+        'tableCapacity': _selectedTableCapacity, 'durationMinutes': _durationMinutes, 'tableLockId': lockId, 'tableLockIds': lockIds,
         'userId': user?.uid,
         'customerName': _nameController.text.trim(),
         'customerPhone': _phoneController.text.trim(),
@@ -643,12 +682,12 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       final endTime = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day,
               _selectedTime.hour, _selectedTime.minute)
           .add(Duration(minutes: _durationMinutes));
-      final receiptTable = _selectedTable;
+      final receiptTable = _tablesLabel;
       cart.clear();
       await _clearSavedSelection();
       // Successful booking done: clear selection so changing date/time
       // for a new booking does not restore/show the old table selection.
-      if (mounted) setState(() { _selectedTable = null; _selectedTableCapacity = 0; });
+      if (mounted) setState(() { _selectedTables.clear(); _selectedCapacities.clear(); });
       _specialRequestsController.clear();
       setState(() { _useGiftCard = false; _useMemberMoney = false;
         _appliedPromoCode = ''; _promoController.clear(); _promoMessage = ''; });
@@ -664,7 +703,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
             Text('Thank you ${_nameController.text.trim()}!',
                 style: const TextStyle(fontWeight: FontWeight.w800)),
             Text('Reservation ID: ${doc.id.substring(0, 8)}'),
-            Text('Table $receiptTable for $_partySize guest(s)'),
+            Text('$receiptTable for $_partySize guest(s)'),
             Text('${DateFormat('EEE, MMM d, yyyy').format(_selectedDate)} at ${_selectedTime.format(context)}'),
             Text('Duration: $_durationMinutes min, ends ${TimeOfDay.fromDateTime(endTime).format(context)}'),
             if (_phoneController.text.isNotEmpty) Text('Phone: ${_phoneController.text.trim()}'),
@@ -704,7 +743,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
           ])),
         actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFC9A227)))), child: const Text('OK'))],
       ));
-      if (mounted) setState(() { _selectedTable = null; _selectedTableCapacity = 0; });
+      if (mounted) setState(() { _selectedTables.clear(); _selectedCapacities.clear(); });
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -808,7 +847,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
             Wrap(spacing: 6, runSpacing: 6, children: [1,2,3,4,5,6,7,8].map((size) {
               final sel = _partySize == size;
               return ChoiceChip(label: Text('$size'), selected: sel,
-                onSelected: (_) { setState(() { _partySize = size; if (_selectedTableCapacity > 0 && size > _selectedTableCapacity) _selectedTable = null; }); _saveSelection(); },
+                onSelected: (_) { setState(() { _partySize = size; }); _saveSelection(); },
                 visualDensity: VisualDensity.compact,
                 backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10),
@@ -826,7 +865,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
               const Expanded(child: Text('Select Table', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: Color(0xFF173D2A)))),
               FilledButton.icon(onPressed: _scanTableQr, style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), icon: const Icon(Icons.qr_code_scanner, size: 18),
                   label: const Text('Scan QR'))]),
-            const Text('Booked tables and tables too small for your party cannot be selected.',
+            const Text('Select one or more tables. Total capacity must cover your party size. Booked tables cannot be selected.',
                 style: TextStyle(fontSize: 12, color: Color(0xFF6B7A70))),
             const SizedBox(height: 8),
             Row(children: [
@@ -856,8 +895,18 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   // Branch: old docs without branchId are Cobblebank.
                   final docBranch = (data['branchId'] ?? 'cobblebank').toString();
                   if (docBranch != BranchService.current.id) continue;
-                  final table = (data['tableNumber'] as num?)?.toInt();
-                  if (table == null) continue;
+                  final tableNums = <int>[];
+                  final rawTables = data['tableNumbers'];
+                  if (rawTables is List) {
+                    for (final v in rawTables) {
+                      if (v is num) tableNums.add(v.toInt());
+                    }
+                  }
+                  if (tableNums.isEmpty) {
+                    final single = (data['tableNumber'] as num?)?.toInt();
+                    if (single != null) tableNums.add(single);
+                  }
+                  if (tableNums.isEmpty) continue;
                   // Start time: reservationAt, fallback to date + time text.
                   DateTime? start;
                   final ts = data['reservationAt'];
@@ -883,9 +932,11 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   // Only overlapping selected time blocks/shows old booking.
                   // Changing to a non-overlapping time frees the table.
                   if (when.isBefore(end) && start.isBefore(newEnd)) {
-                    booked.add(table);
-                    if (data['userId'] == FirebaseAuth.instance.currentUser?.uid) {
-                      bookedByMe[table] = '${status.toUpperCase()} ${TimeOfDay.fromDateTime(start).format(context)}-${TimeOfDay.fromDateTime(end).format(context)}';
+                    for (final table in tableNums) {
+                      booked.add(table);
+                      if (data['userId'] == FirebaseAuth.instance.currentUser?.uid) {
+                        bookedByMe[table] = '${status.toUpperCase()} ${TimeOfDay.fromDateTime(start).format(context)}-${TimeOfDay.fromDateTime(end).format(context)}';
+                      }
                     }
                   }
                 }
@@ -917,13 +968,20 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                       Wrap(spacing: 8, runSpacing: 8, children: tables.entries.map((e) {
                   final isBooked = booked.contains(e.key);
                   final mine = bookedByMe.containsKey(e.key);
-                  final tooSmall = e.value < _partySize;
-                  final disabled = isBooked || tooSmall;
-                  final selected = _selectedTable == e.key;
+                  final disabled = isBooked;
+                  final selected = _selectedTables.contains(e.key);
                   return ChoiceChip(
-                    label: Text(mine ? 'Table ${e.key} - Booked by you (${bookedByMe[e.key]})' : isBooked ? 'Table ${e.key} - Booked' : tooSmall ? 'Table ${e.key} (${e.value}) - Too small for $_partySize' : 'Table ${e.key} (${e.value})'),
+                    label: Text(mine ? 'Table ${e.key} - Booked by you (${bookedByMe[e.key]})' : isBooked ? 'Table ${e.key} - Booked' : 'Table ${e.key} (${e.value})'),
                     selected: selected,
-                    onSelected: disabled ? null : (_) { setState(() { _selectedTable = e.key; _selectedTableCapacity = e.value; }); _saveSelection(); },
+                    onSelected: disabled ? null : (_) { setState(() {
+                      if (_selectedTables.contains(e.key)) {
+                        _selectedTables.remove(e.key);
+                        _selectedCapacities.remove(e.key);
+                      } else {
+                        _selectedTables.add(e.key);
+                        _selectedCapacities[e.key] = e.value;
+                      }
+                    }); _saveSelection(); },
                     backgroundColor: Colors.white, disabledColor: const Color(0xFFF1EDE4),
                     selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? const Color(0xFF173D2A) : mine ? const Color(0xFF2E7D32) : disabled ? const Color(0xFFD8D2C4) : const Color(0xFFE3D5B8))),
@@ -932,6 +990,13 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                     visualDensity: VisualDensity.compact,
                   );
                     }).toList()),
+                      if (_selectedTables.isNotEmpty) Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Selected: $_tablesLabel - total capacity $_selectedTableCapacity for $_partySize guest(s)${_selectedTableCapacity < _partySize ? ' - please add another table' : ''}',
+                          style: TextStyle(fontWeight: FontWeight.w800,
+                              color: _selectedTableCapacity < _partySize ? Colors.red : const Color(0xFF173D2A))),
+                      ),
                     ]);
                   });
               }),
