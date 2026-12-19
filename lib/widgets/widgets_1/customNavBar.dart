@@ -39,7 +39,7 @@ class CustomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = Helper.getScreenWidth(context);
     return SizedBox(
-      height: 90,
+      height: 142,
       width: width,
       child: Stack(
         clipBehavior: Clip.none,
@@ -69,7 +69,6 @@ class CustomNavBar extends StatelessWidget {
                     _item(context, Icons.replay_rounded, 'Reorder', profile, () {
                       if (!profile) Navigator.of(context).pushReplacementNamed(ReorderScreen.routeName);
                     }),
-                    const SizedBox(width: 42),
                     _item(context, Icons.more_horiz_rounded, 'More', more, () {
                       if (!more) Navigator.of(context).pushReplacementNamed(MoreScreen.routeName);
                     }),
@@ -79,8 +78,10 @@ class CustomNavBar extends StatelessWidget {
             ),
           ),
           Align(
-            alignment: Alignment.topCenter,
-            child: Tooltip(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 26),
+              child: Tooltip(
               message: 'Delhi Nights home',
               child: SizedBox(
                 height: 64,
@@ -108,27 +109,28 @@ class CustomNavBar extends StatelessWidget {
                   ),
                 ),
               ),
+              ),
             ),
           ),
           Positioned(
-            right: width * 0.125,
-            top: 40,
+            right: 16,
+            bottom: 72,
             child: Tooltip(
               message: 'Talk to Delhi Nights assistant',
               child: GestureDetector(
                 onTap: () => VoiceOrderButton.showAssistant(context),
                 child: Container(
-                  width: 38,
-                  height: 38,
+                  width: 54,
+                  height: 54,
                   decoration: BoxDecoration(
                     color: const Color(0xFFC9A227),
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 2),
                     boxShadow: const [
-                      BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+                      BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 4)),
                     ],
                   ),
-                  child: const Icon(Icons.mic, size: 21, color: Color(0xFF173D2A)),
+                  child: const Icon(Icons.mic, size: 28, color: Color(0xFF173D2A)),
                 ),
               ),
             ),
