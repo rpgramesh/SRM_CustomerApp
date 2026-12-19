@@ -646,6 +646,9 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       final receiptTable = _selectedTable;
       cart.clear();
       await _clearSavedSelection();
+      // Successful booking done: clear selection so changing date/time
+      // for a new booking does not restore/show the old table selection.
+      if (mounted) setState(() { _selectedTable = null; _selectedTableCapacity = 0; });
       _specialRequestsController.clear();
       setState(() { _useGiftCard = false; _useMemberMoney = false;
         _appliedPromoCode = ''; _promoController.clear(); _promoMessage = ''; });
@@ -843,24 +846,46 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
               stream: _reservationsFor(DateFormat('yyyy-MM-dd').format(_selectedDate)),
               builder: (context, snap) {
                 final when = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, _selectedTime.hour, _selectedTime.minute);
+                final newEnd = when.add(Duration(minutes: _durationMinutes));
                 final booked = <int>{};
                 final bookedByMe = <int, String>{};
                 for (final d in snap.data?.docs ?? const <QueryDocumentSnapshot<Map<String, dynamic>>>[]) {
                   final data = d.data();
-                  final status = (data['status'] ?? 'pending').toString();
-                  if (status == 'cancelled' || status == 'completed') continue;
+                  final status = (data['status'] ?? 'pending').toString().toLowerCase();
+                  if (status == 'cancelled' || status == 'completed' || status == 'released') continue;
+                  // Branch: old docs without branchId are Cobblebank.
+                  final docBranch = (data['branchId'] ?? 'cobblebank').toString();
+                  if (docBranch != BranchService.current.id) continue;
+                  final table = (data['tableNumber'] as num?)?.toInt();
+                  if (table == null) continue;
+                  // Start time: reservationAt, fallback to date + time text.
+                  DateTime? start;
                   final ts = data['reservationAt'];
-                  final table = data['tableNumber'];
-                  if (ts is Timestamp && table is int) {
-                    final start = ts.toDate();
-                    final dur = (data['durationMinutes'] as num?)?.toInt() ?? 90;
-                    final end = start.add(Duration(minutes: dur));
-                    final newEnd = when.add(Duration(minutes: _durationMinutes));
-                    if (when.isBefore(end) && start.isBefore(newEnd)) {
-                      booked.add(table);
-                      if (data['userId'] == FirebaseAuth.instance.currentUser?.uid) {
-                        bookedByMe[table] = status;
-                      }
+                  if (ts is Timestamp) start = ts.toDate();
+                  if (start == null) {
+                    final dateText = data['date']?.toString();
+                    final timeText = data['time']?.toString() ?? '';
+                    final base = dateText == null ? null : DateTime.tryParse(dateText);
+                    final tm = RegExp(r'(\d{1,2}):(\d{2})\s*(AM|PM)?', caseSensitive: false).firstMatch(timeText);
+                    if (base != null && tm != null) {
+                      var h = int.parse(tm.group(1)!);
+                      final ap = (tm.group(3) ?? '').toUpperCase();
+                      if (ap == 'PM' && h < 12) h += 12;
+                      if (ap == 'AM' && h == 12) h = 0;
+                      start = DateTime(base.year, base.month, base.day, h, int.parse(tm.group(2)!));
+                    }
+                  }
+                  if (start == null) continue;
+                  // Only same selected date bookings can block/show.
+                  if (start.year != _selectedDate.year || start.month != _selectedDate.month || start.day != _selectedDate.day) continue;
+                  final dur = (data['durationMinutes'] as num?)?.toInt() ?? 90;
+                  final end = start.add(Duration(minutes: dur));
+                  // Only overlapping selected time blocks/shows old booking.
+                  // Changing to a non-overlapping time frees the table.
+                  if (when.isBefore(end) && start.isBefore(newEnd)) {
+                    booked.add(table);
+                    if (data['userId'] == FirebaseAuth.instance.currentUser?.uid) {
+                      bookedByMe[table] = '${status.toUpperCase()} ${TimeOfDay.fromDateTime(start).format(context)}-${TimeOfDay.fromDateTime(end).format(context)}';
                     }
                   }
                 }
@@ -887,7 +912,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                               borderRadius: BorderRadius.circular(12)),
                           child: Text(
                             bookedByMe.entries.map((e) =>
-                              '✅ Your booking: Table ${e.key} - ${e.value.toUpperCase()}').join('\n'),
+                              '✅ Your booking: Table ${e.key} - ${e.value} (overlaps selected time)').join('\n'),
                             style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2E7D32)))),
                       Wrap(spacing: 8, runSpacing: 8, children: tables.entries.map((e) {
                   final isBooked = booked.contains(e.key);
