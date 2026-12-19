@@ -12,6 +12,7 @@ import 'elements_payment_screen.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:restaurant_app/services/loyalty_service.dart';
 import 'package:restaurant_app/services/branch_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ReserveTableScreen extends StatefulWidget {
   final VoidCallback? onBrowseMenu;
@@ -75,12 +76,66 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       _reservationStreams.putIfAbsent(date, () => FirebaseFirestore.instance
           .collection('reservations').where('date', isEqualTo: date).snapshots());
 
+  static const _persistPrefix = 'reserve_selection_';
+
+  Future<void> _saveSelection() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_selectedTable == null) {
+      await _clearSavedSelection();
+      return;
+    }
+    await prefs.setInt('${_persistPrefix}table', _selectedTable!);
+    await prefs.setInt('${_persistPrefix}capacity', _selectedTableCapacity);
+    await prefs.setString('${_persistPrefix}date',
+        DateFormat('yyyy-MM-dd').format(_selectedDate));
+    await prefs.setInt('${_persistPrefix}hour', _selectedTime.hour);
+    await prefs.setInt('${_persistPrefix}minute', _selectedTime.minute);
+    await prefs.setInt('${_persistPrefix}party', _partySize);
+    await prefs.setInt('${_persistPrefix}duration', _durationMinutes);
+    await prefs.setString('${_persistPrefix}payment', _paymentMethod);
+  }
+
+  Future<void> _clearSavedSelection() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in ['table','capacity','date','hour','minute','party','duration','payment','lockId']) {
+      await prefs.remove('$_persistPrefix$k');
+    }
+  }
+
+  Future<void> _restoreSelection() async {
+    final prefs = await SharedPreferences.getInstance();
+    final table = prefs.getInt('${_persistPrefix}table');
+    if (table == null || !mounted) return;
+    final dateText = prefs.getString('${_persistPrefix}date');
+    final date = dateText == null ? null : DateTime.tryParse(dateText);
+    final hour = prefs.getInt('${_persistPrefix}hour') ?? _selectedTime.hour;
+    final minute = prefs.getInt('${_persistPrefix}minute') ?? _selectedTime.minute;
+    if (date != null) {
+      final when = DateTime(date.year, date.month, date.day, hour, minute);
+      if (when.isBefore(DateTime.now())) {
+        await _clearSavedSelection();
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _selectedTable = table;
+      _selectedTableCapacity = prefs.getInt('${_persistPrefix}capacity') ?? 0;
+      if (date != null) _selectedDate = date;
+      _selectedTime = TimeOfDay(hour: hour, minute: minute);
+      _partySize = prefs.getInt('${_persistPrefix}party') ?? _partySize;
+      _durationMinutes = prefs.getInt('${_persistPrefix}duration') ?? _durationMinutes;
+      _paymentMethod = prefs.getString('${_persistPrefix}payment') ?? _paymentMethod;
+    });
+  }
+
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) context.read<CartProvider>().setMode('reserve'); });
     super.initState();
     if (widget.initialTable != null) _selectedTable = widget.initialTable;
     WidgetsBinding.instance.addPostFrameCallback((_) => _prefillContact());
+    _restoreSelection();
     _authSub = FirebaseAuth.instance.authStateChanges().listen((u) {
       if (u != null && mounted) _prefillContact().then((_) { if (mounted) setState(() {}); });
     });
@@ -197,6 +252,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       _selectedTableCapacity = capacity;
       if (capacity > 0 && _partySize > capacity) _partySize = capacity;
     });
+    _saveSelection();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('Table $table selected. Choose duration, items and payment, then Reserve.')));
   }
@@ -310,7 +366,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         helpText: 'Select date - booking only during opening hours',
         builder: (context, child) =>
             Theme(data: _pickerTheme(context), child: child!));
-    if (picked != null) setState(() { _selectedDate = picked; }); // keep selected table
+    if (picked != null) { setState(() { _selectedDate = picked; }); _saveSelection(); } // keep selected table
   }
 
   Future<void> _selectTime() async {
@@ -403,7 +459,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     } catch (_) {
       // If store settings cannot be read here, submit still validates.
     }
-    if (mounted) setState(() { _selectedTime = picked; }); // keep selected table
+    if (mounted) { setState(() { _selectedTime = picked; }); _saveSelection(); } // keep selected table
   }
 
   Future<void> _applyPromo() async {
@@ -487,17 +543,26 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       if (confirmed != true) return;
       final lockId = '${DateFormat('yyyy-MM-dd').format(_selectedDate)}_table${_selectedTable}_${when.hour.toString().padLeft(2, '0')}${when.minute.toString().padLeft(2, '0')}';
       final lockRef = FirebaseFirestore.instance.collection('tableLocks').doc(lockId);
+      await _saveSelection();
+      final prefs = await SharedPreferences.getInstance();
+      final savedLockId = prefs.getString('${_persistPrefix}lockId');
       final existingLock = await lockRef.get();
-      if (existingLock.exists) {
+      final lockOwner = existingLock.data()?['userId']?.toString();
+      final ownLock = savedLockId == lockId ||
+          (user != null && lockOwner == user.uid);
+      if (existingLock.exists && !ownLock) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text('Table $_selectedTable was just booked. Please choose another table.')));
           setState(() => _selectedTable = null);
+          await _clearSavedSelection();
         }
         return;
       }
+      await prefs.setString('${_persistPrefix}lockId', lockId);
       await lockRef.set({'tableNumber': _selectedTable, 'date': DateFormat('yyyy-MM-dd').format(_selectedDate),
-        'time': _selectedTime.format(context), 'createdAt': FieldValue.serverTimestamp()});
+        'time': _selectedTime.format(context), 'userId': user?.uid,
+        'createdAt': FieldValue.serverTimestamp()});
       String paymentIntentId = '';
       if (_paymentMethod == 'pay_now') {
         if (_payable(cart.totalAmount) <= 0 && cart.totalAmount > 0) {
@@ -515,8 +580,10 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
         final ok = result == true || (result is Map && result['success'] == true);
         paymentIntentId = result is Map ? result['paymentIntentId']?.toString() ?? '' : '';
         if (!ok || paymentIntentId.isEmpty) {
+          await _saveSelection();
+          await _restoreSelection();
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Payment not completed. Table is held for this time - please try again or contact Delhi Nights.')));
+              content: Text('Payment not completed. Your table selection is kept - please try payment again.')));
           return;
         }
       }
@@ -576,13 +643,15 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
       final endTime = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day,
               _selectedTime.hour, _selectedTime.minute)
           .add(Duration(minutes: _durationMinutes));
+      final receiptTable = _selectedTable;
       cart.clear();
+      await _clearSavedSelection();
       _specialRequestsController.clear();
       setState(() { _useGiftCard = false; _useMemberMoney = false;
         _appliedPromoCode = ''; _promoController.clear(); _promoMessage = ''; });
       _prefillContact();
       if (!mounted) return;
-      showDialog(context: context, builder: (context) => AlertDialog(
+      await showDialog(context: context, builder: (context) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFE3D5B8))),
         title: const Text('🧾 Table Reservation Receipt', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF173D2A))),
@@ -592,7 +661,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
             Text('Thank you ${_nameController.text.trim()}!',
                 style: const TextStyle(fontWeight: FontWeight.w800)),
             Text('Reservation ID: ${doc.id.substring(0, 8)}'),
-            Text('Table $_selectedTable for $_partySize guest(s)'),
+            Text('Table $receiptTable for $_partySize guest(s)'),
             Text('${DateFormat('EEE, MMM d, yyyy').format(_selectedDate)} at ${_selectedTime.format(context)}'),
             Text('Duration: $_durationMinutes min, ends ${TimeOfDay.fromDateTime(endTime).format(context)}'),
             if (_phoneController.text.isNotEmpty) Text('Phone: ${_phoneController.text.trim()}'),
@@ -632,6 +701,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
           ])),
         actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFC9A227)))), child: const Text('OK'))],
       ));
+      if (mounted) setState(() { _selectedTable = null; _selectedTableCapacity = 0; });
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -735,7 +805,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
             Wrap(spacing: 6, runSpacing: 6, children: [1,2,3,4,5,6,7,8].map((size) {
               final sel = _partySize == size;
               return ChoiceChip(label: Text('$size'), selected: sel,
-                onSelected: (_) => setState(() { _partySize = size; _selectedTable = null; }),
+                onSelected: (_) { setState(() { _partySize = size; if (_selectedTableCapacity > 0 && size > _selectedTableCapacity) _selectedTable = null; }); _saveSelection(); },
                 visualDensity: VisualDensity.compact,
                 backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10),
@@ -764,7 +834,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _durationMinutes == m ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8))),
                   labelStyle: TextStyle(color: _durationMinutes == m ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
-                  onSelected: (_) => setState(() { _durationMinutes = m; _selectedTable = null; })))),
+                  onSelected: (_) { setState(() { _durationMinutes = m; }); _saveSelection(); })))),
             ]),
             Text('End time: ${TimeOfDay.fromDateTime(DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day, _selectedTime.hour, _selectedTime.minute).add(Duration(minutes: _durationMinutes))).format(context)}',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF173D2A))),
@@ -828,7 +898,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   return ChoiceChip(
                     label: Text(mine ? 'Table ${e.key} - Booked by you (${bookedByMe[e.key]})' : isBooked ? 'Table ${e.key} - Booked' : tooSmall ? 'Table ${e.key} (${e.value}) - Too small for $_partySize' : 'Table ${e.key} (${e.value})'),
                     selected: selected,
-                    onSelected: disabled ? null : (_) => setState(() { _selectedTable = e.key; _selectedTableCapacity = e.value; }),
+                    onSelected: disabled ? null : (_) { setState(() { _selectedTable = e.key; _selectedTableCapacity = e.value; }); _saveSelection(); },
                     backgroundColor: Colors.white, disabledColor: const Color(0xFFF1EDE4),
                     selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: selected ? const Color(0xFF173D2A) : mine ? const Color(0xFF2E7D32) : disabled ? const Color(0xFFD8D2C4) : const Color(0xFFE3D5B8))),
@@ -1002,12 +1072,12 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
                   backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _paymentMethod == 'pay_now' ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8))),
                   labelStyle: TextStyle(color: _paymentMethod == 'pay_now' ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
-                  onSelected: (_) => setState(() => _paymentMethod = 'pay_now')),
+                  onSelected: (_) { setState(() => _paymentMethod = 'pay_now'); _saveSelection(); }),
               ChoiceChip(label: const Text('Pay at Counter'), selected: _paymentMethod == 'counter',
                   backgroundColor: Colors.white, selectedColor: const Color(0xFF173D2A), checkmarkColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _paymentMethod == 'counter' ? const Color(0xFF173D2A) : const Color(0xFFE3D5B8))),
                   labelStyle: TextStyle(color: _paymentMethod == 'counter' ? Colors.white : const Color(0xFF173D2A), fontWeight: FontWeight.w700),
-                  onSelected: (_) => setState(() => _paymentMethod = 'counter')),
+                  onSelected: (_) { setState(() => _paymentMethod = 'counter'); _saveSelection(); }),
             ]),
             Text(_paymentMethod == 'pay_now'
                 ? 'Pay pre-order items online by card now.'
