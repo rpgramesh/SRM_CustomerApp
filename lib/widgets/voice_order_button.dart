@@ -283,10 +283,13 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     return null;
   }
 
-  ({int hour, int minute})? _parseBookingTime(String text) {
+  ({int hour, int minute})? _parseBookingTime(String rawText) {
+    final text = rawText.toLowerCase()
+        .replaceAll('a.m.', 'am')
+        .replaceAll('p.m.', 'pm');
     if (text.contains('noon')) return (hour: 12, minute: 0);
     if (text.contains('midnight')) return (hour: 0, minute: 0);
-    final m = RegExp(r'\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\b').allMatches(text).where((x) {
+    final m = RegExp(r'\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?![a-z])').allMatches(text).where((x) {
       // Ignore guest counts and durations.
       final after = text.substring(x.end).trimLeft();
       return !after.startsWith('people') && !after.startsWith('person') &&
@@ -404,7 +407,13 @@ class _AssistantSheetState extends State<_AssistantSheet> {
 
   void _handle(String raw) {
     _addMsg(raw, true);
-    final text = raw.toLowerCase();
+    final text = raw.toLowerCase()
+        .replaceAll('a.m.', 'am')
+        .replaceAll('p.m.', 'pm')
+        .replaceAll('a. m.', 'am')
+        .replaceAll('p. m.', 'pm')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     final cart = context.read<CartProvider>();
     if (_pendingBookingWhen != null &&
         RegExp(r'\b(yes|open|ok|okay|sure|confirm|reserve)\b').hasMatch(text)) {
