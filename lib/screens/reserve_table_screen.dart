@@ -807,7 +807,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
           Expanded(child: ElevatedButton.icon(
             onPressed: hasItems ? _submitReservation : null,
             icon: const Icon(Icons.event_available, size: 20),
-            label: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'Reserve Table'),
+            label: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'dfdfReserve Table'),
             style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF173D2A),
                 foregroundColor: Colors.white,
@@ -828,10 +828,6 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
     final user = context.watch<AuthProvider>().user;
     return Scaffold(backgroundColor: const Color(0xFFF7F3EF), bottomNavigationBar: _buildReserveBottomBar(), body: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Reserve a Table', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 0.2, color: Color(0xFF173D2A))),
-        const SizedBox(height: 2),
-        const Text('Choose your date, time and table. Add pre-order items and we keep them ready on arrival.', style: TextStyle(fontSize: 12.5, height: 1.35, color: Color(0xFF6B7A70))),
-        const SizedBox(height: 14),
         Row(children: [
           _dateTimeBox('📅', 'Date', DateFormat('EEE, MMM d, yyyy').format(_selectedDate), _selectDate),
           const SizedBox(width: 10),
