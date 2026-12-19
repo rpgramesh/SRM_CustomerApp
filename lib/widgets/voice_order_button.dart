@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../screens/elements_payment_screen.dart';
+import '../screens/order_online_screen.dart';
 import '../services/branch_service.dart';
 import '../services/notification_service.dart';
 
@@ -59,7 +60,8 @@ class _AssistantSheetState extends State<_AssistantSheet> {
         'Namaste! I am your Delhi Nights assistant. Tell me what you feel like. '
         'Try: "What is butter chicken?", "Veg options", "Price of palak paneer", '
         '"Dinner for 4 people under 80 dollars", "My last order", or '
-        '"Book a table tomorrow at 7 PM for two people".',
+        '"Book a table tomorrow at 7 PM for two people", or '
+        '"Change pickup time to 11:30".',
         false),
   ];
   bool _listening = false;
@@ -75,6 +77,7 @@ class _AssistantSheetState extends State<_AssistantSheet> {
   String _pendingPayment = 'counter';
   bool _bookingBusy = false;
   bool _awaitingContact = false;
+  bool _showOpenPickup = false;
   String _contactName = '';
   String _contactPhone = '';
 
@@ -842,6 +845,123 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     }
   }
 
+
+  /// Pickup time commands, e.g. "change pickup time from 10:30 to 11:30",
+  /// "set pickup tomorrow at 7 pm", "pickup in 30 minutes".
+  /// Returns true when handled. Saved selection is shared with Pickup screen.
+  Future<bool> _handlePickupTime(String text) async {
+    final isPickupTime = text.contains('pickup') &&
+        (text.contains('time') || text.contains('change') ||
+         text.contains('set ') || text.contains('move') ||
+         text.contains('reschedule') || text.contains('schedule') ||
+         RegExp(r'\bin\s+\d+\s*(minutes|minute|mins|min|hours|hour)\b').hasMatch(text) ||
+         RegExp(r'\bpickup\s+(at|for)\s+\d').hasMatch(text));
+    if (!isPickupTime) return false;
+
+    if (text.contains('my order') || text.contains('paid order') ||
+        text.contains('already ordered') || text.contains('already paid') ||
+        text.contains('order i placed')) {
+      _addMsg('I can change the pickup time for a new order before checkout, '
+          'but a paid/placed order pickup time cannot be changed in the app. '
+          'Please contact the restaurant so the kitchen can update it safely.', false);
+      return true;
+    }
+
+    final now = DateTime.now();
+    DateTime? when;
+    final rel = RegExp(r'\bin\s+(\d+|one|two|three|four|five|ten|fifteen|twenty|thirty|forty|sixty)\s*(minutes|minute|mins|min|hours|hour|hrs|hr)\b')
+        .firstMatch(text);
+    if (rel != null) {
+      const words = {'one':1,'two':2,'three':3,'four':4,'five':5,'ten':10,
+        'fifteen':15,'twenty':20,'thirty':30,'forty':40,'sixty':60};
+      final n = int.tryParse(rel.group(1)!) ?? words[rel.group(1)!] ?? 0;
+      final isHours = rel.group(2)!.startsWith('hour') || rel.group(2)!.startsWith('hr');
+      when = now.add(Duration(minutes: isHours ? n * 60 : n));
+    } else {
+      final times = RegExp(r'\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?![a-z])')
+          .allMatches(text).where((x) {
+        final after = text.substring(x.end).trimLeft();
+        return !after.startsWith('people') && !after.startsWith('person') &&
+            !after.startsWith('guest') && !after.startsWith('minute') &&
+            !after.startsWith('dollar');
+      }).toList();
+      // "from 10:30 to 11:30": new time is the last time spoken.
+      // A bare number with no colon and no am/pm is not a time.
+      final usable = times.where((x) => x.group(2) != null || x.group(3) != null).toList();
+      if (usable.isEmpty) {
+        _addMsg('What pickup time would you like? For example: '
+            '"Change pickup time to 11:30", "Pickup tomorrow at 7 PM", '
+            'or "Pickup in 30 minutes".', false);
+        return true;
+      }
+      final chosen = usable.last;
+      var hour = int.parse(chosen.group(1)!);
+      final minute = int.parse(chosen.group(2) ?? '0');
+      final ap = chosen.group(3);
+      final baseDate = _parseBookingDate(text) ??
+          DateTime(now.year, now.month, now.day);
+      final explicitDate = text.contains('tomorrow') || text.contains('today') ||
+          text.contains('tonight') || _parseBookingDate(text) != null;
+      if (ap != null) {
+        if (ap == 'pm' && hour < 12) hour += 12;
+        if (ap == 'am' && hour == 12) hour = 0;
+        when = DateTime(baseDate.year, baseDate.month, baseDate.day, hour, minute);
+        if (!explicitDate && !when.isAfter(now.add(const Duration(minutes: 10)))) {
+          when = when.add(const Duration(days: 1));
+        }
+      } else {
+        // No am/pm: pick the next future reading, e.g. at 10:01 AM
+        // "11:30" means today 11:30 AM, "7:30" means today 7:30 PM.
+        final candidates = <DateTime>[];
+        for (final dayOffset in [0, 1]) {
+          final d = baseDate.add(Duration(days: dayOffset));
+          for (final h in {hour % 24, (hour % 12) + 12}) {
+            candidates.add(DateTime(d.year, d.month, d.day, h, minute));
+          }
+        }
+        candidates.sort();
+        when = candidates.firstWhere(
+            (c) => c.isAfter(now.add(const Duration(minutes: 10))),
+            orElse: () => candidates.last);
+        if (explicitDate) {
+          final sameDay = candidates.where((c) =>
+              c.year == baseDate.year && c.month == baseDate.month &&
+              c.day == baseDate.day &&
+              c.isAfter(now.add(const Duration(minutes: 10)))).toList();
+          if (sameDay.isNotEmpty) when = sameDay.first;
+        }
+      }
+    }
+
+    if (when == null || !when.isAfter(now.add(const Duration(minutes: 10)))) {
+      _addMsg('Pickup needs at least 15-20 minutes preparation. '
+          'Please choose a future time, for example "pickup in 30 minutes".', false);
+      return true;
+    }
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('storeSettings').doc('main').get();
+      final store = snap.data() ?? {};
+      if (store.isNotEmpty && !_withinHours(store, when, when)) {
+        _addMsg('${_fmtWhen(when)} is outside opening hours, so I have not '
+            'changed your pickup time. Please tell me a time inside opening hours, '
+            'for example "change pickup time to 11:30".', false);
+        return true;
+      }
+    } catch (_) {}
+    if (!mounted) return true;
+    final prefs = await SharedPreferences.getInstance();
+    final oldIso = prefs.getString('pickup_time_iso');
+    final old = oldIso == null ? null : DateTime.tryParse(oldIso);
+    await prefs.setString('pickup_time_iso', when.toIso8601String());
+    setState(() => _showOpenPickup = true);
+    final spokenOld = RegExp(r'from\s+(\d{1,2}:\d{2}\s*(?:am|pm)?)\s+to\b').firstMatch(text)?.group(1);
+    _addMsg('Pickup time changed${old != null && old.isAfter(now) ? ' from ${_fmtWhen(old)}' : spokenOld != null ? ' from $spokenOld' : ''} '
+        'to ${_fmtWhen(when)}. It is saved for your Pickup order before checkout. '
+        'Tap Open Pickup below to check items and schedule.', false);
+    return true;
+  }
+
   Future<void> _startBooking(String text) async {
     final date = _parseBookingDate(text);
     final time = _parseBookingTime(text);
@@ -857,7 +977,8 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     duration = duration <= 60 ? 60 : duration <= 90 ? 90 : 120;
     if (date == null || time == null) {
       _addMsg('I can book that. Please tell me date and time, for example: '
-          '"Book a table tomorrow at 7 PM for two people".', false);
+  "Book a table tomorrow at 7 PM for two people", or '
+        '"Change pickup time to 11:30".', false);
       return;
     }
     final when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
@@ -960,6 +1081,15 @@ class _AssistantSheetState extends State<_AssistantSheet> {
       return;
     }
 
+    if (text.contains('pickup')) {
+      _handlePickupTime(text).then((handled) {
+        if (!handled && mounted) {
+          _addMsg('For pickup: say "change pickup time to 11:30", '
+              'or tap Pickup tab, check items, then Schedule and pay by card or saved card.', false);
+        }
+      });
+      return;
+    }
     if (_handleKnowledge(text)) return;
 
     // Cart total / checkout / booking guidance
@@ -974,7 +1104,7 @@ class _AssistantSheetState extends State<_AssistantSheet> {
       }
       return;
     }
-    if (text.contains('checkout') || text.contains('pay') || text.contains('pickup')) {
+    if (text.contains('checkout') || text.contains('pay')) {
       _addMsg('For pickup: tap Pickup tab below, select pickup time inside opening hours, '
           'check items, then Schedule and pay by card or saved card.', false);
       return;
@@ -1135,6 +1265,20 @@ class _AssistantSheetState extends State<_AssistantSheet> {
                 },
               ),
             ),
+            if (_showOpenPickup)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFF173D2A)),
+                  icon: const Icon(Icons.storefront, color: Color(0xFFE8C766)),
+                  label: const Text('Open Pickup'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const OrderOnlineScreen()));
+                  },
+                ),
+              ),
             if (_pendingBundle.isNotEmpty || _pendingBookingWhen != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),

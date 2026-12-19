@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/design_tokens.dart';
 import '../theme/premium_tokens.dart';
 import '../providers/cart_provider.dart';
@@ -38,15 +39,48 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   void initState() {
     super.initState();
     _prefillAddress();
+    _loadSavedPickupTime();
     _loadStoreState();
     WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) context.read<CartProvider>().setMode('delivery'); });
+  }
+
+  // Pickup time saved by voice assistant / time picker, shared selection.
+  Future<void> _loadSavedPickupTime() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = DateTime.tryParse(prefs.getString('pickup_time_iso') ?? '');
+      if (saved != null && saved.isAfter(DateTime.now()) && mounted) {
+        setState(() => _pickupAt = saved);
+      }
+    } catch (_) {}
+  }
+
+  bool _withinPickupHours(DateTime when) {
+    if (_store['holidayClosed'] == true) return false;
+    final hours = _store['hours'];
+    if (hours is! Map) return true;
+    const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    for (final offset in [0, -1]) {
+      final day = DateTime(when.year, when.month, when.day).add(Duration(days: offset));
+      final text = hours[days[day.weekday - 1]]?.toString() ?? '';
+      if (text.toLowerCase().contains('closed')) continue;
+      final m = RegExp(r'(\d{1,2}):(\d{2})').allMatches(text).toList();
+      if (m.length < 2) continue;
+      final open = DateTime(day.year, day.month, day.day,
+          int.parse(m[0].group(1)!), int.parse(m[0].group(2)!));
+      var close = DateTime(day.year, day.month, day.day,
+          int.parse(m[1].group(1)!), int.parse(m[1].group(2)!));
+      if (!close.isAfter(open)) close = close.add(const Duration(days: 1));
+      if (!when.isBefore(open) && !when.isAfter(close)) return true;
+    }
+    return false;
   }
 
   Future<void> _loadStoreState() async {
     FirebaseFirestore.instance.collection('storeSettings').doc('main').snapshots().listen((snap) {
       _store = snap.data() ?? const <String, dynamic>{};
       final closed = storeEffectivelyClosed(_store);
-      if (mounted && closed != _storeClosed) setState(() => _storeClosed = closed);
+      if (mounted) setState(() => _storeClosed = closed);
     });
     _openTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       final closed = storeEffectivelyClosed(_store);
@@ -115,9 +149,15 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
   }
 
   DateTime? _effectivePickupAt() {
+    // Saved voice/picker selection wins, even if not a 15-minute slot
+    // or tomorrow while today still has slots.
+    if (_pickupAt != null &&
+        _pickupAt!.isAfter(DateTime.now()) &&
+        _withinPickupHours(_pickupAt!)) {
+      return _pickupAt;
+    }
     final slots = _pickupSlots();
     if (slots.isEmpty) return null;
-    if (_pickupAt != null && slots.contains(_pickupAt)) return _pickupAt;
     return slots.first;
   }
 
@@ -184,7 +224,13 @@ class _OrderOnlineScreenState extends State<OrderOnlineScreen> {
                 child: const Text('Cancel')),
           ],
         ));
-    if (picked != null && mounted) setState(() => _pickupAt = picked);
+    if (picked != null && mounted) {
+      setState(() => _pickupAt = picked);
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('pickup_time_iso', picked.toIso8601String());
+      } catch (_) {}
+    }
   }
 
   Widget _buildPickupHeader() {
