@@ -112,17 +112,26 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     );
   }
 
-  Widget _desktopNavLink(String label, VoidCallback onTap, {bool active = false}) {
+  Widget _desktopNavLink(IconData icon, String label, VoidCallback onTap,
+      {bool active = false}) {
+    final color = active ? const Color(0xFFE8C766) : Colors.white;
     return TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: active ? const Color(0xFFE8C766) : Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        foregroundColor: color,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       ),
-      child: Text(label,
-          style: TextStyle(
-              fontWeight: active ? FontWeight.w900 : FontWeight.w700,
-              fontSize: 15)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 6),
+          Text(label,
+              style: TextStyle(
+                  fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+                  fontSize: 15)),
+        ],
+      ),
     );
   }
 
@@ -226,18 +235,18 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
               ],
             ),
             const SizedBox(width: 18),
-            _desktopNavLink('Menu', () => _tabController.animateTo(0),
+            _desktopNavLink(Icons.grid_view_rounded, 'Menu', () => _tabController.animateTo(0),
                 active: _tabController.index == 0),
-            _desktopNavLink('Reserve', () => _tabController.animateTo(1),
+            _desktopNavLink(Icons.table_restaurant_rounded, 'Reserve', () => _tabController.animateTo(1),
                 active: _tabController.index == 1),
-            _desktopNavLink('Pickup', () => _tabController.animateTo(2),
+            _desktopNavLink(Icons.storefront_rounded, 'Pickup', () => _tabController.animateTo(2),
                 active: _tabController.index == 2),
-            _desktopNavLink('Offers', () => _tabController.animateTo(3),
+            _desktopNavLink(Icons.local_offer_rounded, 'Offers', () => _tabController.animateTo(3),
                 active: _tabController.index == 3),
-            _desktopNavLink('Reorder',
+            _desktopNavLink(Icons.replay_rounded, 'Reorder',
                 () => Navigator.pushNamed(context, ReorderScreen.routeName)),
-            _desktopNavLink(
-                'More', () => Navigator.pushNamed(context, '/moreScreen')),
+            _desktopNavLink(Icons.more_horiz_rounded, 'More',
+                () => Navigator.pushNamed(context, '/moreScreen')),
             Tooltip(
               message: 'Talk to Delhi Nights assistant',
               child: GestureDetector(
