@@ -976,9 +976,7 @@ class _AssistantSheetState extends State<_AssistantSheet> {
     if (minDur != null) duration = int.parse(minDur.group(1)!);
     duration = duration <= 60 ? 60 : duration <= 90 ? 90 : 120;
     if (date == null || time == null) {
-      _addMsg('I can book that. Please tell me date and time, for example: '
-  "Book a table tomorrow at 7 PM for two people", or '
-        '"Change pickup time to 11:30".', false);
+      _addMsg('I can book that. Please tell me date and time, for example: "Book a table tomorrow at 7 PM for two people", or "Change pickup time to 11:30".', false);
       return;
     }
     final when = DateTime(date.year, date.month, date.day, time.hour, time.minute);
