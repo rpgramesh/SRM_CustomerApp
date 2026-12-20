@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -26,7 +28,10 @@ class _SplashScreenState extends State<SplashScreen> {
       });
     _controller.addListener(() {
       final v = _controller.value;
-      if (!_navigated && v.isInitialized && v.position >= v.duration - const Duration(milliseconds: 120)) {
+      if (!_navigated &&
+          v.isInitialized &&
+          v.duration > Duration.zero &&
+          v.position >= v.duration - const Duration(milliseconds: 120)) {
         _goNext();
       }
     });
@@ -40,7 +45,8 @@ class _SplashScreenState extends State<SplashScreen> {
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 400),
         pageBuilder: (_, __, ___) => const AuthWrapper(),
-        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+        transitionsBuilder: (_, a, __, child) =>
+            FadeTransition(opacity: a, child: child),
       ),
     );
   }
@@ -53,61 +59,68 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    // Full animation always visible: width capped, aspect ratio preserved,
+    // no square crop and no clipping box. Background matches video exactly.
+    final videoWidth = math.min(screenWidth * 0.82, 560.0);
+    final aspectRatio = _controller.value.isInitialized &&
+            _controller.value.aspectRatio > 0
+        ? _controller.value.aspectRatio
+        : 1002 / 818;
     return Scaffold(
       backgroundColor: const Color(0xFF173D2A),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (_controller.value.isInitialized)
-              SizedBox(
-                width: 560,
-                height: 360,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: SizedBox(
-                      width: _controller.value.size.width,
-                      height: _controller.value.size.height,
-                      child: VideoPlayer(_controller),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: videoWidth,
+                  child: AspectRatio(
+                    aspectRatio: aspectRatio,
+                    child: _controller.value.isInitialized
+                        ? VideoPlayer(_controller)
+                        : const SizedBox.expand(),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'DELHI NIGHTS',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 3,
                     ),
                   ),
                 ),
-              )
-            else
-              const SizedBox(width: 560, height: 360),
-            const SizedBox(height: 28),
-            const Text(
-              'DELHI NIGHTS',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 34,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 3,
-              ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Taste the Tradition',
+                  style: TextStyle(
+                    color: Color(0xFFC9A227),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 42),
+                SizedBox(
+                  width: 150,
+                  child: LinearProgressIndicator(
+                    minHeight: 4,
+                    color: const Color(0xFFC9A227),
+                    backgroundColor: Colors.white.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Taste the Tradition',
-              style: TextStyle(
-                color: Color(0xFFC9A227),
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: 42),
-            SizedBox(
-              width: 150,
-              child: LinearProgressIndicator(
-                minHeight: 4,
-                color: const Color(0xFFC9A227),
-                backgroundColor: Colors.white.withValues(alpha: 0.22),
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
