@@ -18,7 +18,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.asset('assets/videos/dn_splash_green.mp4')
+    _controller = VideoPlayerController.asset('assets/videos/dn_splash_green_v2.mp4')
       ..setLooping(false)
       ..setVolume(0)
       ..initialize().then((_) {
@@ -80,9 +80,49 @@ class _SplashScreenState extends State<SplashScreen> {
                   width: videoWidth,
                   child: AspectRatio(
                     aspectRatio: aspectRatio,
-                    child: _controller.value.isInitialized
-                        ? VideoPlayer(_controller)
-                        : const SizedBox.expand(),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (_controller.value.isInitialized)
+                          VideoPlayer(_controller),
+                        // Blend video edges into scaffold green (#173D2A)
+                        // so no inner box edge is visible.
+                        const IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                stops: [0, 0.07, 0.93, 1],
+                                colors: [
+                                  Color(0xFF173D2A),
+                                  Color(0x00173D2A),
+                                  Color(0x00173D2A),
+                                  Color(0xFF173D2A),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                stops: [0, 0.07, 0.93, 1],
+                                colors: [
+                                  Color(0xFF173D2A),
+                                  Color(0x00173D2A),
+                                  Color(0x00173D2A),
+                                  Color(0xFF173D2A),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 28),
