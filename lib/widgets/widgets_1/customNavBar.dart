@@ -5,6 +5,7 @@ import 'package:restaurant_app/screens/reorder_screen.dart';
 import '../../const/colors.dart';
 import '../../utils/helper.dart';
 import '../voice_order_button.dart';
+import '../../theme/responsive_layout.dart';
 
 class CustomNavBar extends StatelessWidget {
   final bool home;
@@ -64,6 +65,70 @@ class CustomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Desktop website: slim centered navigation bar (same items + mic),
+    // instead of the mobile wave bottom bar. Home uses top header nav.
+    if (ResponsiveLayout.isDesktop(context)) {
+      return Container(
+        color: const Color(0xFFF7F3EF),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Container(
+              height: 56,
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: const Color(0xFFE3D5B8)),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black12, blurRadius: 10, offset: Offset(0, 3))
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _item(context, Icons.grid_view_rounded, 'Menu', menu, () {
+                    if (!menu) Navigator.of(context).pushReplacementNamed('/homeScreen');
+                  }),
+                  _item(context, Icons.local_offer_rounded, 'Offers', offer, () {
+                    if (!offer) Navigator.of(context).pushReplacementNamed('/offerScreen');
+                  }),
+                  Tooltip(
+                    message: 'Delhi Nights home',
+                    child: GestureDetector(
+                      onTap: () {
+                        if (!menu && !home) {
+                          Navigator.of(context).pushReplacementNamed('/homeScreen');
+                        }
+                      },
+                      child: Container(
+                        height: 44,
+                        width: 44,
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF173D2A),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFC9A227), width: 2),
+                        ),
+                        child: Image.asset('assets/images/delhinightslogo.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(Icons.home, color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                  _reorderItem(context),
+                  _item(context, Icons.more_horiz_rounded, 'More', more, () {
+                    if (!more) Navigator.of(context).pushReplacementNamed(MoreScreen.routeName);
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final width = Helper.getScreenWidth(context);
     return SizedBox(
       height: 90,

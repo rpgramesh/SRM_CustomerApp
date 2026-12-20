@@ -25,6 +25,9 @@ import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'customer_details_screen.dart';
 import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
+import 'package:restaurant_app/theme/responsive_layout.dart';
+import 'package:restaurant_app/widgets/voice_order_button.dart';
+import 'reorder_screen.dart';
 
 class EnhancedHomeScreen extends StatefulWidget {
   const EnhancedHomeScreen({super.key});
@@ -79,9 +82,11 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final desktop = ResponsiveLayout.isDesktop(context);
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3EF),
-      body: NestedScrollView(
+      body: DesktopContent(
+        child: NestedScrollView(
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           _buildAppBar(context),
           _buildBranchSelector(),
@@ -100,8 +105,24 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ],
           ),
         ),
+        ),
       ),
-      bottomNavigationBar: _buildCustomNavBar(),
+      // Desktop website uses top header navigation; mobile keeps bottom nav.
+      bottomNavigationBar: desktop ? null : _buildCustomNavBar(),
+    );
+  }
+
+  Widget _desktopNavLink(String label, VoidCallback onTap, {bool active = false}) {
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: active ? const Color(0xFFE8C766) : Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      ),
+      child: Text(label,
+          style: TextStyle(
+              fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+              fontSize: 15)),
     );
   }
 
@@ -189,6 +210,60 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ),
           ),
           const SizedBox(width: DesignTokens.space12),
+          if (ResponsiveLayout.isDesktop(context)) ...[
+            const Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('DELHI NIGHTS',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 17,
+                        letterSpacing: 1.2)),
+                Text('Taste the Tradition',
+                    style: TextStyle(color: Color(0xFFE8C766), fontSize: 12)),
+              ],
+            ),
+            const SizedBox(width: 18),
+            _desktopNavLink('Menu', () => _tabController.animateTo(0),
+                active: _tabController.index == 0),
+            _desktopNavLink('Reserve', () => _tabController.animateTo(1),
+                active: _tabController.index == 1),
+            _desktopNavLink('Pickup', () => _tabController.animateTo(2),
+                active: _tabController.index == 2),
+            _desktopNavLink('Offers', () => _tabController.animateTo(3),
+                active: _tabController.index == 3),
+            _desktopNavLink('Reorder',
+                () => Navigator.pushNamed(context, ReorderScreen.routeName)),
+            _desktopNavLink(
+                'More', () => Navigator.pushNamed(context, '/moreScreen')),
+            Tooltip(
+              message: 'Talk to Delhi Nights assistant',
+              child: GestureDetector(
+                onTap: () => VoiceOrderButton.showAssistant(context),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC9A227),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: const [
+                      BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 5,
+                          offset: Offset(0, 2))
+                    ],
+                  ),
+                  child: const Icon(Icons.mic,
+                      size: 21, color: Color(0xFF173D2A)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Container(
               height: 40,
@@ -760,7 +835,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ),
             // Horizontal Offers List
             SizedBox(
-              height: 232,
+              height: ResponsiveLayout.isDesktop(context) ? 262 : 232,
               child: ScrollConfiguration(
                 behavior: const _NoOverscrollBehavior(),
                 child: ListView.builder(
@@ -773,7 +848,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   itemCount: offerItems.length,
                   itemBuilder: (context, index) {
                     return SizedBox(
-                      width: 165,
+                      width: ResponsiveLayout.isDesktop(context) ? 220 : 165,
                       child: Padding(
                         padding:
                             const EdgeInsets.only(right: DesignTokens.space12),
@@ -850,9 +925,9 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           padding: const EdgeInsets.symmetric(
             horizontal: DesignTokens.space16,
           ),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisExtent: 238,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: ResponsiveLayout.menuColumns(context),
+            mainAxisExtent: ResponsiveLayout.isDesktop(context) ? 262 : 238,
             crossAxisSpacing: DesignTokens.space12,
             mainAxisSpacing: DesignTokens.space12,
           ),
@@ -987,9 +1062,10 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
               child: GridView.builder(
                 padding: const EdgeInsets.symmetric(
                     horizontal: DesignTokens.space16),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisExtent: 238,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: ResponsiveLayout.menuColumns(context),
+                  mainAxisExtent:
+                      ResponsiveLayout.isDesktop(context) ? 262 : 238,
                   crossAxisSpacing: DesignTokens.space12,
                   mainAxisSpacing: DesignTokens.space12,
                 ),

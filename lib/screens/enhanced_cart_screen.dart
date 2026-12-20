@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../models/cart_item.dart';
 import '../theme/design_tokens.dart';
 import '../theme/premium_tokens.dart';
+import '../theme/responsive_layout.dart';
 import '../widgets/enhanced_cart_item_card.dart';
 import '../widgets/widgets_1/customNavBar.dart';
 // import '../services/stripe_service.dart'; // Removed for web compatibility
@@ -148,17 +149,19 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
     return Scaffold(
       backgroundColor: PremiumTokens.cream,
       bottomNavigationBar: const CustomNavBar(menu: true),
-      body: AnimatedBuilder(
-        animation: _animationController,
-        builder: (context, child) {
-          return FadeTransition(
-            opacity: _fadeAnimation,
-            child: SlideTransition(
-              position: _slideAnimation,
-              child: _buildContent(),
-            ),
-          );
-        },
+      body: DesktopContent(
+        child: AnimatedBuilder(
+          animation: _animationController,
+          builder: (context, child) {
+            return FadeTransition(
+              opacity: _fadeAnimation,
+              child: SlideTransition(
+                position: _slideAnimation,
+                child: _buildContent(),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
