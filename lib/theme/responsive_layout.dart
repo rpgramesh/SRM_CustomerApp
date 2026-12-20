@@ -37,11 +37,14 @@ class DesktopContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!ResponsiveLayout.isDesktop(context)) return child;
-    return Center(
+    // Align + full height so scrollable children keep the whole
+    // body height instead of shrink-wrapping inside a Center.
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints:
             const BoxConstraints(maxWidth: ResponsiveLayout.maxContentWidth),
-        child: child,
+        child: SizedBox(height: double.infinity, child: child),
       ),
     );
   }

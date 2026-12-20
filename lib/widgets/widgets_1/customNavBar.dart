@@ -68,14 +68,18 @@ class CustomNavBar extends StatelessWidget {
     // Desktop website: slim centered navigation bar (same items + mic),
     // instead of the mobile wave bottom bar. Home uses top header nav.
     if (ResponsiveLayout.isDesktop(context)) {
+      // Fixed height: a bare Center here expands to fill the
+      // bottomNavigationBar slot, squeezing the page body blank.
       return Container(
+        height: 72,
         color: const Color(0xFFF7F3EF),
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-        child: Center(
-          child: ConstrainedBox(
+        alignment: Alignment.center,
+        child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 900),
             child: Container(
               height: 56,
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 28),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -125,7 +129,6 @@ class CustomNavBar extends StatelessWidget {
                 ],
               ),
             ),
-          ),
         ),
       );
     }

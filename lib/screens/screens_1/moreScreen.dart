@@ -6,6 +6,7 @@ import 'package:restaurant_app/screens/screens_1/aboutScreen.dart';
 import 'package:restaurant_app/screens/screens_1/inboxScreen.dart';
 import 'package:restaurant_app/widgets/premium_header_bar.dart';
 import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
+import 'package:restaurant_app/theme/responsive_layout.dart';
 
 class MoreScreen extends StatelessWidget {
   static const routeName = '/moreScreen';
@@ -23,7 +24,7 @@ class MoreScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFFFF8F7),
       appBar: const PremiumHeaderBar(title: 'More'),
       bottomNavigationBar: const CustomNavBar(more: true),
-      body: ListView.separated(
+      body: DesktopContent(child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -53,7 +54,7 @@ class MoreScreen extends StatelessWidget {
             ),
           );
         },
-      ),
+      )),
     );
   }
 }

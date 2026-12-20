@@ -4,6 +4,7 @@ import '../models/menu_item.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/cart_provider.dart';
 import '../theme/design_tokens.dart';
+import '../theme/responsive_layout.dart';
 import '../widgets/enhanced_menu_item_card.dart';
 import '../widgets/premium_header_bar.dart';
 import '../widgets/widgets_1/customNavBar.dart';
@@ -31,7 +32,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       backgroundColor: const Color(0xFFF7F3EF),
       bottomNavigationBar: const CustomNavBar(),
       appBar: const PremiumHeaderBar(showBack: true, title: 'My Favorites'),
-      body: Consumer<FavoritesProvider>(
+      body: DesktopContent(child: Consumer<FavoritesProvider>(
         builder: (context, favoritesProvider, child) {
           if (favoritesProvider.isRestoringSavedFavorites) {
             return const Center(
@@ -398,6 +399,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ],
         );
       },
+      ),
     );
   }
 }

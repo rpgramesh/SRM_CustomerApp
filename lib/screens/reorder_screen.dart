@@ -7,6 +7,7 @@ import '../providers/cart_provider.dart';
 import '../widgets/widgets_1/customNavBar.dart';
 import '../widgets/premium_header_bar.dart';
 import '../widgets/dish_image.dart';
+import '../theme/responsive_layout.dart';
 
 class ReorderScreen extends StatefulWidget {
   const ReorderScreen({super.key});
@@ -28,7 +29,7 @@ class _ReorderScreenState extends State<ReorderScreen> {
       appBar: PremiumHeaderBar(title: 'Reorder', onSearch: (v) => setState(() => _query = v.trim().toLowerCase())),
       bottomNavigationBar: const CustomNavBar(
           home: false, menu: false, offer: false, profile: true, more: false),
-      body: uid == null
+      body: DesktopContent(child: uid == null
           ? const Center(child: Text('Sign in to see your previous orders'))
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance.collection('orders')
@@ -167,7 +168,7 @@ class _ReorderScreenState extends State<ReorderScreen> {
                     );
                   },
                 );
-              }),
+              })),
     );
   }
 }
