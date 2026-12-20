@@ -18,7 +18,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.asset('assets/videos/dn_splash_green_v2.mp4')
+    _controller = VideoPlayerController.asset('assets/videos/dn_splash_green_v3.mp4')
       ..setLooping(false)
       ..setVolume(0)
       ..initialize().then((_) {
@@ -61,14 +61,15 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     // Full animation always visible: width capped, aspect ratio preserved,
-    // no square crop and no clipping box. Background matches video exactly.
+    // no crop, no clipping box, no gradient overlays. Scaffold green is
+    // exactly the decoded video background (#163C28), one green everywhere.
     final videoWidth = math.min(screenWidth * 0.82, 560.0);
     final aspectRatio = _controller.value.isInitialized &&
             _controller.value.aspectRatio > 0
         ? _controller.value.aspectRatio
         : 1002 / 818;
     return Scaffold(
-      backgroundColor: const Color(0xFF173D2A),
+      backgroundColor: const Color(0xFF163C28),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -80,49 +81,9 @@ class _SplashScreenState extends State<SplashScreen> {
                   width: videoWidth,
                   child: AspectRatio(
                     aspectRatio: aspectRatio,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (_controller.value.isInitialized)
-                          VideoPlayer(_controller),
-                        // Blend video edges into scaffold green (#173D2A)
-                        // so no inner box edge is visible.
-                        const IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                stops: [0, 0.07, 0.93, 1],
-                                colors: [
-                                  Color(0xFF173D2A),
-                                  Color(0x00173D2A),
-                                  Color(0x00173D2A),
-                                  Color(0xFF173D2A),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                                stops: [0, 0.07, 0.93, 1],
-                                colors: [
-                                  Color(0xFF173D2A),
-                                  Color(0x00173D2A),
-                                  Color(0x00173D2A),
-                                  Color(0xFF173D2A),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: _controller.value.isInitialized
+                        ? VideoPlayer(_controller)
+                        : const ColoredBox(color: Color(0xFF163C28)),
                   ),
                 ),
                 const SizedBox(height: 28),
