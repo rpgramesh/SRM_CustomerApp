@@ -57,7 +57,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ],
           );
         },
-      ),
+      )),
     );
   }
 
@@ -399,7 +399,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ],
         );
       },
-      ),
     );
   }
 }
