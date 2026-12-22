@@ -28,6 +28,7 @@ import 'package:restaurant_app/widgets/widgets_1/customNavBar.dart';
 import 'package:restaurant_app/theme/responsive_layout.dart';
 import 'package:restaurant_app/widgets/voice_order_button.dart';
 import 'reorder_screen.dart';
+import 'special_deals_screen.dart';
 
 class EnhancedHomeScreen extends StatefulWidget {
   const EnhancedHomeScreen({super.key});
@@ -510,6 +511,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // if (!isSearching) _buildHeroBanner(),
+          if (!isSearching) const SpecialDealsSection(),
           if (!isSearching) _buildSpecialOffersSection(),
           _buildSectionHeading(
             isSearching ? 'Search Results' : 'Popular Dishes',
@@ -1000,22 +1002,12 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
 
         final offerItems = snapshot.data ?? [];
 
-        if (offerItems.isEmpty) {
-          return const Center(
-            child: Text(
-              'No special offers available right now!',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: DesignTokens.neutralGrey700,
-              ),
-            ),
-          );
-        }
-
-        return Column(
+        return SingleChildScrollView(
+          primary: false,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const SpecialDealsList(),
             // Promotional Banner
             Container(
               margin: const EdgeInsets.all(DesignTokens.space16),
@@ -1067,8 +1059,10 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ),
 
             // Offer Items List
-            Expanded(
-              child: GridView.builder(
+            GridView.builder(
+                primary: false,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.symmetric(
                     horizontal: DesignTokens.space16),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -1082,9 +1076,10 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 itemBuilder: (context, index) {
                   return EnhancedMenuItemCard(item: offerItems[index]);
                 },
-              ),
             ),
+            const SizedBox(height: 100),
           ],
+          ),
         );
       },
     );

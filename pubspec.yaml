@@ -1,7 +1,7 @@
 name: restaurant_app
 description: Delhi Nights - A modern restaurant ordering and management application with real-time order tracking, staff management, and seamless payment processing.
 
-version: 1.0.1+5
+version: 1.0.2+6
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

@@ -426,6 +426,15 @@ class _EnhancedCartScreenState extends State<EnhancedCartScreen>
                     },
                     onRemove: () => _showRemoveDialog(context, cart, cartItem),
                   ),
+                  if (cartItem.isDeal)
+                    Positioned(left: 52, bottom: 2, right: 8,
+                      child: Text(
+                        'Choices: ${cartItem.dealChoices.join(' | ')}'
+                        '${cartItem.dealAddons.isEmpty ? '' : ' · Add-ons: ${cartItem.dealAddons.join(', ')}'}'
+                        ' · Pickup ${cartItem.dealPickupTime}',
+                        maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF5F6F66)),
+                      )),
                   if (isSoldOut)
                     Positioned(
                       top: 8, right: 8,

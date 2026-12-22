@@ -172,13 +172,8 @@ class CartProvider with ChangeNotifier {
     if (_items.containsKey(menuItem.id)) {
       _items.update(
         menuItem.id,
-        (existingCartItem) => CartItem(
-          id: menuItem.id,
-          name: existingCartItem.name,
-          price: existingCartItem.price,
-          quantity: existingCartItem.quantity + 1,
-          imageUrl: existingCartItem.imageUrl,
-        ),
+        (existingCartItem) =>
+            existingCartItem.copyWithQuantity(existingCartItem.quantity + 1),
       );
     } else {
       _items.putIfAbsent(
@@ -192,6 +187,12 @@ class CartProvider with ChangeNotifier {
         ),
       );
     }
+    _changed();
+  }
+
+  /// Add a configured Party/Bulk/Takeaway deal as its own cart line.
+  void addDealItem(CartItem dealItem) {
+    _items[dealItem.id] = dealItem;
     _changed();
   }
 
@@ -210,13 +211,8 @@ class CartProvider with ChangeNotifier {
     if (_items[itemKey]!.quantity > 1) {
       _items.update(
         itemKey,
-        (existingCartItem) => CartItem(
-          id: existingCartItem.id,
-          name: existingCartItem.name,
-          price: existingCartItem.price,
-          quantity: existingCartItem.quantity - 1,
-          imageUrl: existingCartItem.imageUrl,
-        ),
+        (existingCartItem) =>
+            existingCartItem.copyWithQuantity(existingCartItem.quantity - 1),
       );
     } else {
       _items.remove(itemKey);
@@ -234,13 +230,7 @@ class CartProvider with ChangeNotifier {
     if (itemKey != null) {
       _items.update(
         itemKey,
-        (existingCartItem) => CartItem(
-          id: existingCartItem.id,
-          name: existingCartItem.name,
-          price: existingCartItem.price,
-          quantity: quantity,
-          imageUrl: existingCartItem.imageUrl,
-        ),
+        (existingCartItem) => existingCartItem.copyWithQuantity(quantity),
       );
       _changed();
     }

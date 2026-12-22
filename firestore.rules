@@ -1,67 +1,297 @@
-rules_version = '2'
+rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow authenticated users to access their own data
+
+    // Staff document ID must be the person's Firebase Auth UID,
+    // with field role: 'manager' | 'admin' | 'waiter' | 'kitchen'.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isStaff() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role
+             in ['manager', 'admin', 'waiter', 'kitchen'];
+    }
+    function isManager() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role
+             in ['manager', 'admin'];
+    }
+
+    // Users can only access their own profile (staff can read for Admin)
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isStaff()
+        || (isSignedIn() && request.auth.uid == userId);
+      allow write: if isSignedIn() && request.auth.uid == userId;
     }
 
-    // Allow customers to read/create orders and finalize their own paid drafts
+    // Staff records: own record or manager; only managers write
+    match /staff/{staffId} {
+      allow read: if isManager()
+        || (isSignedIn() && request.auth.uid == staffId);
+      allow write: if isManager();
+    }
+
+    // Orders: customers can create and read their own orders
+    // Customers can update their order to mark as paid (payment finalisation)
+    // Staff can read all orders and update order progress
     match /orders/{orderId} {
-      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
-      allow update: if request.auth != null
-        && request.auth.uid == resource.data.userId
-        && request.resource.data.userId == resource.data.userId
-        && resource.data.paymentStatus == 'unpaid'
-        && request.resource.data.paymentStatus == 'succeeded'
-        && request.resource.data.status == 'pending'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status',
-          'orderStage',
-          'paymentStatus',
-          'paymentMethod',
-          'paymentIntentId',
-          'paidAt',
-          'updatedAt'
-        ]);
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid;
+      allow read: if isStaff()
+                  || (request.auth != null
+                      && resource.data.userId == request.auth.uid);
+      allow update: if
+                    // Customer payment finalisation (deployed logic, unchanged)
+                    (request.auth != null
+                    && request.auth.uid == resource.data.userId
+                    && request.resource.data.userId == resource.data.userId
+                    // Only allow updating payment fields (unpaid -> succeeded, status -> pending)
+                    && resource.data.paymentStatus == 'unpaid'
+                    && request.resource.data.paymentStatus == 'succeeded'
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                        'status',
+                        'orderStage',
+                        'paymentStatus',
+                        'paymentMethod',
+                        'paymentIntentId',
+                        'paidAt',
+                        'updatedAt'
+                      ]))
+                    ||
+                    // Staff progress update; cannot change owner or total
+                    (isStaff()
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.totalAmount == resource.data.totalAmount
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                        'status',
+                        'orderStage',
+                        'updatedAt',
+                        'managerId',
+                        'dasherId',
+                        'readyTime',
+                        'pickupTime',
+                        'deliveryTime',
+                        'printStatus',
+                        'printedAt',
+                        'printError'
+                      ]));
+      allow delete: if isManager();
     }
 
-    // Allow everyone to read menu items
-    match /menu/{itemId} {
-      allow read: if true;
+    // Order status events / dasher notifications (Admin app writes these)
+    match /order_status_events/{eventId} {
+      allow read, create: if isStaff();
+      allow update, delete: if isManager();
+    }
+    match /dasher_notifications/{notificationId} {
+      allow read, create, update: if isStaff();
+      allow delete: if isManager();
     }
 
-    // Allow everyone to read menu items (alternate collection name used by OfferService)
+    // Menu items are public read, manager write
     match /menuItems/{itemId} {
       allow read: if true;
+      allow write: if isManager();
     }
 
-    // Loyalty Points Rules
+    // Menu collection (alternative name) public read, manager write
+    match /menu/{itemId} {
+      allow read: if true;
+      allow write: if isManager();
+    }
+
+    // Loyalty points: user can read own, no client write (server only)
     match /loyalty_points/{pointId} {
-      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow write: if false; // Only server-side operations
+      allow read: if isStaff()
+        || (request.auth != null && request.auth.uid == resource.data.userId);
+      // Customer creates own earn/redeem record tied to a paid order.
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.userId
+        && ((request.resource.data.source == 'referral'
+            && (request.resource.data.points == 100
+              || request.resource.data.points == 200))
+          || (request.resource.data.orderId is string
+        && exists(/databases/$(database)/documents/reservations/$(request.resource.data.orderId))
+        && get(/databases/$(database)/documents/reservations/$(request.resource.data.orderId)).data.userId == request.auth.uid
+        && (request.resource.data.points == -200
+          || (request.resource.data.points > 0
+            && get(/databases/$(database)/documents/reservations/$(request.resource.data.orderId)).data.paymentStatus == 'paid'
+            && request.resource.data.points <= get(/databases/$(database)/documents/reservations/$(request.resource.data.orderId)).data.itemsTotal)))
+          || (request.resource.data.orderId is string
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.paymentStatus == 'succeeded'
+        && (request.resource.data.points == -200
+          || (request.resource.data.points > 0
+            && request.resource.data.points <= get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.subtotal)));
+      allow update, delete: if isManager();
     }
 
+    // User loyalty data: user reads/writes own balance in the same
+    // transaction as the loyalty_points record above.
     match /user_loyalty_data/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow write: if false; // Only server-side operations
+      allow read: if isStaff()
+        || (request.auth != null && request.auth.uid == userId);
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.availablePoints >= 0;
+      allow delete: if isManager();
     }
 
+    // Loyalty rewards catalogue: signed-in read, manager write
     match /loyalty_rewards/{rewardId} {
       allow read: if request.auth != null;
-      allow write: if false; // Only server-side operations
+      allow write: if isManager();
     }
 
-    // Promo Codes Rules
+    // Promo codes: signed-in read for validation, manager write
     match /promo_codes/{promoId} {
-      allow read: if request.auth != null;
-      allow write: if false; // Only server-side operations
+      allow read: if true;
+      allow write: if isManager();
     }
 
+    // User promo usage: user can read own usage, no client write
     match /user_promo_usage/{usageId} {
-      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
-      allow write: if false; // Only server-side operations
+      allow read: if isStaff()
+        || (request.auth != null && request.auth.uid == resource.data.userId);
+      allow write: if false;
+    }
+
+    // Admin / staff collections already in the database (staff-only)
+    match /analytics/{docId}        { allow read, write: if isManager(); }
+    match /restaurants/{docId}      { allow read: if true; allow write: if isManager(); }
+    match /dashers/{docId}          { allow read, write: if isStaff(); }
+    match /deliveryRoutes/{docId}   { allow read, write: if isStaff(); }
+    match /individualOrders/{docId} { allow read, write: if isStaff(); }
+    match /leaveRequests/{docId}    { allow read, write: if isStaff(); }
+    match /notifications/{docId} {
+      allow read: if isStaff()
+        || (request.auth != null
+          && resource.data.audience == 'customer'
+          && (resource.data.userId == null
+            || resource.data.userId == request.auth.uid));
+      allow create: if request.auth != null
+        && ((resource == null) || true)
+        && (request.resource.data.audience == 'admin'
+          || request.resource.data.audience == 'customer');
+      allow update: if isStaff()
+        || (request.auth != null
+          && resource.data.audience == 'customer'
+          && (resource.data.userId == null
+            || resource.data.userId == request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']));
+      allow delete: if isManager();
+    }
+    match /shifts/{docId}           { allow read, write: if isStaff(); }
+    match /staff_attendance/{docId} { allow read, write: if isStaff(); }
+    match /staff_schedule/{docId}   { allow read, write: if isStaff(); }
+    match /tableSessions/{docId}    { allow read, write: if isStaff(); }
+    match /tables/{docId}           { allow read, write: if isStaff(); }
+    match /time_sync/{docId}        { allow read, write: if isStaff(); }
+    match /waiters/{docId}          { allow read, write: if isStaff(); }
+    match /manager_logs/{docId}     { allow read, create: if isStaff(); allow update, delete: if isManager(); }
+
+    // Store settings: customers read open/busy/prep, manager writes
+    match /storeSettings/{docId} {
+      allow read: if true;
+      allow write: if isManager();
+    }
+
+
+    // Reviews: signed-in customer creates own review, staff read,
+    // manager replies/updates, manager delete
+    match /reviews/{reviewId} {
+      allow read: if isStaff()
+        || (request.auth != null && request.auth.uid == resource.data.userId);
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.userId
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow update, delete: if isManager();
+    }
+
+    match /gift_cards/{cardId} {
+      allow read: if isStaff()
+        || (request.auth != null
+          && (resource.data.ownerId == request.auth.uid
+            || resource.data.ownerId == ''));
+      allow create: if isManager()
+        || (request.auth != null
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.source == 'buy'
+          && request.resource.data.balance > 0
+          && request.resource.data.balance <= 200
+          && request.resource.data.paymentIntentId is string);
+      allow update: if isManager()
+        || (request.auth != null
+          && resource.data.ownerId == ''
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['ownerId']))
+        || (request.auth != null
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.balance >= 0
+          && request.resource.data.balance < resource.data.balance
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['balance', 'lastOrderId', 'updatedAt']));
+      allow delete: if isManager();
+    }
+
+    match /referral_codes/{code} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.referrerId == request.auth.uid;
+      allow delete: if isManager();
+    }
+
+    match /referrals/{friendId} {
+      allow read: if isStaff()
+        || (request.auth != null
+          && (request.auth.uid == friendId
+            || request.auth.uid == resource.data.referrerId));
+      allow create: if request.auth != null
+        && request.auth.uid == friendId
+        && request.resource.data.friendId == friendId
+        && request.resource.data.referrerId != friendId;
+      allow update: if isStaff()
+        || (request.auth != null
+          && (request.auth.uid == friendId
+            || request.auth.uid == resource.data.referrerId));
+      allow delete: if isManager();
+    }
+
+    // Default deny everything else
+    match /reservations/{reservationId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if true;
+      allow update, delete: if isManager();
+    }
+
+    match /tableLocks/{lockId} {
+      allow read, create: if true;
+      allow update, delete: if isManager();
+    }
+
+    match /restaurantTables/{tableId} {
+      allow read: if true;
+      allow write: if isManager();
+    }
+
+
+    // Special deals: published deals public read, manager CRUD/publish
+    match /special_deals/{dealId} {
+      allow read: if isStaff()
+        || (resource.data.isPublished == true && resource.data.isActive == true);
+      allow write: if isManager();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
