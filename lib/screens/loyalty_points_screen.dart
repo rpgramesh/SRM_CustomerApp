@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/loyalty_point.dart';
@@ -18,7 +19,7 @@ class LoyaltyPointsScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         foregroundColor: const Color(0xFF30221E),
-        title: const Text('Rewards',
+        title: const Text('Rewards Wallet',
             style: TextStyle(fontWeight: FontWeight.w800)),
         centerTitle: true,
       ),
@@ -34,6 +35,13 @@ class LoyaltyPointsScreen extends StatelessWidget {
                     (points % LoyaltyService.pointsPerReward) /
                         LoyaltyService.pointsPerReward;
                 final memberId = LoyaltyService.memberId(user.uid);
+                final redemptionCode = (1000 +
+                        memberId.codeUnits.fold<int>(
+                              0,
+                              (sum, unit) => (sum * 31 + unit) & 0x7fffffff,
+                            ) %
+                            9000)
+                    .toString();
                 return SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -136,10 +144,42 @@ class LoyaltyPointsScreen extends StatelessWidget {
                                   children: [
                                     _Barcode(memberId: memberId),
                                     const SizedBox(height: 4),
-                                    Text(memberId,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 1.2)),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(memberId,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 1.2)),
+                                        IconButton(
+                                          tooltip: 'Copy member number',
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () async {
+                                            await Clipboard.setData(
+                                                ClipboardData(text: memberId));
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                      'Member number copied'),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          icon: const Icon(Icons.copy_outlined,
+                                              size: 18),
+                                        ),
+                                      ],
+                                    ),
+                                    Text(
+                                      'Redemption code $redemptionCode - '
+                                      'worth \$${memberMoney.toStringAsFixed(2)}',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF173D2A)),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -231,7 +271,7 @@ class LoyaltyPointsScreen extends StatelessWidget {
                               ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(
-                                'Apple Wallet pass needs Apple Developer setup. Coming soon.',
+                                'Apple Wallet setup pending: Pass Type ID certificate + signed .pkpass server needed. Member barcode above works now.',
                               ),
                             ),
                           ),
