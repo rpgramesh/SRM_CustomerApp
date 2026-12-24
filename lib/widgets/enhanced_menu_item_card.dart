@@ -369,9 +369,9 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
               : 'A\$${widget.item.price.toStringAsFixed(2)}',
           maxLines: 1,
           style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: DesignTokens.primaryOrange,
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+            color: const Color(0xFF173D2A),
           ),
             ),
           ),
@@ -420,7 +420,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                         'A\$${variant.price.toStringAsFixed(2)}',
                         style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFFFF4F1A))),
+                            color: Color(0xFF173D2A))),
                     onTap: () {
                       cart.addItem(widget.item.withVariant(variant));
                       Navigator.pop(sheetContext);
@@ -456,7 +456,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                           sourceKey: _addButtonKey,
                           targetKey: FlyTargets.cartKey,
                           icon: Icons.add,
-                          color: DesignTokens.primaryOrange,
+                          color: const Color(0xFF173D2A),
                           onArrive: () {
                             _cartFlying = false;
                             cart.addItem(widget.item);
@@ -465,7 +465,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: DesignTokens.primaryOrange,
+                      backgroundColor: const Color(0xFF173D2A),
                       foregroundColor: DesignTokens.neutralWhite,
                       padding: EdgeInsets.zero,
                       shape: const CircleBorder(),
@@ -489,7 +489,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
       width: 68,
       height: 36,
       decoration: BoxDecoration(
-        color: DesignTokens.primaryOrange,
+        color: const Color(0xFF173D2A),
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
       ),
       child: Row(
@@ -534,7 +534,7 @@ class _EnhancedMenuItemCardState extends State<EnhancedMenuItemCard>
                   sourceKey: _stepperKey,
                   targetKey: FlyTargets.cartKey,
                   icon: Icons.add,
-                  color: DesignTokens.primaryOrange,
+                  color: const Color(0xFF173D2A),
                   onArrive: () {
                     _cartFlying = false;
                     cart.addItem(widget.item);

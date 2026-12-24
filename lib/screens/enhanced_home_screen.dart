@@ -141,23 +141,24 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverToBoxAdapter(
       child: Container(
         color: const Color(0xFF173D2A),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        padding: const EdgeInsets.fromLTRB(14, 0, 12, 6),
         child: Row(children: [
-          const Icon(Icons.location_on, color: Color(0xFFC9A227), size: 20),
+          const Icon(Icons.location_on, color: Color(0xFFC9A227), size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: DropdownButtonHideUnderline(
               child: DropdownButton<RestaurantBranch>(
                 value: BranchService.current,
                 isExpanded: true,
+                isDense: true,
                 dropdownColor: Colors.white,
                 iconEnabledColor: const Color(0xFFC9A227),
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
                 selectedItemBuilder: (_) => BranchService.branches
                     .map((b) => Align(
                           alignment: Alignment.centerLeft,
                           child: Text('Delhi Nights - ${b.name}',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                              style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
                         ))
                     .toList(),
                 items: BranchService.branches
@@ -188,7 +189,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
 
   SliverAppBar _buildAppBar(BuildContext context) {
     return SliverAppBar(
-      toolbarHeight: 72,
+      toolbarHeight: 62,
       pinned: true,
       backgroundColor: const Color(0xFF173D2A),
       elevation: 0,
@@ -203,23 +204,23 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         ),
       ),
       automaticallyImplyLeading: false,
-      titleSpacing: DesignTokens.space16,
+      titleSpacing: 12,
       title: Row(
         children: [
           SizedBox(
-            height: 40,
-            width: 60,
+            height: 36,
+            width: 46,
             child: Image.asset(
               'assets/images/delhinightslogo.png',
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => const Icon(
                 Icons.restaurant_menu,
-                color: DesignTokens.primaryOrange,
-                size: 32,
+                color: Color(0xFFE8C766),
+                size: 28,
               ),
             ),
           ),
-          const SizedBox(width: DesignTokens.space12),
+          const SizedBox(width: 8),
           if (ResponsiveLayout.isDesktop(context)) ...[
             const Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -285,16 +286,11 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 controller: _searchController,
                 onChanged: (value) => setState(() => _searchQuery = value),
                 decoration: InputDecoration(
-                  hintText: 'Search for dishes...',
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: Text('🔍',
-                        style: TextStyle(fontSize: 18, fontFamilyFallback: [
-                          'Noto Color Emoji',
-                          'Apple Color Emoji',
-                          'Segoe UI Emoji'
-                        ])),
-                  ),
+                  hintText: 'Search dishes',
+                  prefixIcon: const Icon(Icons.search_rounded,
+                      color: Color(0xFF173D2A), size: 20),
+                  prefixIconConstraints:
+                      const BoxConstraints(minWidth: 34, minHeight: 40),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
                           icon: const Icon(
@@ -310,37 +306,37 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                       : null,
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: DesignTokens.space12,
+                    horizontal: 4,
                     vertical: DesignTokens.space8,
                   ),
-                  hintStyle: const TextStyle(fontSize: 14),
+                  hintStyle: const TextStyle(fontSize: 13.5, color: Color(0xFF6B7A70)),
                 ),
                 style: const TextStyle(fontSize: 14),
               ),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.qr_code_scanner, size: 26, color: Color(0xFFE8C766)),
+            icon: const Icon(Icons.qr_code_scanner_rounded, size: 22, color: Color(0xFFE8C766)),
             tooltip: 'Scan table QR code',
             onPressed: _scanTableQr,
-            padding: const EdgeInsets.all(6),
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
           ),
           Stack(
             key: FlyTargets.cartKey,
             children: [
               IconButton(
-                icon: const Text('🛒', style: const TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+                icon: const Icon(Icons.shopping_cart_outlined, size: 22, color: Colors.white),
                 onPressed: () => _navigateToCart(),
-                padding: const EdgeInsets.all(8),
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
               ),
               Consumer<CartProvider>(
                 builder: (context, cart, child) {
                   if (cart.itemCount == 0) return const SizedBox();
                   return Positioned(
-                    right: 4,
-                    top: 4,
+                    right: 1,
+                    top: 2,
                     child: Container(
                       padding: const EdgeInsets.all(2),
                       decoration: const BoxDecoration(
@@ -371,11 +367,11 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             clipBehavior: Clip.none,
             children: [
               IconButton(
-                icon: const Text('❤️', style: const TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+                icon: const Icon(Icons.favorite_border_rounded, size: 22, color: Colors.white),
                 onPressed: () =>
                     Navigator.pushNamed(context, '/favoritesScreen'),
-                padding: const EdgeInsets.all(8),
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
               ),
               Consumer<FavoritesProvider>(
                 builder: (context, favorites, child) {
@@ -383,8 +379,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                     return const SizedBox.shrink();
                   }
                   return Positioned(
-                    right: 4,
-                    top: 4,
+                    right: 1,
+                    top: 2,
                     child: Container(
                       constraints: const BoxConstraints(
                         minWidth: 16,
@@ -411,10 +407,10 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
             ],
           ),
           IconButton(
-            icon: const Text('👤', style: const TextStyle(fontSize: 22, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+            icon: const Icon(Icons.person_outline_rounded, size: 23, color: Colors.white),
             onPressed: () => _showProfileMenu(),
-            padding: const EdgeInsets.all(8),
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
           ),
         ],
       ),
@@ -428,13 +424,13 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 64,
-        maxHeight: 64,
+        minHeight: 58,
+        maxHeight: 58,
         child: Container(
           color: const Color(0xFFF7F3EF),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
           child: Container(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(999),
@@ -448,7 +444,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                 subtitle: 'Order food',
                 tabIndex: 0,
               ),
-              const SizedBox(width: DesignTokens.space8),
+              const SizedBox(width: 3),
               Consumer<CartProvider>(builder: (context, cart, _) =>
                 _buildQuickActionCard(
                   emoji: '🪑',
@@ -457,8 +453,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   tabIndex: 1,
                   badgeCount: cart.countFor('reserve'),
                 )),
-              const SizedBox(width: DesignTokens.space8),
-              const SizedBox(width: DesignTokens.space8),
+              const SizedBox(width: 3),
               Consumer<CartProvider>(builder: (context, cart, _) =>
                 _buildQuickActionCard(
                   emoji: '🏪',
@@ -467,7 +462,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   subtitle: 'Pick up in store',
                   tabIndex: 2,
                 )),
-              const SizedBox(width: DesignTokens.space8),
+              const SizedBox(width: 3),
               _buildQuickActionCard(
                 emoji: '🎁',
                 label: 'Offers',
@@ -488,8 +483,8 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
     return SliverPersistentHeader(
       pinned: true,
       delegate: _SliverPersistentHeaderDelegate(
-        minHeight: 82,
-        maxHeight: 82,
+        minHeight: 78,
+        maxHeight: 78,
         child: Container(
           color: const Color(0xFFF7F3EF),
           child: _buildCategoryChips(),
@@ -522,7 +517,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
           _buildMenuGrid(),
           // 100px bottom padding so the last row is never hidden behind the
           // bottom navigation bar.
-          const SizedBox(height: 100),
+          const SizedBox(height: 28),
         ],
       ),
     );
@@ -542,7 +537,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   //       begin: Alignment.topLeft,
   //       end: Alignment.bottomRight,
   //       colors: [
-  //         DesignTokens.primaryOrange,
+  //         Color(0xFF173D2A),
   //         DesignTokens.primaryRed,
   //       ],
   //     ),
@@ -591,7 +586,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   //   //             onPressed: () => _tabController.animateTo(1),
   //   //             style: ElevatedButton.styleFrom(
   //   //               backgroundColor: DesignTokens.neutralWhite,
-  //   //               foregroundColor: DesignTokens.primaryOrange,
+  //   //               foregroundColor: Color(0xFF173D2A),
   //   //               padding: const EdgeInsets.symmetric(
   //   //                 horizontal: DesignTokens.space16,
   //   //                 vertical: DesignTokens.space8,
@@ -624,7 +619,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   //   //         fit: BoxFit.contain,
   //   //         errorBuilder: (context, error, stackTrace) => const Icon(
   //   //           Icons.restaurant_menu,
-  //   //           color: DesignTokens.primaryOrange,
+  //   //           color: Color(0xFF173D2A),
   //   //           size: 36,
   //   //         ),
   //   //       ),
@@ -643,57 +638,84 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   }) {
     final bool isSelected = _tabController.index == tabIndex;
     return Expanded(
-      child: GestureDetector(
-        onTap: () => _tabController.animateTo(tabIndex),
-        child: AnimatedContainer(
-          duration: DesignTokens.durationFast,
-          height: 40,
-          decoration: BoxDecoration(
-            color: isSelected
-                ? const Color(0xFF173D2A)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                emoji,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontFamilyFallback: [
-                    'Noto Color Emoji',
-                    'Apple Color Emoji',
-                    'Segoe UI Emoji'
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: badgeCount > 0 ? '$label, $badgeCount items' : label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _tabController.animateTo(tabIndex),
+          child: AnimatedContainer(
+            duration: DesignTokens.durationFast,
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            decoration: BoxDecoration(
+              color: isSelected ? const Color(0xFF173D2A) : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      emoji,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontFamilyFallback: [
+                          'Noto Color Emoji',
+                          'Apple Color Emoji',
+                          'Segoe UI Emoji'
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: isSelected
+                                ? Colors.white
+                                : const Color(0xFF173D2A),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: isSelected
-                        ? Colors.white
-                        : const Color(0xFF5B463E),
+                if (badgeCount > 0)
+                  Positioned(
+                    right: -1,
+                    top: 1,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFC9A227),
+                        shape: BoxShape.circle,
+                      ),
+                      constraints:
+                          const BoxConstraints(minWidth: 15, minHeight: 15),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '$badgeCount',
+                        style: const TextStyle(
+                          color: Color(0xFF173D2A),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              if (badgeCount > 0) ...[
-                const SizedBox(width: 4),
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: const BoxDecoration(color: DesignTokens.errorRed, shape: BoxShape.circle),
-                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                  child: Text('$badgeCount', textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -835,7 +857,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                         child: const Text(
                           'View All',
                           style: TextStyle(
-                            color: DesignTokens.primaryOrange,
+                            color: Color(0xFF173D2A),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1014,7 +1036,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
               padding: const EdgeInsets.all(DesignTokens.space16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [DesignTokens.primaryOrange, Colors.deepOrange],
+                  colors: [Color(0xFF173D2A), Color(0xFF1E5631)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -1050,7 +1072,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                         Navigator.pushNamed(context, '/offerScreen'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: DesignTokens.primaryOrange,
+                      foregroundColor: Color(0xFF173D2A),
                     ),
                     child: const Text('View All'),
                   ),
@@ -1077,7 +1099,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   return EnhancedMenuItemCard(item: offerItems[index]);
                 },
             ),
-            const SizedBox(height: 100),
+            const SizedBox(height: 28),
           ],
           ),
         );
@@ -1291,7 +1313,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
   Widget _profileMenuTile(
       BuildContext context, IconData icon, String label, VoidCallback onTap) {
     return Material(
-      color: const Color(0xFFFFF3EE),
+      color: const Color(0xFFF7F3EF),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -1299,7 +1321,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: const Color(0xFFFF4F1A), size: 22),
+            Icon(icon, color: const Color(0xFF173D2A), size: 22),
             const SizedBox(height: 5),
             Text(label,
                 textAlign: TextAlign.center,
@@ -1561,7 +1583,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: DesignTokens.primaryOrange,
+                    color: Color(0xFF173D2A),
                   ),
                 ),
                 const SizedBox(height: DesignTokens.space8),
@@ -1581,7 +1603,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
                               child: ElevatedButton(
                                 onPressed: () => cart.addItem(item),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: DesignTokens.primaryOrange,
+                                  backgroundColor: Color(0xFF173D2A),
                                   foregroundColor: DesignTokens.neutralWhite,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(
@@ -1618,7 +1640,7 @@ class _EnhancedHomeScreenState extends State<EnhancedHomeScreen>
       key: const ValueKey('offer-stepper'),
       height: 40,
       decoration: BoxDecoration(
-        color: DesignTokens.primaryOrange,
+        color: Color(0xFF173D2A),
         borderRadius: BorderRadius.circular(DesignTokens.radiusLarge),
       ),
       child: Row(
