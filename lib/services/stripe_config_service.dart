@@ -7,36 +7,38 @@ class StripeConfigService {
   static const String _configuredBaseUrl =
       String.fromEnvironment('STRIPE_API_BASE_URL');
 
+  /// Online payment server (Stripe test mode). Local web development on
+  /// localhost still uses the Mac server on port 4242, and
+  /// --dart-define=STRIPE_API_BASE_URL=... overrides both.
+  static const String onlineBaseUrl = 'https://delhinights-payments.vercel.app';
+
   static String get baseUrl {
     if (_configuredBaseUrl.isNotEmpty) {
       return _configuredBaseUrl;
     }
-    if (kIsWeb ||
-        defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.macOS) {
-      return 'http://localhost:4242';
+    if (kIsWeb) {
+      final host = Uri.base.host;
+      if (host == 'localhost' || host == '127.0.0.1') {
+        return 'http://localhost:4242';
+      }
     }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:4242';
-    }
-    return 'http://localhost:4242';
+    return onlineBaseUrl;
   }
 
   static Future<String> fetchPublishableKey() async {
     final configUrl = Uri.parse('$baseUrl/config');
     late final http.Response res;
     try {
-      res = await http.get(configUrl).timeout(const Duration(seconds: 10));
+      res = await http.get(configUrl).timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw StateError(
         'Timed out connecting to the Stripe server at $baseUrl. '
-        'Make sure the payment server is running and reachable.',
+        'Please check your connection and try again.',
       );
     } on http.ClientException catch (error) {
       throw StateError(
-        'Cannot reach the Stripe server at $baseUrl. Start the server with '
-        '`cd server && npm start`, or configure STRIPE_API_BASE_URL for the '
-        'deployed payment server. Details: $error',
+        'Cannot reach the Stripe server at $baseUrl. '
+        'Details: $error',
       );
     }
 
