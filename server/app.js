@@ -9,42 +9,105 @@ dotenv.config();
 const app = express();
 app.disable('x-powered-by');
 
-const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY || '';
-const secretKey = process.env.STRIPE_SECRET_KEY || '';
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
-const connectAccount = process.env.STRIPE_CONNECT_ACCOUNT || '';
-const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'delhinightsapps';
+// One multi-tenant payment server for Delhi Nights and Kisaan Foods.
+// Routes: /delhi/... and /kisaan/... . Unprefixed routes remain Delhi
+// for backward compatibility. Each tenant has separate Stripe keys,
+// webhook secret, Firebase project and CORS origins. Later, each
+// client should use their own Stripe account; only the env values
+// change, the server code stays one deployment.
+function tenantConfig(id, label, prefix, legacy, firebaseProject, origins) {
+  const env = (name) =>
+    process.env[prefix + name] || (legacy ? process.env[name] : '') || '';
+  const publishableKey = env('STRIPE_PUBLISHABLE_KEY');
+  const secretKey = env('STRIPE_SECRET_KEY');
+  const publishableIsTest = publishableKey.startsWith('pk_test_');
+  const secretIsTest =
+    secretKey.startsWith('sk_test_') || secretKey.startsWith('rk_test_');
+  return {
+    id,
+    label,
+    prefix,
+    publishableKey,
+    publishableIsTest,
+    secretIsTest,
+    stripe: secretIsTest ? new Stripe(secretKey) : null,
+    webhookSecret: env('STRIPE_WEBHOOK_SECRET'),
+    connectAccount: env('STRIPE_CONNECT_ACCOUNT'),
+    firebaseProjectId: env('FIREBASE_PROJECT_ID') || firebaseProject,
+    origins: new Set([
+      ...origins,
+      ...(env('ALLOWED_ORIGINS') || '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ]),
+  };
+}
 
-// This deployment is deliberately TEST MODE ONLY. Live keys are rejected
-// until a separate live-money approval, server-side order verification and
-// webhook-to-Firestore confirmation are in place.
-const publishableIsTest = publishableKey.startsWith('pk_test_');
-const secretIsTest = secretKey.startsWith('sk_test_') || secretKey.startsWith('rk_test_');
-const stripe = secretIsTest ? new Stripe(secretKey) : null;
+const tenants = {
+  delhi: tenantConfig(
+    'delhi',
+    'Delhi Nights',
+    'DELHI_',
+    true,
+    'delhinightsapps',
+    [
+      'https://delhinight.vercel.app',
+      'https://delhinightspos.vercel.app',
+      'http://localhost:7357',
+      'http://localhost:7358',
+      'http://127.0.0.1:7357',
+      'http://127.0.0.1:7358',
+    ],
+  ),
+  kisaan: tenantConfig(
+    'kisaan',
+    'Kisaan Foods',
+    'KISAAN_',
+    false,
+    'groceriesapps',
+    [
+      'https://groceriescustomerapp.vercel.app',
+      'https://groceriespos.vercel.app',
+      'http://localhost:7360',
+      'http://localhost:7361',
+      'http://127.0.0.1:7360',
+      'http://127.0.0.1:7361',
+    ],
+  ),
+};
 
-const defaultOrigins = [
-  'https://delhinight.vercel.app',
-  'https://delhinightspos.vercel.app',
-  'http://localhost:7357',
-  'http://localhost:7358',
-  'http://127.0.0.1:7357',
-  'http://127.0.0.1:7358',
-];
-const allowedOrigins = new Set([
-  ...defaultOrigins,
-  ...(process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
-]);
-
-app.use(cors({
-  origin(origin, callback) {
-    // Mobile apps and curl send no Origin. Browser origins must be allowlisted.
-    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
-    return callback(new Error('Origin not allowed'));
-  },
-  methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
-}));
 app.use((req, res, next) => {
+  const match = req.url.match(/^\/(delhi|kisaan)(?=\/|\?|$)/);
+  req.tenant = match ? tenants[match[1]] : tenants.delhi;
+  if (match) {
+    req.url = req.url.slice(match[0].length) || '/';
+    if (req.url.startsWith('?')) req.url = '/' + req.url;
+  }
+  next();
+});
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Tenant is not known inside the cors origin callback, so allow
+      // any tenant origin here; the tenant middleware below rejects a
+      // browser origin that belongs to the other tenant.
+      const allowed = Object.values(tenants).some((tenant) =>
+        tenant.origins.has(origin),
+      );
+      if (!origin || allowed) return callback(null, true);
+      return callback(new Error('Origin not allowed'));
+    },
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+  }),
+);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && !req.tenant.origins.has(origin)) {
+    return res.status(403).json({ error: 'Origin not allowed for this tenant.' });
+  }
   res.set({
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
@@ -53,13 +116,18 @@ app.use((req, res, next) => {
   next();
 });
 
-function requireStripe(res) {
-  if (!stripe) {
+function requireStripe(req, res) {
+  const tenant = req.tenant;
+  if (!tenant.stripe || !tenant.publishableIsTest) {
     res.status(503).json({
-      error: 'Stripe test mode is not configured on the payment server. ' +
-        'Add STRIPE_SECRET_KEY (sk_test_...) in Vercel Environment Variables and redeploy.',
+      error:
+        'Stripe test mode is not configured for ' + tenant.label + '. ' +
+        'Add ' + tenant.prefix + 'STRIPE_PUBLISHABLE_KEY (pk_test_...) and ' +
+        tenant.prefix + 'STRIPE_SECRET_KEY (sk_test_...) in Vercel project ' +
+        'delhinights-payments Environment Variables and redeploy.',
       configured: false,
       mode: 'test',
+      tenant: tenant.id,
     });
     return false;
   }
@@ -68,16 +136,16 @@ function requireStripe(res) {
 
 // Webhook MUST receive the exact raw body, so it is registered before JSON parsing.
 app.post('/webhook', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => {
-  if (!requireStripe(res)) return;
-  if (!webhookSecret) {
-    return res.status(503).json({ error: 'STRIPE_WEBHOOK_SECRET is not configured.' });
+  if (!requireStripe(req, res)) return;
+  if (!req.tenant.webhookSecret) {
+    return res.status(503).json({ error: req.tenant.prefix + 'STRIPE_WEBHOOK_SECRET is not configured.' });
   }
   let event;
   try {
-    event = stripe.webhooks.constructEvent(
+    event = req.tenant.stripe.webhooks.constructEvent(
       req.body,
       req.headers['stripe-signature'],
-      webhookSecret,
+      req.tenant.webhookSecret,
     );
   } catch (err) {
     return res.status(400).json({ error: 'Webhook signature verification failed.' });
@@ -85,37 +153,66 @@ app.post('/webhook', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => {
   // No filesystem on serverless. Verification is real; order confirmation in
   // Firestore still needs a Firebase service account / Cloud Function before
   // live money. Never log the full event or customer details.
-  console.log('Stripe webhook verified:', event.type, event.id);
-  return res.json({ received: true, type: event.type });
+  console.log('Stripe webhook verified:', req.tenant.id, event.type, event.id);
+  return res.json({ received: true, tenant: req.tenant.id, type: event.type });
 });
 
 app.use(express.json({ limit: '256kb' }));
 
+function tenantStatus(tenant) {
+  return {
+    tenant: tenant.id,
+    service: tenant.label + ' payments',
+    mode: 'test',
+    stripeConfigured: Boolean(tenant.stripe && tenant.publishableIsTest),
+    webhookConfigured: Boolean(tenant.webhookSecret),
+    firebaseProjectId: tenant.firebaseProjectId,
+  };
+}
+
 app.get('/', (req, res) => {
+  // Unprefixed root keeps the old Delhi fields for backward
+  // compatibility and adds both tenant statuses.
   res.json({
     ok: true,
-    service: 'Delhi Nights payments',
+    service: 'SRM multi-tenant payments',
     mode: 'test',
-    stripeConfigured: Boolean(stripe && publishableIsTest),
-    webhookConfigured: Boolean(webhookSecret),
+    stripeConfigured: tenantStatus(tenants.delhi).stripeConfigured,
+    webhookConfigured: tenantStatus(tenants.delhi).webhookConfigured,
     googleReviewsConfigured: Boolean(
       process.env.GOOGLE_PLACES_API_KEY && process.env.GOOGLE_PLACE_ID,
     ),
+    tenants: {
+      delhi: tenantStatus(tenants.delhi),
+      kisaan: tenantStatus(tenants.kisaan),
+    },
   });
 });
-app.get('/health', (req, res) => res.json({ ok: true, mode: 'test' }));
+app.get('/health', (req, res) =>
+  res.json({ ok: true, mode: 'test', tenant: req.tenant.id }),
+);
+app.get('/status', (req, res) =>
+  res.json({ ok: true, ...tenantStatus(req.tenant) }),
+);
 
 app.get('/config', (req, res) => {
-  if (!publishableIsTest) {
+  if (!req.tenant.publishableIsTest) {
     return res.status(503).json({
-      error: 'Stripe test publishable key is not configured. ' +
-        'Add STRIPE_PUBLISHABLE_KEY (pk_test_...) in Vercel Environment Variables and redeploy.',
+      error:
+        'Stripe test publishable key is not configured for ' +
+        req.tenant.label + '. Add ' + req.tenant.prefix +
+        'STRIPE_PUBLISHABLE_KEY (pk_test_...) in Vercel and redeploy.',
       configured: false,
       mode: 'test',
+      tenant: req.tenant.id,
     });
   }
-  // Publishable keys are safe for browsers. No secret is ever returned.
-  return res.json({ publishableKey, mode: 'test', configured: true });
+  return res.json({
+    publishableKey: req.tenant.publishableKey,
+    mode: 'test',
+    configured: true,
+    tenant: req.tenant.id,
+  });
 });
 
 // --- Firebase ID token verification (no service account needed) ---
@@ -135,6 +232,7 @@ function b64urlJson(part) {
   );
 }
 async function verifyFirebaseUser(req) {
+  const FIREBASE_PROJECT_ID = req.tenant.firebaseProjectId;
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) return null;
   const token = header.slice(7);
@@ -181,7 +279,7 @@ async function requireManager(req, res) {
   try {
     const token = (req.headers.authorization || '').slice(7);
     const r = await fetch(
-      'https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID +
+      'https://firestore.googleapis.com/v1/projects/' + req.tenant.firebaseProjectId +
         '/databases/(default)/documents/staff/' + encodeURIComponent(user.uid),
       { headers: { Authorization: 'Bearer ' + token } },
     );
@@ -202,16 +300,17 @@ async function requireManager(req, res) {
   }
 }
 
-async function stripeCustomerFor(user) {
-  const found = await stripe.customers.search({
+async function stripeCustomerFor(req, user) {
+  const stripe = req.tenant.stripe;
+  const found = await req.tenant.stripe.customers.search({
     query: "metadata['firebaseUid']:'" + user.uid + "'",
     limit: 1,
   });
   if (found.data.length) return found.data[0];
-  return stripe.customers.create({
+  return req.tenant.stripe.customers.create({
     email: user.email || undefined,
     name: user.name || undefined,
-    metadata: { firebaseUid: user.uid },
+    metadata: { firebaseUid: user.uid, tenant: req.tenant.id },
   });
 }
 function cardJson(m, defaultId) {
@@ -224,18 +323,18 @@ function cardJson(m, defaultId) {
     isDefault: m.id === defaultId,
   };
 }
-async function ownedCard(customer, paymentMethodId) {
-  const methods = await stripe.paymentMethods.list({ customer: customer.id, type: 'card' });
+async function ownedCard(req, customer, paymentMethodId) {
+  const methods = await req.tenant.stripe.paymentMethods.list({ customer: customer.id, type: 'card' });
   return methods.data.find((m) => m.id === paymentMethodId) || null;
 }
 
 app.get('/saved-cards', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   const user = await requireUser(req, res);
   if (!user) return;
   try {
-    const customer = await stripeCustomerFor(user);
-    const methods = await stripe.paymentMethods.list({ customer: customer.id, type: 'card' });
+    const customer = await stripeCustomerFor(req, user);
+    const methods = await req.tenant.stripe.paymentMethods.list({ customer: customer.id, type: 'card' });
     const defaultId = customer.invoice_settings?.default_payment_method || null;
     res.json({ cards: methods.data.map((m) => cardJson(m, defaultId)) });
   } catch (e) {
@@ -244,12 +343,12 @@ app.get('/saved-cards', async (req, res) => {
 });
 
 app.post('/setup-intent', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   const user = await requireUser(req, res);
   if (!user) return;
   try {
-    const customer = await stripeCustomerFor(user);
-    const si = await stripe.setupIntents.create({
+    const customer = await stripeCustomerFor(req, user);
+    const si = await req.tenant.stripe.setupIntents.create({
       customer: customer.id,
       usage: 'off_session',
       payment_method_types: ['card'],
@@ -261,14 +360,14 @@ app.post('/setup-intent', async (req, res) => {
 });
 
 app.post('/saved-cards/default', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   const user = await requireUser(req, res);
   if (!user) return;
   try {
-    const customer = await stripeCustomerFor(user);
-    const card = await ownedCard(customer, req.body?.paymentMethodId);
+    const customer = await stripeCustomerFor(req, user);
+    const card = await ownedCard(req, customer, req.body?.paymentMethodId);
     if (!card) return res.status(404).json({ error: 'Card not found.' });
-    await stripe.customers.update(customer.id, {
+    await req.tenant.stripe.customers.update(customer.id, {
       invoice_settings: { default_payment_method: card.id },
     });
     return res.json({ ok: true });
@@ -278,14 +377,14 @@ app.post('/saved-cards/default', async (req, res) => {
 });
 
 app.delete('/saved-cards/:id', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   const user = await requireUser(req, res);
   if (!user) return;
   try {
-    const customer = await stripeCustomerFor(user);
-    const card = await ownedCard(customer, req.params.id);
+    const customer = await stripeCustomerFor(req, user);
+    const card = await ownedCard(req, customer, req.params.id);
     if (!card) return res.status(404).json({ error: 'Card not found.' });
-    await stripe.paymentMethods.detach(card.id);
+    await req.tenant.stripe.paymentMethods.detach(card.id);
     return res.json({ ok: true });
   } catch (e) {
     return res.status(400).json({ error: String(e.message || e) });
@@ -294,7 +393,7 @@ app.delete('/saved-cards/:id', async (req, res) => {
 
 // --- Admin payments / refunds: manager/admin only ---
 app.get('/admin/payments', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   const user = await requireManager(req, res);
   if (!user) return;
   try {
@@ -305,11 +404,11 @@ app.get('/admin/payments', async (req, res) => {
     else if (range === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
     else from = new Date(now.getTime() - 7 * 86400000);
     const [balance, payouts, charges, refunds, account] = await Promise.all([
-      stripe.balance.retrieve(),
-      stripe.payouts.list({ limit: 10 }),
-      stripe.charges.list({ limit: 50, expand: ['data.balance_transaction'] }),
-      stripe.refunds.list({ limit: 20 }),
-      stripe.accounts.retrieve().catch(() => null),
+      req.tenant.stripe.balance.retrieve(),
+      req.tenant.stripe.payouts.list({ limit: 10 }),
+      req.tenant.stripe.charges.list({ limit: 50, expand: ['data.balance_transaction'] }),
+      req.tenant.stripe.refunds.list({ limit: 20 }),
+      req.tenant.stripe.accounts.retrieve().catch(() => null),
     ]);
     const sum = (arr) => arr.reduce((a, b) => a + (b.amount || 0), 0);
     const inRange = charges.data.filter(
@@ -352,13 +451,21 @@ app.get('/admin/payments', async (req, res) => {
 });
 
 app.post('/admin/refunds', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   const user = await requireManager(req, res);
   if (!user) return;
   try {
-    const { chargeId, amountCents, reason, idempotencyKey } = req.body || {};
-    if (!chargeId) return res.status(400).json({ error: 'Charge required.' });
-    const charge = await stripe.charges.retrieve(chargeId);
+    const { chargeId, paymentIntentId, amountCents, reason, idempotencyKey } = req.body || {};
+    if (!chargeId && !paymentIntentId) {
+      return res.status(400).json({ error: 'Charge or PaymentIntent required.' });
+    }
+    const charge = chargeId
+      ? await req.tenant.stripe.charges.retrieve(chargeId)
+      : (await req.tenant.stripe.charges.list({
+          payment_intent: paymentIntentId,
+          limit: 1,
+        })).data[0];
+    if (!charge) return res.status(404).json({ error: 'Charge not found.' });
     const refundable = charge.amount - charge.amount_refunded;
     const amount = amountCents ? Math.round(amountCents) : refundable;
     if (amount <= 0 || amount > refundable) {
@@ -367,12 +474,12 @@ app.post('/admin/refunds', async (req, res) => {
       });
     }
     const allowedReasons = ['duplicate', 'fraudulent', 'requested_by_customer'];
-    const refund = await stripe.refunds.create(
+    const refund = await req.tenant.stripe.refunds.create(
       {
-        charge: chargeId,
+        charge: charge.id,
         amount,
         reason: allowedReasons.includes(reason) ? reason : 'requested_by_customer',
-        metadata: { refundedBy: user.uid },
+        metadata: { refundedBy: user.uid, tenant: req.tenant.id },
       },
       idempotencyKey ? { idempotencyKey: String(idempotencyKey).slice(0, 255) } : undefined,
     );
@@ -388,6 +495,7 @@ app.post('/admin/refunds', async (req, res) => {
 // --- Google Places reviews (latest 5), best-effort in-memory cache ---
 let googleReviewsCache = { at: 0, data: null };
 app.get('/google-reviews', async (req, res) => {
+  if (req.tenant.id !== 'delhi') return res.status(404).json({ error: 'Google reviews are Delhi only.' });
   const apiKey = process.env.GOOGLE_PLACES_API_KEY || '';
   const placeId = process.env.GOOGLE_PLACE_ID || '';
   if (!apiKey || !placeId) {
@@ -439,6 +547,7 @@ app.get('/google-reviews', async (req, res) => {
 
 const googlePhotoCache = new Map();
 app.get('/google-photo', async (req, res) => {
+  if (req.tenant.id !== 'delhi') return res.status(404).end();
   const apiKey = process.env.GOOGLE_PLACES_API_KEY || '';
   const name = String(req.query.name || '');
   if (!apiKey || !name.startsWith('places/') || !name.includes('/photos/')) {
@@ -471,8 +580,8 @@ function validAmount(amount) {
   // AUD cents. A$0.50 minimum, A$5,000 test-mode safety cap.
   return Number.isInteger(amount) && amount >= 50 && amount <= 500000;
 }
-function cleanMetadata(body) {
-  const out = {};
+function cleanMetadata(req, body) {
+  const out = { tenant: req.tenant.id };
   for (const key of ['orderId', 'reservationId', 'giftCardCode', 'branchId']) {
     if (body?.[key]) out[key] = String(body[key]).slice(0, 200);
   }
@@ -489,7 +598,7 @@ function idempotencyOptions(req) {
 }
 
 app.post('/payment-intents', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   try {
     const {
       amount, currency, customer_email, customer_name, paymentMethodId, saveCard,
@@ -502,11 +611,11 @@ app.post('/payment-intents', async (req, res) => {
     }
     let customer = null;
     const authUser = await verifyFirebaseUser(req).catch(() => null);
-    if (authUser) customer = await stripeCustomerFor(authUser);
+    if (authUser) customer = await stripeCustomerFor(req, authUser);
     else if (paymentMethodId || saveCard) {
       return res.status(401).json({ error: 'Sign in to use or save a card.' });
     } else {
-      customer = await stripe.customers.create({
+      customer = await req.tenant.stripe.customers.create({
         email: customer_email || undefined,
         name: customer_name || undefined,
       });
@@ -516,14 +625,14 @@ app.post('/payment-intents', async (req, res) => {
       currency: 'aud',
       automatic_payment_methods: { enabled: true, allow_redirects: 'never' },
       customer: customer.id,
-      metadata: cleanMetadata(req.body),
+      metadata: cleanMetadata(req, req.body),
     };
     const receiptEmail = (authUser?.email || customer_email || '').trim();
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail)) {
       params.receipt_email = receiptEmail;
     }
     if (paymentMethodId) {
-      const card = await ownedCard(customer, paymentMethodId);
+      const card = await ownedCard(req, customer, paymentMethodId);
       if (!card) return res.status(404).json({ error: 'Saved card not found.' });
       params.payment_method = card.id;
       params.payment_method_types = ['card'];
@@ -531,8 +640,8 @@ app.post('/payment-intents', async (req, res) => {
     } else if (saveCard) {
       params.setup_future_usage = 'off_session';
     }
-    if (connectAccount) params.transfer_data = { destination: connectAccount };
-    const pi = await stripe.paymentIntents.create(params, idempotencyOptions(req));
+    if (req.tenant.connectAccount) params.transfer_data = { destination: req.tenant.connectAccount };
+    const pi = await req.tenant.stripe.paymentIntents.create(params, idempotencyOptions(req));
     return res.json({ id: pi.id, client_secret: pi.client_secret, customer: customer.id });
   } catch (e) {
     return res.status(400).json({ error: String(e.message || e) });
@@ -540,7 +649,7 @@ app.post('/payment-intents', async (req, res) => {
 });
 
 app.post('/create-payment-sheet', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   try {
     const { amount, currency, customer_email, customer_name } = req.body || {};
     if (!validAmount(amount)) {
@@ -551,12 +660,12 @@ app.post('/create-payment-sheet', async (req, res) => {
     }
     const authUser = await verifyFirebaseUser(req).catch(() => null);
     const customer = authUser
-      ? await stripeCustomerFor(authUser)
-      : await stripe.customers.create({
+      ? await stripeCustomerFor(req, authUser)
+      : await req.tenant.stripe.customers.create({
           email: customer_email || undefined,
           name: customer_name || undefined,
         });
-    const ephemeralKey = await stripe.ephemeralKeys.create(
+    const ephemeralKey = await req.tenant.stripe.ephemeralKeys.create(
       { customer: customer.id },
       { apiVersion: '2024-06-20' },
     );
@@ -565,14 +674,14 @@ app.post('/create-payment-sheet', async (req, res) => {
       currency: 'aud',
       automatic_payment_methods: { enabled: true, allow_redirects: 'never' },
       customer: customer.id,
-      metadata: cleanMetadata(req.body),
+      metadata: cleanMetadata(req, req.body),
     };
     const receiptEmail = (authUser?.email || customer_email || '').trim();
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail)) {
       params.receipt_email = receiptEmail;
     }
-    if (connectAccount) params.transfer_data = { destination: connectAccount };
-    const paymentIntent = await stripe.paymentIntents.create(params, idempotencyOptions(req));
+    if (req.tenant.connectAccount) params.transfer_data = { destination: req.tenant.connectAccount };
+    const paymentIntent = await req.tenant.stripe.paymentIntents.create(params, idempotencyOptions(req));
     return res.json({
       paymentIntent: paymentIntent.client_secret,
       ephemeralKey: ephemeralKey.secret,
@@ -583,14 +692,116 @@ app.post('/create-payment-sheet', async (req, res) => {
   }
 });
 
+// Stripe hosted Checkout (Kisaan uses this; Delhi may too). Card entry
+// happens on Stripe. Return URLs must belong to the tenant origin list.
+function allowedReturnUrl(req, value) {
+  try {
+    const url = new URL(String(value || ''));
+    return req.tenant.origins.has(url.origin) ? url.toString() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+app.post('/create-checkout-session', async (req, res) => {
+  if (!requireStripe(req, res)) return;
+  let user = null;
+  try {
+    user = await verifyFirebaseUser(req);
+  } catch (e) {
+    return res.status(401).json({ error: String(e.message || e) });
+  }
+  const amountCents = Math.round(Number(req.body?.amountCents || 0));
+  const orderId = String(req.body?.orderId || '').trim().slice(0, 80);
+  const branchId = String(req.body?.branchId || '').trim().slice(0, 40);
+  const successUrl = allowedReturnUrl(req, req.body?.successUrl);
+  const cancelUrl = allowedReturnUrl(req, req.body?.cancelUrl);
+  if (!validAmount(amountCents)) {
+    return res.status(400).json({ error: 'Amount must be A$0.50 to A$5,000.' });
+  }
+  if (!orderId || !successUrl || !cancelUrl) {
+    return res.status(400).json({ error: 'Missing order or return URL.' });
+  }
+  const metadata = {
+    tenant: req.tenant.id,
+    orderId,
+    branchId,
+    firebaseUid: user?.uid || 'guest',
+  };
+  try {
+    const session = await req.tenant.stripe.checkout.sessions.create(
+      {
+        mode: 'payment',
+        payment_method_types: ['card'],
+        customer_email:
+          user?.email || String(req.body?.customerEmail || '').trim().slice(0, 120) || undefined,
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: 'aud',
+              unit_amount: amountCents,
+              product_data: {
+                name: req.tenant.label + ' pickup order',
+                description: 'Pickup - ' + branchId,
+              },
+            },
+          },
+        ],
+        metadata,
+        payment_intent_data: { metadata },
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+      },
+      idempotencyOptions(req),
+    );
+    return res.json({ sessionId: session.id, url: session.url, mode: 'test', tenant: req.tenant.id });
+  } catch (e) {
+    return res.status(502).json({
+      error: 'Stripe could not create the checkout session: ' + String(e.message || e),
+    });
+  }
+});
+
+app.get('/checkout-session/:id', async (req, res) => {
+  if (!requireStripe(req, res)) return;
+  try {
+    const session = await req.tenant.stripe.checkout.sessions.retrieve(req.params.id, {
+      expand: ['payment_intent'],
+    });
+    if (session.metadata?.tenant && session.metadata.tenant !== req.tenant.id) {
+      return res.status(404).json({ error: 'Checkout session not found for this tenant.' });
+    }
+    const intent =
+      session.payment_intent && typeof session.payment_intent === 'object'
+        ? session.payment_intent
+        : null;
+    return res.json({
+      sessionId: session.id,
+      status: session.status,
+      paymentStatus: session.payment_status,
+      paid: session.payment_status === 'paid' && intent?.status === 'succeeded',
+      paymentIntentId: intent?.id || session.payment_intent || null,
+      amountTotal: session.amount_total,
+      currency: session.currency,
+      orderId: session.metadata?.orderId || null,
+      branchId: session.metadata?.branchId || null,
+      mode: 'test',
+      tenant: req.tenant.id,
+    });
+  } catch (e) {
+    return res.status(404).json({ error: 'Checkout session not found: ' + String(e.message || e) });
+  }
+});
+
 // Legacy lookup endpoints: signed-in user only, own email only.
 app.get('/payments', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   const user = await requireUser(req, res);
   if (!user) return;
   try {
-    const customer = await stripeCustomerFor(user);
-    const intents = await stripe.paymentIntents.list({ customer: customer.id, limit: 10 });
+    const customer = await stripeCustomerFor(req, user);
+    const intents = await req.tenant.stripe.paymentIntents.list({ customer: customer.id, limit: 10 });
     res.json({
       payments: intents.data.map((i) => ({
         id: i.id, amount: i.amount, currency: i.currency,
@@ -603,12 +814,12 @@ app.get('/payments', async (req, res) => {
 });
 
 app.get('/payment-methods', async (req, res) => {
-  if (!requireStripe(res)) return;
+  if (!requireStripe(req, res)) return;
   const user = await requireUser(req, res);
   if (!user) return;
   try {
-    const customer = await stripeCustomerFor(user);
-    const methods = await stripe.paymentMethods.list({ customer: customer.id, type: 'card' });
+    const customer = await stripeCustomerFor(req, user);
+    const methods = await req.tenant.stripe.paymentMethods.list({ customer: customer.id, type: 'card' });
     const now = new Date();
     res.json({
       methods: methods.data.map((m) => ({

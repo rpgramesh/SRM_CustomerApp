@@ -10,7 +10,7 @@ class StripeConfigService {
   /// Online payment server (Stripe test mode). Local web development on
   /// localhost still uses the Mac server on port 4242, and
   /// --dart-define=STRIPE_API_BASE_URL=... overrides both.
-  static const String onlineBaseUrl = 'https://delhinights-payments.vercel.app';
+  static const String onlineBaseUrl = 'https://delhinights-payments.vercel.app/delhi';
 
   static String get baseUrl {
     if (_configuredBaseUrl.isNotEmpty) {
