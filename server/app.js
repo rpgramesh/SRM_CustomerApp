@@ -692,7 +692,120 @@ app.post('/create-payment-sheet', async (req, res) => {
   }
 });
 
-// Stripe hosted Checkout (Kisaan uses this; Delhi may too). Card entry
+// Embedded Stripe Payment Element (Kisaan website; Delhi may use it
+// too). The card form is Stripe's iframe inside the tenant website,
+// so card numbers never touch Flutter, Firestore or this server. The
+// client confirms with Stripe.js, then asks this server to verify the
+// PaymentIntent before any order is marked paid.
+app.post('/create-embedded-payment-intent', async (req, res) => {
+  if (!requireStripe(req, res)) return;
+  let user = null;
+  try {
+    user = await verifyFirebaseUser(req);
+  } catch (e) {
+    return res.status(401).json({ error: String(e.message || e) });
+  }
+  const amountCents = Math.round(Number(req.body?.amountCents || 0));
+  const orderId = String(req.body?.orderId || '').trim().slice(0, 80);
+  const branchId = String(req.body?.branchId || '').trim().slice(0, 40);
+  const customerEmail = String(
+    user?.email || req.body?.customerEmail || '',
+  ).trim().slice(0, 120);
+  const customerName = String(
+    user?.name || req.body?.customerName || '',
+  ).trim().slice(0, 120);
+  if (!validAmount(amountCents)) {
+    return res.status(400).json({ error: 'Amount must be A$0.50 to A$5,000.' });
+  }
+  if (!orderId) {
+    return res.status(400).json({ error: 'Missing order reference.' });
+  }
+  const metadata = {
+    tenant: req.tenant.id,
+    orderId,
+    branchId,
+    firebaseUid: user?.uid || 'guest',
+    source: 'embedded_payment_element',
+  };
+  try {
+    let customer = null;
+    if (user) {
+      customer = await stripeCustomerFor(req, user);
+    } else if (customerEmail || customerName) {
+      customer = await req.tenant.stripe.customers.create({
+        email: customerEmail || undefined,
+        name: customerName || undefined,
+        metadata: { tenant: req.tenant.id, source: 'embedded_guest' },
+      });
+    }
+    const params = {
+      amount: amountCents,
+      currency: 'aud',
+      payment_method_types: ['card'],
+      description: req.tenant.label + ' pickup order',
+      metadata,
+    };
+    if (customer) params.customer = customer.id;
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+      params.receipt_email = customerEmail;
+    }
+    if (req.tenant.connectAccount) {
+      params.transfer_data = { destination: req.tenant.connectAccount };
+    }
+    const intent = await req.tenant.stripe.paymentIntents.create(
+      params,
+      idempotencyOptions(req),
+    );
+    return res.json({
+      paymentIntentId: intent.id,
+      clientSecret: intent.client_secret,
+      publishableKey: req.tenant.publishableKey,
+      amountTotal: intent.amount,
+      currency: intent.currency,
+      orderId,
+      branchId,
+      mode: 'test',
+      tenant: req.tenant.id,
+    });
+  } catch (e) {
+    return res.status(502).json({
+      error: 'Stripe could not start embedded payment: ' +
+        String(e.message || e),
+    });
+  }
+});
+
+app.get('/payment-intent/:id', async (req, res) => {
+  if (!requireStripe(req, res)) return;
+  try {
+    const intent = await req.tenant.stripe.paymentIntents.retrieve(
+      req.params.id,
+    );
+    if (intent.metadata?.tenant && intent.metadata.tenant !== req.tenant.id) {
+      return res.status(404).json({
+        error: 'Payment not found for this tenant.',
+      });
+    }
+    return res.json({
+      paymentIntentId: intent.id,
+      status: intent.status,
+      paid: intent.status === 'succeeded',
+      amountTotal: intent.amount,
+      amountReceived: intent.amount_received,
+      currency: intent.currency,
+      orderId: intent.metadata?.orderId || null,
+      branchId: intent.metadata?.branchId || null,
+      mode: 'test',
+      tenant: req.tenant.id,
+    });
+  } catch (e) {
+    return res.status(404).json({
+      error: 'Payment not found: ' + String(e.message || e),
+    });
+  }
+});
+
+// Stripe hosted Checkout remains the native-app fallback. Card entry
 // happens on Stripe. Return URLs must belong to the tenant origin list.
 function allowedReturnUrl(req, value) {
   try {
