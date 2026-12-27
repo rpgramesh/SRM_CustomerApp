@@ -167,6 +167,8 @@ function tenantStatus(tenant) {
     stripeConfigured: Boolean(tenant.stripe && tenant.publishableIsTest),
     webhookConfigured: Boolean(tenant.webhookSecret),
     firebaseProjectId: tenant.firebaseProjectId,
+    pinLoginConfigured:
+      tenant.id === 'kisaan' ? Boolean(parseKisaanServiceAccount()) : false,
   };
 }
 
@@ -953,6 +955,393 @@ app.get('/payment-methods', async (req, res) => {
     res.status(400).json({ error: String(e.message || e) });
   }
 });
+
+
+// --- Kisaan standalone Staff PIN login (trusted server) ---
+// Front-page PIN login: anyone selects their staff name and enters
+// their 4-6 digit PIN. No email/password and no Manager session is
+// needed first. This server is the only place that can verify the
+// PIN: it reads the salted iterated SHA-256 hash from Firestore
+// staff_pin_credentials/{uid} with a Firebase service account
+// (groceriesapps), enforces persisted lockout, and mints a Firebase
+// custom token for that staff uid. The Admin app then calls
+// signInWithCustomToken; firestore.rules still gate every read/write
+// by staff/{uid} role, so the token alone grants nothing extra.
+//
+// Service account (never in app/Firestore/Git/chat), Vercel project
+// delhinights-payments -> Settings -> Environment Variables:
+//   KISAAN_FIREBASE_SERVICE_ACCOUNT_JSON  (whole JSON key, one line)
+// or split:
+//   KISAAN_FIREBASE_CLIENT_EMAIL + KISAAN_FIREBASE_PRIVATE_KEY
+// Until one is set, the endpoints return 503 configured:false and
+// email/Google sign-in keeps working.
+function parseKisaanServiceAccount() {
+  const raw = (process.env.KISAAN_FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
+  let parsed = null;
+  if (raw) {
+    try {
+      parsed = JSON.parse(raw);
+    } catch (_) {
+      try {
+        parsed = JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
+      } catch (_) {
+        return null;
+      }
+    }
+  } else if (
+    process.env.KISAAN_FIREBASE_CLIENT_EMAIL &&
+    process.env.KISAAN_FIREBASE_PRIVATE_KEY
+  ) {
+    parsed = {
+      project_id: tenants.kisaan.firebaseProjectId,
+      client_email: process.env.KISAAN_FIREBASE_CLIENT_EMAIL.trim(),
+      private_key: process.env.KISAAN_FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+    };
+  }
+  if (!parsed) return null;
+  const projectId = String(parsed.project_id || '');
+  const clientEmail = String(parsed.client_email || '');
+  const privateKey = String(parsed.private_key || '').replace(/\\n/g, '\n');
+  // Tenant isolation: only the Kisaan groceriesapps service account
+  // may mint Kisaan staff tokens. A Delhi key pasted here is refused.
+  if (
+    projectId !== tenants.kisaan.firebaseProjectId ||
+    !clientEmail.includes('@') ||
+    !privateKey.includes('BEGIN PRIVATE KEY')
+  ) {
+    return null;
+  }
+  return { projectId, clientEmail, privateKey };
+}
+
+function b64url(data) {
+  return Buffer.from(data)
+    .toString('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+}
+
+function signRs256Jwt(claims, serviceAccount) {
+  const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const payload = b64url(JSON.stringify(claims));
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(header + '.' + payload);
+  const signature = signer.sign(serviceAccount.privateKey);
+  return header + '.' + payload + '.' + b64url(signature);
+}
+
+function mintFirebaseCustomToken(uid, claims, serviceAccount) {
+  const now = Math.floor(Date.now() / 1000);
+  return signRs256Jwt(
+    {
+      iss: serviceAccount.clientEmail,
+      sub: serviceAccount.clientEmail,
+      aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
+      iat: now,
+      exp: now + 3600,
+      uid,
+      claims,
+    },
+    serviceAccount,
+  );
+}
+
+let kisaanAccessTokenCache = { token: '', expiresAt: 0 };
+async function kisaanFirestoreAccessToken(serviceAccount) {
+  if (
+    kisaanAccessTokenCache.token &&
+    Date.now() < kisaanAccessTokenCache.expiresAt - 60000
+  ) {
+    return kisaanAccessTokenCache.token;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const assertion = signRs256Jwt(
+    {
+      iss: serviceAccount.clientEmail,
+      scope: 'https://www.googleapis.com/auth/datastore',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: now,
+      exp: now + 3600,
+    },
+    serviceAccount,
+  );
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+  if (!r.ok) throw new Error('Service account token exchange failed');
+  const data = await r.json();
+  kisaanAccessTokenCache = {
+    token: data.access_token,
+    expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000,
+  };
+  return kisaanAccessTokenCache.token;
+}
+
+function firestoreDocUrl(serviceAccount, path) {
+  return (
+    'https://firestore.googleapis.com/v1/projects/' +
+    serviceAccount.projectId +
+    '/databases/(default)/documents/' +
+    path
+  );
+}
+
+async function firestoreGetDoc(serviceAccount, path) {
+  const token = await kisaanFirestoreAccessToken(serviceAccount);
+  const r = await fetch(firestoreDocUrl(serviceAccount, path), {
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Firestore read failed');
+  return r.json();
+}
+
+async function firestoreListDocs(serviceAccount, collection, pageSize) {
+  const token = await kisaanFirestoreAccessToken(serviceAccount);
+  const r = await fetch(
+    firestoreDocUrl(serviceAccount, collection) +
+      '?pageSize=' + String(pageSize || 100),
+    { headers: { Authorization: 'Bearer ' + token } },
+  );
+  if (!r.ok) throw new Error('Firestore list failed');
+  const data = await r.json();
+  return Array.isArray(data.documents) ? data.documents : [];
+}
+
+async function firestorePatchDoc(serviceAccount, path, fields) {
+  const token = await kisaanFirestoreAccessToken(serviceAccount);
+  const mask = Object.keys(fields)
+    .map((key) => 'updateMask.fieldPaths=' + encodeURIComponent(key))
+    .join('&');
+  const r = await fetch(firestoreDocUrl(serviceAccount, path) + '?' + mask, {
+    method: 'PATCH',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ fields }),
+  });
+  if (!r.ok) throw new Error('Firestore write failed');
+  return r.json();
+}
+
+function fsString(doc, key) {
+  return doc?.fields?.[key]?.stringValue || '';
+}
+function fsBool(doc, key) {
+  return doc?.fields?.[key]?.booleanValue;
+}
+function fsInt(doc, key) {
+  const value = doc?.fields?.[key];
+  if (!value) return 0;
+  return Number(value.integerValue ?? value.doubleValue ?? 0) || 0;
+}
+function fsStringArray(doc, key) {
+  const values = doc?.fields?.[key]?.arrayValue?.values || [];
+  return values.map((value) => value.stringValue || '').filter(Boolean);
+}
+function fsIsActive(doc) {
+  const active = fsBool(doc, 'active');
+  if (active === false) return false;
+  return fsString(doc, 'active').toLowerCase() !== 'false';
+}
+
+// Identical to the Admin app _pinCredential/_pinMatches format:
+// digest = sha256(salt || utf8(uid + ':' + pin)), then
+// iterations-1 rounds of sha256(digest || salt).
+function verifyPinHash(uid, pin, credential) {
+  try {
+    if (!credential || credential.algorithm !== 'sha256-iterated') return false;
+    const iterations = Number(credential.iterations || 20000);
+    if (!Number.isInteger(iterations) || iterations < 1000 || iterations > 200000) {
+      return false;
+    }
+    const salt = Buffer.from(String(credential.salt || ''), 'base64');
+    const expected = Buffer.from(String(credential.hash || ''), 'base64');
+    if (salt.length < 8 || salt.length > 64 || expected.length !== 32) return false;
+    let digest = crypto
+      .createHash('sha256')
+      .update(Buffer.concat([salt, Buffer.from(uid + ':' + pin, 'utf8')]))
+      .digest();
+    for (let i = 1; i < iterations; i++) {
+      digest = crypto
+        .createHash('sha256')
+        .update(Buffer.concat([digest, salt]))
+        .digest();
+    }
+    return crypto.timingSafeEqual(digest, expected);
+  } catch (_) {
+    return false;
+  }
+}
+
+// Best-effort per-IP throttling on top of the persisted per-staff
+// lockout in staff_pin_attempts (serverless memory is per-instance).
+const pinIpHits = new Map();
+function pinIpRateLimited(req, limit, windowMs) {
+  const ip = String(
+    req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown',
+  ).split(',')[0].trim();
+  const now = Date.now();
+  const hits = (pinIpHits.get(ip) || []).filter((at) => now - at < windowMs);
+  hits.push(now);
+  pinIpHits.set(ip, hits);
+  if (pinIpHits.size > 5000) pinIpHits.clear();
+  return hits.length > limit;
+}
+
+function requireKisaanPinServer(req, res) {
+  if (req.tenant.id !== 'kisaan') {
+    res.status(404).json({ error: 'Staff PIN login is Kisaan only.' });
+    return null;
+  }
+  const serviceAccount = parseKisaanServiceAccount();
+  if (!serviceAccount) {
+    res.status(503).json({
+      configured: false,
+      error:
+        'Staff PIN login setup pending: add ' +
+        'KISAAN_FIREBASE_SERVICE_ACCOUNT_JSON (groceriesapps service ' +
+        'account key) in Vercel project delhinights-payments ' +
+        'Environment Variables, then redeploy. Email sign-in still works.',
+    });
+    return null;
+  }
+  return serviceAccount;
+}
+
+// Public staff picker for the front page: name/role/branch only for
+// active staff with a PIN set. No email, no hash, no other fields.
+app.get('/staff-pin/directory', async (req, res) => {
+  const serviceAccount = requireKisaanPinServer(req, res);
+  if (!serviceAccount) return;
+  if (pinIpRateLimited(req, 60, 60000)) {
+    return res.status(429).json({ error: 'Too many requests. Wait a minute.' });
+  }
+  try {
+    const docs = await firestoreListDocs(serviceAccount, 'staff', 100);
+    const staff = docs
+      .map((doc) => ({
+        uid: String(doc.name || '').split('/').pop(),
+        name: fsString(doc, 'name'),
+        role: fsString(doc, 'role'),
+        branchIds: fsStringArray(doc, 'branchIds'),
+        active: fsIsActive(doc),
+        pinSet: fsBool(doc, 'pinSet') === true,
+      }))
+      .filter(
+        (member) =>
+          member.uid &&
+          member.name &&
+          member.active &&
+          member.pinSet &&
+          ['super_admin', 'manager', 'staff'].includes(member.role),
+      )
+      .map(({ uid, name, role, branchIds }) => ({ uid, name, role, branchIds }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return res.json({ configured: true, staff });
+  } catch (e) {
+    console.error('Staff PIN directory failed:', e?.message || e);
+    return res.status(500).json({ error: 'Could not load staff list. Try again.' });
+  }
+});
+
+app.post('/staff-pin/login', async (req, res) => {
+  const serviceAccount = requireKisaanPinServer(req, res);
+  if (!serviceAccount) return;
+  if (pinIpRateLimited(req, 20, 600000)) {
+    return res.status(429).json({
+      error: 'Too many PIN attempts from this device. Wait 10 minutes.',
+    });
+  }
+  const uid = String(req.body?.uid || '').trim();
+  const pin = String(req.body?.pin || '').trim();
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid) || !/^\d{4,6}$/.test(pin)) {
+    return res.status(400).json({ error: 'Select your name and enter your 4 to 6 digit PIN.' });
+  }
+  try {
+    const attemptsPath = 'staff_pin_attempts/' + encodeURIComponent(uid);
+    const attemptsDoc = await firestoreGetDoc(serviceAccount, attemptsPath);
+    const lockedUntilMs = fsInt(attemptsDoc, 'lockedUntilMs');
+    if (lockedUntilMs > Date.now()) {
+      return res.status(429).json({
+        error: 'Too many wrong PIN attempts. Try again later.',
+        retryAfterSeconds: Math.ceil((lockedUntilMs - Date.now()) / 1000),
+      });
+    }
+    const [staffDoc, credentialDoc] = await Promise.all([
+      firestoreGetDoc(serviceAccount, 'staff/' + encodeURIComponent(uid)),
+      firestoreGetDoc(
+        serviceAccount,
+        'staff_pin_credentials/' + encodeURIComponent(uid),
+      ),
+    ]);
+    const role = fsString(staffDoc, 'role');
+    const credential = credentialDoc
+      ? {
+          algorithm: fsString(credentialDoc, 'algorithm'),
+          iterations: fsInt(credentialDoc, 'iterations'),
+          salt: fsString(credentialDoc, 'salt'),
+          hash: fsString(credentialDoc, 'hash'),
+        }
+      : null;
+    const staffOk =
+      staffDoc &&
+      fsIsActive(staffDoc) &&
+      ['super_admin', 'manager', 'staff'].includes(role);
+    if (!staffOk || !verifyPinHash(uid, pin, credential)) {
+      const failed = fsInt(attemptsDoc, 'failedCount') + 1;
+      const lock = failed >= 5;
+      await firestorePatchDoc(serviceAccount, attemptsPath, {
+        failedCount: { integerValue: String(lock ? 0 : failed) },
+        lockedUntilMs: {
+          integerValue: String(lock ? Date.now() + 15 * 60000 : 0),
+        },
+        lastAttemptAt: { timestampValue: new Date().toISOString() },
+      }).catch(() => null);
+      return res.status(401).json({
+        error: lock
+          ? 'Wrong PIN. Locked for 15 minutes after 5 attempts.'
+          : 'Wrong PIN. ' + String(5 - failed) + ' attempt(s) left.',
+      });
+    }
+    await firestorePatchDoc(serviceAccount, attemptsPath, {
+      failedCount: { integerValue: '0' },
+      lockedUntilMs: { integerValue: '0' },
+      lastSuccessAt: { timestampValue: new Date().toISOString() },
+    }).catch(() => null);
+    const customToken = mintFirebaseCustomToken(
+      uid,
+      { role, pinLogin: true },
+      serviceAccount,
+    );
+    return res.json({
+      customToken,
+      staff: {
+        uid,
+        name: fsString(staffDoc, 'name'),
+        role,
+        branchIds: fsStringArray(staffDoc, 'branchIds'),
+      },
+    });
+  } catch (e) {
+    console.error('Staff PIN login failed:', e?.message || e);
+    return res.status(500).json({ error: 'PIN sign-in failed. Try again.' });
+  }
+});
+
+// Test hooks (no secrets): hash format + token minting unit checks.
+export const __pinLoginTest = {
+  parseKisaanServiceAccount,
+  verifyPinHash,
+  mintFirebaseCustomToken,
+};
 
 app.use((req, res) => res.status(404).json({ error: 'Payment server route not found.' }));
 app.use((err, req, res, next) => {
