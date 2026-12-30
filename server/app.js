@@ -1216,8 +1216,10 @@ function requireKisaanPinServer(req, res) {
   return serviceAccount;
 }
 
-// Public staff picker for the front page: name/role/branch only for
-// active staff with a PIN set. No email, no hash, no other fields.
+// Public staff picker for the front page: name/role/branch and the
+// exact PIN length (4-6, length only - never the PIN) for active
+// staff with a PIN set, so the keypad can auto-verify on the last
+// digit with no Continue tap. No email, no hash, no other fields.
 app.get('/staff-pin/directory', async (req, res) => {
   const serviceAccount = requireKisaanPinServer(req, res);
   if (!serviceAccount) return;
@@ -1234,6 +1236,7 @@ app.get('/staff-pin/directory', async (req, res) => {
         branchIds: fsStringArray(doc, 'branchIds'),
         active: fsIsActive(doc),
         pinSet: fsBool(doc, 'pinSet') === true,
+        pinLength: fsInt(doc, 'pinLength'),
       }))
       .filter(
         (member) =>
@@ -1243,7 +1246,14 @@ app.get('/staff-pin/directory', async (req, res) => {
           member.pinSet &&
           ['super_admin', 'manager', 'staff'].includes(member.role),
       )
-      .map(({ uid, name, role, branchIds }) => ({ uid, name, role, branchIds }))
+      .map(({ uid, name, role, branchIds, pinLength }) => ({
+        uid,
+        name,
+        role,
+        branchIds,
+        pinLength:
+          pinLength >= 4 && pinLength <= 6 ? pinLength : null,
+      }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return res.json({ configured: true, staff });
   } catch (e) {
@@ -1316,6 +1326,23 @@ app.post('/staff-pin/login', async (req, res) => {
       lockedUntilMs: { integerValue: '0' },
       lastSuccessAt: { timestampValue: new Date().toISOString() },
     }).catch(() => null);
+    // Backfill the exact PIN length for PINs set before lengths
+    // were stored: the submitted PIN just verified, so its length
+    // is known-good. Next sign-in auto-verifies on the last digit.
+    if (fsInt(staffDoc, 'pinLength') !== pin.length) {
+      await Promise.all([
+        firestorePatchDoc(
+          serviceAccount,
+          'staff/' + encodeURIComponent(uid),
+          { pinLength: { integerValue: String(pin.length) } },
+        ).catch(() => null),
+        firestorePatchDoc(
+          serviceAccount,
+          'staff_pin_credentials/' + encodeURIComponent(uid),
+          { pinLength: { integerValue: String(pin.length) } },
+        ).catch(() => null),
+      ]);
+    }
     const customToken = mintFirebaseCustomToken(
       uid,
       { role, pinLogin: true },
