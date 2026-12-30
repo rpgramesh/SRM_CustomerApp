@@ -169,6 +169,14 @@ function tenantStatus(tenant) {
     firebaseProjectId: tenant.firebaseProjectId,
     pinLoginConfigured:
       tenant.id === 'kisaan' ? Boolean(parseKisaanServiceAccount()) : false,
+    verificationEmailConfigured:
+      tenant.id === 'kisaan'
+        ? Boolean(
+            parseKisaanServiceAccount() &&
+              process.env.KISAAN_RESEND_API_KEY &&
+              process.env.KISAAN_EMAIL_FROM,
+          )
+        : false,
   };
 }
 
@@ -260,7 +268,12 @@ async function verifyFirebaseUser(req) {
     Buffer.from(parts[2].replace(/-/g, '+').replace(/_/g, '/'), 'base64'),
   );
   if (!ok) throw new Error('Invalid sign-in token signature');
-  return { uid: payload.sub, email: payload.email || '', name: payload.name || '' };
+  return {
+    uid: payload.sub,
+    email: payload.email || '',
+    name: payload.name || '',
+    emailVerified: payload.email_verified === true,
+  };
 }
 async function requireUser(req, res) {
   try {
@@ -1047,19 +1060,20 @@ function mintFirebaseCustomToken(uid, claims, serviceAccount) {
   );
 }
 
-let kisaanAccessTokenCache = { token: '', expiresAt: 0 };
-async function kisaanFirestoreAccessToken(serviceAccount) {
-  if (
-    kisaanAccessTokenCache.token &&
-    Date.now() < kisaanAccessTokenCache.expiresAt - 60000
-  ) {
-    return kisaanAccessTokenCache.token;
+const kisaanAccessTokenCache = new Map();
+async function kisaanServiceAccessToken(
+  serviceAccount,
+  scope = 'https://www.googleapis.com/auth/datastore',
+) {
+  const cached = kisaanAccessTokenCache.get(scope);
+  if (cached?.token && Date.now() < cached.expiresAt - 60000) {
+    return cached.token;
   }
   const now = Math.floor(Date.now() / 1000);
   const assertion = signRs256Jwt(
     {
       iss: serviceAccount.clientEmail,
-      scope: 'https://www.googleapis.com/auth/datastore',
+      scope,
       aud: 'https://oauth2.googleapis.com/token',
       iat: now,
       exp: now + 3600,
@@ -1076,11 +1090,11 @@ async function kisaanFirestoreAccessToken(serviceAccount) {
   });
   if (!r.ok) throw new Error('Service account token exchange failed');
   const data = await r.json();
-  kisaanAccessTokenCache = {
+  kisaanAccessTokenCache.set(scope, {
     token: data.access_token,
     expiresAt: Date.now() + Number(data.expires_in || 3600) * 1000,
-  };
-  return kisaanAccessTokenCache.token;
+  });
+  return data.access_token;
 }
 
 function firestoreDocUrl(serviceAccount, path) {
@@ -1093,7 +1107,7 @@ function firestoreDocUrl(serviceAccount, path) {
 }
 
 async function firestoreGetDoc(serviceAccount, path) {
-  const token = await kisaanFirestoreAccessToken(serviceAccount);
+  const token = await kisaanServiceAccessToken(serviceAccount);
   const r = await fetch(firestoreDocUrl(serviceAccount, path), {
     headers: { Authorization: 'Bearer ' + token },
   });
@@ -1103,7 +1117,7 @@ async function firestoreGetDoc(serviceAccount, path) {
 }
 
 async function firestoreListDocs(serviceAccount, collection, pageSize) {
-  const token = await kisaanFirestoreAccessToken(serviceAccount);
+  const token = await kisaanServiceAccessToken(serviceAccount);
   const r = await fetch(
     firestoreDocUrl(serviceAccount, collection) +
       '?pageSize=' + String(pageSize || 100),
@@ -1115,7 +1129,7 @@ async function firestoreListDocs(serviceAccount, collection, pageSize) {
 }
 
 async function firestorePatchDoc(serviceAccount, path, fields) {
-  const token = await kisaanFirestoreAccessToken(serviceAccount);
+  const token = await kisaanServiceAccessToken(serviceAccount);
   const mask = Object.keys(fields)
     .map((key) => 'updateMask.fieldPaths=' + encodeURIComponent(key))
     .join('&');
@@ -1360,6 +1374,129 @@ app.post('/staff-pin/login', async (req, res) => {
   } catch (e) {
     console.error('Staff PIN login failed:', e?.message || e);
     return res.status(500).json({ error: 'PIN sign-in failed. Try again.' });
+  }
+});
+
+
+// Customer email verification via our own sender. Firebase's default
+// noreply@<project>.firebaseapp.com auth emails are known to be
+// spam-filtered or rejected by some providers (Google issue 253291461),
+// so when Resend is configured the server generates the Firebase
+// verification link with the service account and sends it from the
+// Kisaan domain instead. The link itself is never returned to the app.
+const verificationEmailHits = new Map();
+app.post('/customer-email/resend-verification', async (req, res) => {
+  if (req.tenant.id !== 'kisaan') {
+    return res.status(404).json({ error: 'Kisaan only.' });
+  }
+  const serviceAccount = parseKisaanServiceAccount();
+  const resendKey = process.env.KISAAN_RESEND_API_KEY || '';
+  const emailFrom = process.env.KISAAN_EMAIL_FROM || '';
+  if (!serviceAccount || !resendKey || !emailFrom) {
+    return res.status(503).json({
+      configured: false,
+      error:
+        'Custom verification email setup pending: add ' +
+        'KISAAN_RESEND_API_KEY and KISAAN_EMAIL_FROM (verified domain ' +
+        'sender) in Vercel delhinights-payments, then redeploy.',
+    });
+  }
+  const user = await requireUser(req, res);
+  if (!user) return;
+  if (!user.email) {
+    return res.status(400).json({ error: 'This account has no email address.' });
+  }
+  if (user.emailVerified) {
+    return res.json({ ok: true, alreadyVerified: true });
+  }
+  // One resend per minute per account (serverless memory is
+  // per-instance; Firebase also throttles link generation).
+  const last = verificationEmailHits.get(user.uid) || 0;
+  if (Date.now() - last < 60000) {
+    return res.status(429).json({
+      error: 'Please wait a minute before resending.',
+    });
+  }
+  verificationEmailHits.set(user.uid, Date.now());
+  try {
+    const token = await kisaanServiceAccessToken(
+      serviceAccount,
+      'https://www.googleapis.com/auth/identitytoolkit',
+    );
+    const linkRes = await fetch(
+      'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          requestType: 'VERIFY_EMAIL',
+          email: user.email,
+          returnOobLink: true,
+          continueUrl: 'https://groceriescustomerapp.vercel.app/',
+          targetProjectId: serviceAccount.projectId,
+        }),
+      },
+    );
+    const linkData = await linkRes.json().catch(() => ({}));
+    const link = linkData.oobLink || '';
+    if (!linkRes.ok || !link) {
+      console.error(
+        'Verification link generation failed:',
+        linkRes.status,
+        linkData?.error?.message || '',
+      );
+      return res.status(502).json({
+        error: 'Could not create the verification link. Try again shortly.',
+      });
+    }
+    const sendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + resendKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: emailFrom,
+        to: [user.email],
+        subject: 'Verify your email for Kisaan Foods',
+        text:
+          'Hello,\n\nTap this link to verify your email address for ' +
+          'Kisaan Foods:\n\n' + link + '\n\nIf you did not create a ' +
+          'Kisaan Foods account, you can ignore this email.\n\n' +
+          'Kisaan Foods',
+        html:
+          '<p>Hello,</p><p>Tap the button below to verify your email ' +
+          'address for <strong>Kisaan Foods</strong>.</p>' +
+          '<p><a href="' + link + '" style="background:#173D2A;' +
+          'color:#ffffff;padding:12px 20px;border-radius:8px;' +
+          'text-decoration:none;display:inline-block">Verify my email</a></p>' +
+          '<p>If the button does not work, copy this link:<br>' + link +
+          '</p><p>If you did not create a Kisaan Foods account, you can ' +
+          'ignore this email.</p><p>Kisaan Foods</p>',
+      }),
+    });
+    if (!sendRes.ok) {
+      const sendData = await sendRes.json().catch(() => ({}));
+      console.error(
+        'Verification email send failed:',
+        sendRes.status,
+        sendData?.message || sendData?.name || '',
+      );
+      return res.status(502).json({
+        error:
+          'Email provider rejected the verification email. Check the ' +
+          'sender domain is verified in Resend.',
+      });
+    }
+    return res.json({ ok: true, sentTo: user.email, via: 'resend' });
+  } catch (e) {
+    console.error('Verification email failed:', e?.message || e);
+    return res.status(500).json({
+      error: 'Could not send verification email. Try again shortly.',
+    });
   }
 });
 
