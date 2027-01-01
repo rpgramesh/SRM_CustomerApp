@@ -813,7 +813,7 @@ class _ReserveTableScreenState extends State<ReserveTableScreen>
           Expanded(child: ElevatedButton.icon(
             onPressed: hasItems ? _submitReservation : null,
             icon: const Icon(Icons.event_available, size: 20),
-            label: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'dfdfReserve Table'),
+            label: Text(_paymentMethod == 'pay_now' ? 'Pay & Reserve Table' : 'Reserve Table'),
             style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF173D2A),
                 foregroundColor: Colors.white,
